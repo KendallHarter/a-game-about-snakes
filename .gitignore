@@ -1,3 +1,7 @@
+build*/
+tools/
+.vscode/
+
 # Prerequisites
 *.d
 
