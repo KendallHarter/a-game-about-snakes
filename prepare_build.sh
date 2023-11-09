@@ -12,6 +12,12 @@ base_dir=$(pwd)
 # Make tools directory
 mkdir -p tools/bin
 
+# Check for ffmpeg
+if ! hash ffmpeg; then
+   echo "FFMPEG not found; please install it." 2>&1
+   exit 1
+fi
+
 # Check for git
 if ! hash git; then
    echo "Git not found; please install it." 2>&1
@@ -48,7 +54,7 @@ if ! [ -f "./tools/bin/ninja" ]; then
    mkdir -p tools/ninja
    pushd tools/ninja
    clone_repo git@github.com:ninja-build/ninja.git "${NINJA_TAG}"
-   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/"
+   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=Release
    cmake --build build --target install
    popd
 fi
@@ -57,7 +63,7 @@ if ! [ -f "./tools/bin/cmake" ]; then
    mkdir -p tools/cmake
    pushd tools/cmake
    clone_repo git@github.com:Kitware/CMake.git "${CMAKE_TAG}"
-   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_USE_OPENSSL=OFF -G Ninja
+   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=Release -DCMAKE_USE_OPENSSL=OFF -G Ninja
    cmake --build build --target install
    popd
 fi
@@ -66,7 +72,7 @@ if ! [ -f "./tools/bin/aseprite" ]; then
    mkdir -p tools/aseprite
    pushd tools/aseprite
    clone_repo git@github.com:aseprite/aseprite.git "${ASEPRITE_TAG}"
-   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -G Ninja
+   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=Release -G Ninja
    cmake --build build --target install
    if ! [ "$?" == "0" ]; then
       echo "Could not build Aseprite; dependencies may be missing" 2>&1
@@ -76,6 +82,13 @@ if ! [ -f "./tools/bin/aseprite" ]; then
       fi
       exit 1
    fi
+   popd
+fi
+
+if ! [ -f "./tools/bin/create_huffman_tree" ]; then
+   pushd native_code
+   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=Release -G Ninja
+   cmake --build build --target install
    popd
 fi
 

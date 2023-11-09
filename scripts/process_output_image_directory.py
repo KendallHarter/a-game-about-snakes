@@ -49,7 +49,7 @@ for image in input_files:
                   sys.exit(f'Color {(r, g, b)} at {(base_x * 8 + x, base_y * 8 + y)} in {image}.png not found in palette')
 
    # Compact into 32-bit integers for faster DMA transfers
-   for a, b, c, d in zip(*([iter(raw_vals)] * 4)):
+   for a, b, c, d in common.grouped(raw_vals, 4):
       images[image].append(int(d << 24 | c << 16 | b << 8 | a))
 
 with open(output_file, 'w') as f:
@@ -58,7 +58,7 @@ with open(output_file, 'w') as f:
    gba_pal1 = [common.make_gba_color(r, g, b) for r, g, b in pal]
    gba_pal2 = []
    # Pack palette into 32-bit integers as well
-   for a, b in zip(*([iter(gba_pal1)] * 2)):
+   for a, b in common.grouped(gba_pal1, 2):
       gba_pal2.append(int(b << 16 | a))
    f.write(
       f'#ifndef {header_guard}_PALETTE_DATA\n'

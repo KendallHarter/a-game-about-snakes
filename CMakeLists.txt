@@ -46,11 +46,19 @@ clone_repo(fmtlib git@github.com:fmtlib/fmt.git 9.1.0)
 set(FMT_OS OFF)
 add_subdirectory("${CMAKE_CURRENT_BINARY_DIR}/repos/fmtlib")
 
-set(ASEPRITE_LOC "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin/aseprite")
+find_program(ASEPRITE_LOC aseprite PATHS "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin")
 
-if (NOT EXISTS "${ASEPRITE_LOC}")
+if ("${ASEPRITE_LOC}" STREQUAL "ASEPRITE_LOC-NOTFOUND")
    message(FATAL_ERROR "Aseprite does not seem to exist; was prepare_build.sh run?")
 endif()
+
+find_program(CREATE_HUFFMAN_TREE_LOC create_huffman_tree PATHS "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin")
+
+if ("${CREATE_HUFFMAN_TREE_LOC}" STREQUAL "CREATE_HUFFMAN_TREE_LOC-NOTFOUND")
+   message(FATAL_ERROR "Create Huffman Tree does not seem to exist; was prepare_build.sh run?")
+endif()
+
+find_program(FFMPEG_LOCATION ffmpeg REQUIRED)
 
 function(fix_gba_target target)
    add_custom_command(TARGET "${target}" POST_BUILD
