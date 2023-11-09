@@ -46,6 +46,12 @@ clone_repo(fmtlib git@github.com:fmtlib/fmt.git 9.1.0)
 set(FMT_OS OFF)
 add_subdirectory("${CMAKE_CURRENT_BINARY_DIR}/repos/fmtlib")
 
+set(ASEPRITE_LOC "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin/aseprite")
+
+if (NOT EXISTS "${ASEPRITE_LOC}")
+   message(FATAL_ERROR "Aseprite does not seem to exist; was prepare_build.sh run?")
+endif()
+
 function(fix_gba_target target)
    add_custom_command(TARGET "${target}" POST_BUILD
       COMMAND "${DEVKITARM_OBJCOPY}" -O binary "$<TARGET_FILE:${target}>" "$<TARGET_FILE:${target}>.gba"
@@ -70,7 +76,60 @@ if (NOT ${cv2_installed} EQUAL 0)
    message(FATAL_ERROR "CV2 must be installed for Python3! See https://pypi.org/project/opencv-python/")
 endif()
 
+function(process_palette_directory target_name dir_name #[[aesprite files...]])
+   # Remove the target name and directory
+   list(POP_FRONT ARGV)
+   list(POP_FRONT ARGV)
+   list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/palette.png")
+
+   # First, process the images using aesprite by extracting them into .png and .json files
+   foreach(arg ${ARGV})
+      list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.json")
+      list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.png")
+      add_custom_command(
+         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.json"
+         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.png"
+         COMMAND "${ASEPRITE_LOC}"
+            -b --format json-array --sheet-type vertical
+            --data "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.json"
+            --sheet "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.png"
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${dir_name}/${arg}.aseprite"
+         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${dir_name}/${arg}.aseprite"
+         VERBATIM
+      )
+   endforeach()
+   add_custom_command(
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/palette.png"
+      COMMAND "${CMAKE_COMMAND}"
+         -E copy
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${dir_name}/palette.png"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/palette.png"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${dir_name}/palette.png"
+      VERBATIM
+   )
+
+   # Then, process them into a .hpp file with the Python script
+   add_custom_command(
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_output_image_directory.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}.hpp"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}"
+         ${ARGV}
+      DEPENDS ${output_files}
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_output_image_directory.py"
+      VERBATIM
+   )
+   list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}.hpp")
+
+   add_custom_target("${target_name}" DEPENDS ${output_files})
+endfunction()
+
+process_palette_directory(obj_pal0 obj_pal0 snake_side snake_back snake_front)
+
 add_executable(a_game_about_snakes src/main.cpp)
 fix_gba_target(a_game_about_snakes)
 
 target_link_libraries(a_game_about_snakes fmt::fmt)
+target_include_directories(a_game_about_snakes PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/headers")
+add_dependencies(a_game_about_snakes obj_pal0)

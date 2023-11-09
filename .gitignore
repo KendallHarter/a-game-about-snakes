@@ -1,6 +1,7 @@
 build*/
 tools/
 .vscode/
+__pycache__
 
 # Prerequisites
 *.d
