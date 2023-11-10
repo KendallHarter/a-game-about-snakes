@@ -166,7 +166,7 @@ enum class priority {
    p3
 };
 
-/// @brief This is the offset to BG tile data
+// This is the offset to BG tile data
 enum class char_base_block {
    b0,
    b16,
@@ -185,7 +185,8 @@ enum class colors_palettes {
 };
 
 // TODO: Is there a better way of representing this?
-/// @brief This is the offset to BG map data
+
+// This is the offset to BG map data
 enum class screen_base_block {
    b0,
    b2,
@@ -292,6 +293,7 @@ enum struct vflip {
 };
 
 // TODO: Same as above, is there a better way to represent this?
+
 enum struct rot_scale_param {
    p0,
    p1,
@@ -786,6 +788,7 @@ public:
    // TODO: Probably try and come up with better names for these
    //       It's difficult to remember which options are where
    //       I don't know if there's a better way to do it though
+
    void set_attr0(obj_attr0_options opt) const noexcept { opt.apply_to(attr0_addr()); }
 
    void set_attr1(obj_attr1_options opt) const noexcept { opt.apply_to(attr1_addr()); }
@@ -918,24 +921,11 @@ struct keypad_status {
    {
       raw_val_prev = raw_val;
       raw_val = *(volatile std::uint16_t*)(0x4000130);
-      const std::array<std::pair<int&, decltype(&keypad_status::prev_up_held)>, 4> repeat_info{
-         {{up_counter, &keypad_status::prev_up_held},
-          {down_counter, &keypad_status::prev_down_held},
-          {left_counter, &keypad_status::prev_left_held},
-          {right_counter, &keypad_status::prev_right_held}}};
-      for (auto&& [counter, func] : repeat_info) {
-         if ((this->*func)()) {
-            counter += 1;
-            counter %= 8;
-         }
-         else {
-            counter = 0;
-         }
-      }
    }
 
    // TODO: Better name?
    // Pressed series only returns true if the key is newly pressed
+
    bool a_pressed() const noexcept { return pressed_impl(0); }
    bool b_pressed() const noexcept { return pressed_impl(1); }
    bool select_pressed() const noexcept { return pressed_impl(2); }
@@ -957,11 +947,6 @@ struct keypad_status {
    bool down_held() const noexcept { return held_impl(7); }
    bool r_held() const noexcept { return held_impl(8); }
    bool l_held() const noexcept { return held_impl(9); }
-
-   bool up_repeat() const noexcept { return up_held() && up_counter == 0; }
-   bool down_repeat() const noexcept { return down_held() && down_counter == 0; }
-   bool left_repeat() const noexcept { return left_held() && left_counter == 0; }
-   bool right_repeat() const noexcept { return right_held() && right_counter == 0; }
 
    bool soft_reset_buttons_held() const noexcept { return a_held() && b_held() && start_held() && select_held(); }
 
@@ -992,10 +977,6 @@ private:
 
    std::uint16_t raw_val_prev{0xFFFF};
    std::uint16_t raw_val{0xFFFF};
-   int up_counter;
-   int down_counter;
-   int right_counter;
-   int left_counter;
 };
 
 inline bool in_vblank() noexcept { return *(volatile std::uint16_t*)(0x4000004) & 1; }

@@ -139,5 +139,8 @@ add_executable(a_game_about_snakes src/main.cpp)
 fix_gba_target(a_game_about_snakes)
 
 target_link_libraries(a_game_about_snakes fmt::fmt)
-target_include_directories(a_game_about_snakes PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/headers")
+target_include_directories(a_game_about_snakes
+   PRIVATE
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes obj_pal0)

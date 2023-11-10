@@ -3,7 +3,7 @@ from typing import Iterable, Tuple, TypeVar
 def to_cpp_array(a_list: list) -> str:
    return str(a_list).replace("[", "{").replace("]", "};")
 
-def make_gba_color(r, g, b):
+def make_gba_color(r: int, g: int, b: int) -> int:
    def conv(val):
       low_val = 0
       return int(low_val + round((31 - low_val) * val / 255))
