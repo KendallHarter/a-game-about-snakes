@@ -5,40 +5,10 @@
 #include "common_classes.hpp"
 
 #include "generated/obj_pal0.hpp"
+#include "generated/snake_walk.hpp"
+#include "generated/walk.hpp"
 
 #include <algorithm>
-
-// Quick 'n' dirty way to append data
-template<std::size_t... N>
-consteval std::array<std::uint32_t, (N + ...)> append_arrays(const std::uint32_t (&... arrays)[N])
-{
-   std::array<std::uint32_t, (N + ...)> to_ret;
-   auto copy_array = [copy_to = to_ret.begin()](const auto& copy_from) mutable {
-      copy_to = std::ranges::copy(copy_from, copy_to).out;
-   };
-   (copy_array(arrays), ...);
-   return to_ret;
-}
-
-// Append all the data to make one big sprite sheet
-constexpr auto sprite_data = append_arrays(obj_pal0::snake_back, obj_pal0::snake_front, obj_pal0::snake_side);
-
-// Manually create animation data as an example
-constexpr obj_animation_frame back_animation[]{
-   {.duration = 6, .various_data = 0, .sprite_size = 16, .next_frame = 1, .graphic_offset = 0},
-   {.duration = 6, .various_data = 0, .sprite_size = 16, .next_frame = 0, .graphic_offset = 16}};
-
-constexpr obj_animation_frame right_animation[]{
-   {.duration = 6, .various_data = 0, .sprite_size = 16, .next_frame = 1, .graphic_offset = 16 * 4},
-   {.duration = 6, .various_data = 0, .sprite_size = 16, .next_frame = 0, .graphic_offset = 16 * 5}};
-
-constexpr obj_animation_frame left_animation[]{
-   {.duration = 6, .various_data = 0b0010'0000, .sprite_size = 16, .next_frame = 1, .graphic_offset = 16 * 4},
-   {.duration = 6, .various_data = 0b0010'0000, .sprite_size = 16, .next_frame = 0, .graphic_offset = 16 * 5}};
-
-constexpr obj_animation_frame front_animation[]{
-   {.duration = 6, .various_data = 0, .sprite_size = 16, .next_frame = 1, .graphic_offset = 16 * 2},
-   {.duration = 6, .various_data = 0, .sprite_size = 16, .next_frame = 0, .graphic_offset = 16 * 3}};
 
 int main()
 {
@@ -64,12 +34,9 @@ int main()
       gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
    gba::obj{0}.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
 
-   // Copy the sprite data in
-   gba::dma3_copy(sprite_data.data(), sprite_data.data() + back_animation[0].sprite_size, gba::base_obj_tile_addr32(0));
-
    const auto snake_obj = gba::obj{0};
    gba::keypad_status keypad;
-   obj_animation_handler handler{snake_obj, 0, back_animation, sprite_data.data()};
+   obj_animation_handler handler{snake_obj, 0, animations::walk_down, obj_pal0::snake_walk};
 
    int x = 0;
    int y = 0;
@@ -83,13 +50,13 @@ int main()
 
       if (keypad.up_held()) {
          if (x_change == 0 || y_change == 1) {
-            handler.change_animation(snake_obj, back_animation);
+            handler.change_animation(snake_obj, animations::walk_up);
          }
          y_change = -1;
       }
       else if (keypad.down_held()) {
          if (x_change == 0 || y_change == -1) {
-            handler.change_animation(snake_obj, front_animation);
+            handler.change_animation(snake_obj, animations::walk_down);
          }
          y_change = 1;
       }
@@ -98,13 +65,13 @@ int main()
       }
       if (keypad.left_held()) {
          if (y_change == 0 || x_change == 1) {
-            handler.change_animation(snake_obj, left_animation);
+            handler.change_animation(snake_obj, animations::walk_left);
          }
          x_change = -1;
       }
       else if (keypad.right_held()) {
          if (y_change == 0 || x_change == -1) {
-            handler.change_animation(snake_obj, right_animation);
+            handler.change_animation(snake_obj, animations::walk_right);
          }
          x_change = 1;
       }

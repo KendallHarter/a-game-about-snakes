@@ -1,0 +1,75 @@
+name: walk
+size:
+   width: 8
+   height: 16
+files:
+   [
+      down: {frames: 2},
+      right: {frames: 2},
+      up: {frames: 2}
+   ]
+animations:
+   right:
+      [
+         {
+            duration: 6,
+            next_frame: 1,
+            graphic: right,
+            # This is the frame to use from the graphic
+            frame: 0
+         },
+         {
+            duration: 6,
+            next_frame: 0,
+            graphic: right,
+            frame: 1
+         }
+      ]
+   left:
+      [
+         {
+            duration: 6,
+            next_frame: 1,
+            graphic: right,
+            frame: 0,
+            hflip: true
+         },
+         {
+            duration: 6,
+            next_frame: 0,
+            graphic: right,
+            frame: 1,
+            hflip: true
+         }
+      ]
+   up:
+      [
+         {
+            duration: 6,
+            next_frame: 1,
+            graphic: up,
+            frame: 0
+         },
+         {
+            duration: 6,
+            next_frame: 0,
+            graphic: up,
+            frame: 1
+         }
+      ]
+   down:
+      [
+         {
+            duration: 6,
+            next_frame: 1,
+            graphic: down,
+            frame: 0
+         },
+         {
+            duration: 6,
+            next_frame: 0,
+            graphic: down,
+            frame: 1
+         }
+      ]
+

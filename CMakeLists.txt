@@ -84,56 +84,107 @@ if (NOT ${cv2_installed} EQUAL 0)
    message(FATAL_ERROR "CV2 must be installed for Python3! See https://pypi.org/project/opencv-python/")
 endif()
 
-function(process_palette_directory target_name dir_name #[[aesprite files...]])
-   # Remove the target name and directory
-   list(POP_FRONT ARGV)
-   list(POP_FRONT ARGV)
-   list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/palette.png")
-
-   # First, process the images using aesprite by extracting them into .png and .json files
-   foreach(arg ${ARGV})
-      list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.json")
-      list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.png")
-      add_custom_command(
-         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.json"
-         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.png"
-         COMMAND "${ASEPRITE_LOC}"
-            -b --format json-array --sheet-type vertical
-            --data "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.json"
-            --sheet "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/${arg}.png"
-            "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${dir_name}/${arg}.aseprite"
-         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${dir_name}/${arg}.aseprite"
-         VERBATIM
-      )
-   endforeach()
+# This generally shouldn't be called directly; it is mainly used by process_animation
+function(process_paletted_image palette_loc input_loc output_name)
    add_custom_command(
-      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/palette.png"
-      COMMAND "${CMAKE_COMMAND}"
-         -E copy
-         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${dir_name}/palette.png"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}/palette.png"
-      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${dir_name}/palette.png"
-      VERBATIM
-   )
-
-   # Then, process them into a .hpp file with the Python script
-   add_custom_command(
-      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}.hpp"
+      OUTPUT "${output_name}"
       COMMAND "${Python3_EXECUTABLE}"
-         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_output_image_directory.py"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}.hpp"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${dir_name}"
-         ${ARGV}
-      DEPENDS ${output_files}
-      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_output_image_directory.py"
-      VERBATIM
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_paletted_image.py"
+         "${palette_loc}"
+         "${input_loc}"
+         "${output_name}"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_paletted_image.py"
+         "${palette_loc}"
+         "${input_loc}"
    )
-   list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}.hpp")
-
-   add_custom_target("${target_name}" DEPENDS ${output_files})
 endfunction()
 
-process_palette_directory(obj_pal0 obj_pal0 snake_side snake_back snake_front)
+function(process_animation animation_name #[[input_dirs...]])
+   # Set up list of outputs and arguments to pass to Python
+   foreach(input ${ARGN})
+      # Extract last part of path
+      string(REPLACE "/" ";" temp_input "${input}")
+      list(GET temp_input -1 input_name)
+      list(GET temp_input 0 palette_dir)
+
+      # Keep track of palette directories as well
+      list(APPEND input_names "${input_name}")
+      list(APPEND palette_dirs "${palette_dir}")
+
+      list(APPEND input_dirs "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${input}")
+
+      list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${input_name}/${input_name}_${animation_name}.png")
+      list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${input_name}/${input_name}_${animation_name}.json")
+
+      # Input location then output location
+      list(APPEND python_args "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${input}")
+      list(APPEND python_args "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${input_name}/")
+   endforeach()
+
+   execute_process(
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/get_animation_deps.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/animations/${animation_name}.yaml"
+         ${input_dirs}
+      OUTPUT_VARIABLE anim_depends
+      COMMAND_ERROR_IS_FATAL ANY
+   )
+
+   add_custom_command(
+      OUTPUT ${output_files}
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${animation_name}.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_animation.py"
+         "${ASEPRITE_LOC}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/animations/${animation_name}.yaml"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${animation_name}.hpp"
+         ${python_args}
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_animation.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/animations/${animation_name}.yaml"
+         ${anim_depends}
+   )
+
+   # Loop through the inputs and palette directories
+   list(LENGTH input_names num_dirs_plus_1)
+   math(EXPR num_dirs "${num_dirs_plus_1} - 1")
+   foreach(i RANGE ${num_dirs})
+      list(GET input_name ${i} input_names)
+      list(GET palette_dirs ${i} palette_dir)
+      process_paletted_image(
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_dir}/palette.png"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${input_name}/${input_name}_${animation_name}.png"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${input_name}_${animation_name}.hpp"
+      )
+   endforeach()
+
+   add_custom_target("${animation_name}"
+      DEPENDS
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${input_name}_${animation_name}.hpp"
+         ${output_files}
+   )
+endfunction()
+
+function(process_palette palette_name)
+   add_custom_command(
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${palette_name}.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_palette.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_name}/palette.png"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${palette_name}.hpp"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_palette.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_name}/palette.png"
+   )
+
+   add_custom_target("${palette_name}"
+      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${palette_name}.hpp"
+   )
+endfunction()
+
+process_animation(walk obj_pal0/snake)
+process_palette(obj_pal0)
 
 add_executable(a_game_about_snakes src/main.cpp)
 fix_gba_target(a_game_about_snakes)
@@ -143,4 +194,4 @@ target_include_directories(a_game_about_snakes
    PRIVATE
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
-add_dependencies(a_game_about_snakes obj_pal0)
+add_dependencies(a_game_about_snakes walk obj_pal0)
