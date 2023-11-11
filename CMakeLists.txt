@@ -70,20 +70,6 @@ function(fix_gba_target target)
    )
 endfunction()
 
-find_package(Python3 COMPONENTS Interpreter REQUIRED)
-
-# Test to see if cv2 is installed and error if not
-execute_process(
-   COMMAND "${Python3_EXECUTABLE}" -c "import cv2"
-   RESULT_VARIABLE cv2_installed
-   OUTPUT_QUIET
-   ERROR_QUIET
-)
-
-if (NOT ${cv2_installed} EQUAL 0)
-   message(FATAL_ERROR "CV2 must be installed for Python3! See https://pypi.org/project/opencv-python/")
-endif()
-
 # This generally shouldn't be called directly; it is mainly used by process_animation
 function(process_paletted_image palette_loc input_loc output_name)
    add_custom_command(
@@ -182,6 +168,20 @@ function(process_palette palette_name)
       DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${palette_name}.hpp"
    )
 endfunction()
+
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
+# Test to see if cv2 is installed and error if not
+execute_process(
+   COMMAND "${Python3_EXECUTABLE}" -c "import cv2"
+   RESULT_VARIABLE cv2_installed
+   OUTPUT_QUIET
+   ERROR_QUIET
+)
+
+if (NOT ${cv2_installed} EQUAL 0)
+   message(FATAL_ERROR "CV2 must be installed for Python3! See https://pypi.org/project/opencv-python/")
+endif()
 
 process_animation(walk obj_pal0/snake)
 process_palette(obj_pal0)
