@@ -25,6 +25,15 @@ animations:
             frame: 1
          }
       ]
+   right_idle:
+      [
+         {
+            duration: 255,
+            next_frame: 0,
+            graphic: right,
+            frame: 0
+         }
+      ]
    left:
       [
          {
@@ -39,6 +48,16 @@ animations:
             next_frame: 0,
             graphic: right,
             frame: 1,
+            hflip: true
+         }
+      ]
+   left_idle:
+      [
+         {
+            duration: 255,
+            next_frame: 0,
+            graphic: right,
+            frame: 0,
             hflip: true
          }
       ]
@@ -57,6 +76,15 @@ animations:
             frame: 1
          }
       ]
+   up_idle:
+      [
+         {
+            duration: 255,
+            next_frame: 0,
+            graphic: up,
+            frame: 0
+         }
+      ]
    down:
       [
          {
@@ -70,6 +98,15 @@ animations:
             next_frame: 0,
             graphic: down,
             frame: 1
+         }
+      ]
+   down_idle:
+      [
+         {
+            duration: 255,
+            next_frame: 0,
+            graphic: down,
+            frame: 0
          }
       ]
 

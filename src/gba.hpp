@@ -730,20 +730,34 @@ inline volatile std::uint32_t* obj_palette_addr32(int num) noexcept
    return reinterpret_cast<volatile std::uint32_t*>(0x500'0200 + 32 * num);
 }
 
-inline volatile std::uint16_t* base_obj_tile_addr16(int bg_mode) noexcept
+inline volatile std::uint16_t* base_obj_tile_addr16(lcd_opt::bg_mode bg_mode) noexcept
 {
-   if (bg_mode == 0 || bg_mode == 1 || bg_mode == 2) {
+   const auto bg_mode_raw = static_cast<int>(bg_mode);
+   if (bg_mode_raw == 0 || bg_mode_raw == 1 || bg_mode_raw == 2) {
       return reinterpret_cast<volatile std::uint16_t*>(0x601'0000);
    }
    return reinterpret_cast<volatile std::uint16_t*>(0x601'4000);
 }
 
-inline volatile std::uint32_t* base_obj_tile_addr32(int bg_mode) noexcept
+inline volatile std::uint32_t* base_obj_tile_addr32(lcd_opt::bg_mode bg_mode) noexcept
 {
-   if (bg_mode == 0 || bg_mode == 1 || bg_mode == 2) {
+   const auto bg_mode_raw = static_cast<int>(bg_mode);
+   if (bg_mode_raw == 0 || bg_mode_raw == 1 || bg_mode_raw == 2) {
       return reinterpret_cast<volatile std::uint32_t*>(0x601'0000);
    }
    return reinterpret_cast<volatile std::uint32_t*>(0x601'4000);
+}
+
+inline volatile std::uint16_t* obj_tile_addr16(int tile_num) noexcept
+{
+   const auto base_loc = base_obj_tile_addr16(lcd_opt::bg_mode{0});
+   return base_loc + tile_num * 16;
+}
+
+inline volatile std::uint32_t* obj_tile_addr32(int tile_num) noexcept
+{
+   const auto base_loc = base_obj_tile_addr32(lcd_opt::bg_mode{0});
+   return base_loc + tile_num * 8;
 }
 
 struct obj {

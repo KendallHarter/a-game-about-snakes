@@ -3,12 +3,116 @@
 
 #include "animation.hpp"
 #include "common_classes.hpp"
+#include "static_vector.hpp"
 
 #include "generated/obj_pal0.hpp"
 #include "generated/snake_walk.hpp"
 #include "generated/walk.hpp"
 
 #include <algorithm>
+#include <random>
+#include <ranges>
+
+volatile std::uint16_t* sound_enable = (std::uint16_t*)0x4000084;
+volatile std::uint16_t* sound_control_h = (std::uint16_t*)0x4000082;
+volatile std::uint32_t* fifo_a_data = (std::uint32_t*)0x40000A0;
+volatile std::uint16_t* time_counter = (std::uint16_t*)0x4000100;
+volatile std::uint16_t* time_control = (std::uint16_t*)0x4000102;
+volatile std::uint16_t* time_counter2 = (std::uint16_t*)0x4000104;
+volatile std::uint16_t* time_control2 = (std::uint16_t*)0x4000106;
+
+std::array<std::int8_t, 2048> buffer;
+
+int frequency = 440;
+
+// Separate so THUMB code is emitted
+void interrupt_handler_impl()
+{
+   using namespace gba::dma_opt;
+   using namespace gba::lcd_opt;
+   volatile std::uint16_t* interrupt_acknowledge = (std::uint16_t*)0x4000202;
+   // Acknowledge timer 1 overflow (the only interrupt we do)
+   *interrupt_acknowledge = 0b0000'0000'0001'0000;
+
+   static constexpr std::array<std::int8_t, 512> sin_values = []() {
+      std::array<std::int8_t, 512> to_ret;
+      for (int i = 0; i < 512; ++i) {
+         to_ret[i] = 127 * sin(i * 360.0 / 512.0 * std::numbers::pi / 180.0);
+      }
+      return to_ret;
+   }();
+
+   static std::uint32_t i = 0;
+   constexpr auto samp_freq = 32768;
+
+   for (auto& s : buffer) {
+      i += 1;
+      // I don't know why * 4 works but it seems to be right...
+      const auto raw_sin_loc = i * 4 * 180 * 360 / 512 * frequency / samp_freq;
+      s = sin_values[raw_sin_loc % 512] / 8;
+   }
+
+   // Reset the sound
+   gba::dma1.set_options(gba::dma_options{}.set(enable::off));
+   gba::dma1.set_options(gba::dma_options{}
+                            .set(dest_addr_cntrl::fixed)
+                            .set(source_addr_cntrl::increment)
+                            .set(repeat::on)
+                            .set(transfer_type::bits_32)
+                            .set(start_timing::special)
+                            .set(irq::disable)
+                            .set(enable::on));
+}
+
+[[gnu::target("arm")]] void interrupt_handler() { interrupt_handler_impl(); }
+
+struct walker {
+   int x;
+   int y;
+   int x_change;
+   int y_change;
+   bool idle;
+   obj_animation_handler handler;
+};
+
+void walk_handler(walker& to_walk, gba::obj obj) noexcept
+{
+   if (!to_walk.idle && to_walk.x_change == 0 && to_walk.y_change == 0) {
+      constexpr std::array<std::pair<const obj_animation_frame*, const obj_animation_frame*>, 4> idle_mapping{
+         {{animations::walk_left, animations::walk_left_idle},
+          {animations::walk_right, animations::walk_right_idle},
+          {animations::walk_down, animations::walk_down_idle},
+          {animations::walk_up, animations::walk_up_idle}}};
+      for (const auto& [from, to] : idle_mapping) {
+         if (to_walk.handler.current_animation() == from) {
+            to_walk.handler.change_animation(obj, to);
+         }
+      }
+      to_walk.idle = true;
+   }
+   else if (to_walk.x != 0 || to_walk.y_change != 0) {
+      to_walk.idle = false;
+   }
+
+   if (to_walk.y_change < 0) {
+      to_walk.handler.change_animation(obj, animations::walk_up);
+   }
+   else if (to_walk.y_change > 0) {
+      to_walk.handler.change_animation(obj, animations::walk_down);
+   }
+   else if (to_walk.x_change < 0) {
+      to_walk.handler.change_animation(obj, animations::walk_left);
+   }
+   else if (to_walk.x_change > 0) {
+      to_walk.handler.change_animation(obj, animations::walk_right);
+   }
+
+   to_walk.x += to_walk.x_change;
+   to_walk.y += to_walk.y_change;
+
+   obj.set_loc(to_walk.x, to_walk.y);
+   to_walk.handler.step_animation(obj);
+}
 
 int main()
 {
@@ -30,61 +134,99 @@ int main()
       gba::obj{i}.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
    }
 
-   gba::obj{0}.set_attr0(
-      gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
-   gba::obj{0}.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
-
-   const auto snake_obj = gba::obj{0};
    gba::keypad_status keypad;
-   obj_animation_handler handler{snake_obj, 0, animations::walk_down, obj_pal0::snake_walk};
 
-   int x = 0;
-   int y = 0;
-   int x_change = 0;
-   int y_change = 0;
+   static_vector<walker, 128> walkers;
+
+   std::minstd_rand0 prng;
+
+   std::size_t frame_counter = 0;
+
+   // Sound A enable left/right and timer 0
+   *sound_enable = 0b0000'0000'1000'0000;
+   *sound_control_h = 0b0000'1011'0000'1110;
+   // Enable sound
+   *(volatile std::uint16_t*)(0x4000080) = 0b1111'1111'0111'0111;
+
+   // Set timer one to count-up when the previous overflows
+   // Also set it to cause an interrupt when the number of cycles overflows
+   *time_counter2 = 0x10000 - sizeof(buffer);
+   *time_control2 = 0b0000'0000'1100'0100;
+   using func_ptr = void (*)();
+   volatile func_ptr* interrupt_ptr = (func_ptr*)(0x3007FFC);
+   *interrupt_ptr = &interrupt_handler;
+   volatile std::uint16_t* master_interrupt_control = (std::uint16_t*)0x4000208;
+   volatile std::uint16_t* interrupt_enable = (std::uint16_t*)0x4000200;
+   *master_interrupt_control = 1;
+   // Timer 1
+   *interrupt_enable = 0b0000'0000'0001'0000;
+   // Audio is signed 8-bit
+   // want 8.192 kHz, start with 16.78MHz
+   // Note that it counts up from the counter, so a higher value
+   // means more frequent transfers
+   // enable timer and set scaler to 256
+   // 16.78MHz / 256 / 2 = ~32768Hz
+   *time_counter = 0x10000 - 2;
+   *time_control = 0b0000'0000'1000'0010;
+   // Enable sound
+   *(volatile std::uint16_t*)(0x4000080) = 0b1111'1111'0111'0111;
+   using namespace gba::dma_opt;
+   gba::dma1.set_source(buffer.data());
+   gba::dma1.set_destination((void*)fifo_a_data);
+   gba::dma1.set_options(gba::dma_options{}
+                            .set(dest_addr_cntrl::fixed)
+                            .set(source_addr_cntrl::increment)
+                            .set(repeat::on)
+                            .set(transfer_type::bits_32)
+                            .set(start_timing::special)
+                            .set(irq::disable)
+                            .set(enable::on));
+
    while (true) {
       while (!gba::in_vblank()) {}
       while (gba::in_vblank()) {}
 
+      frame_counter += 1;
       keypad.update();
 
-      if (keypad.up_held()) {
-         if (x_change == 0 || y_change == 1) {
-            handler.change_animation(snake_obj, animations::walk_up);
-         }
-         y_change = -1;
+      if (keypad.l_pressed() && walkers.size() > 0) {
+         walkers.pop_back();
+         const auto obj = gba::obj{static_cast<int>(walkers.size())};
+         obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
       }
-      else if (keypad.down_held()) {
-         if (x_change == 0 || y_change == -1) {
-            handler.change_animation(snake_obj, animations::walk_down);
-         }
-         y_change = 1;
+      else if (keypad.r_pressed() && walkers.size() < walkers.max_size()) {
+         const auto x = std::uniform_int_distribution<std::uint16_t>{0, 240}(prng);
+         const auto y = std::uniform_int_distribution<std::uint16_t>{0, 160}(prng);
+         const auto obj = gba::obj{static_cast<int>(walkers.size())};
+         const auto tile_no = static_cast<std::uint16_t>(walkers.size() * 2);
+         walkers.push_back(walker{
+            x, y, 0, 0, false, obj_animation_handler{obj, tile_no, animations::walk_down_idle, obj_pal0::snake_walk}});
+         // Set the relevant properties so the sprite shows up properly (always one past the last sprite)
+         obj.set_loc(x, y);
+         obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
+         obj.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
       }
-      else {
-         y_change = 0;
-      }
+
       if (keypad.left_held()) {
-         if (y_change == 0 || x_change == 1) {
-            handler.change_animation(snake_obj, animations::walk_left);
-         }
-         x_change = -1;
+         frequency -= 1;
       }
       else if (keypad.right_held()) {
-         if (y_change == 0 || x_change == -1) {
-            handler.change_animation(snake_obj, animations::walk_right);
+         frequency += 1;
+      }
+
+      std::ranges::sort(walkers, std::greater<>{}, [](const auto& w) { return w.y; });
+
+      // Randomly assign movement every once in a while
+      if (frame_counter % 64 == 0) {
+         for (auto& walk : walkers) {
+            walk.x_change = std::uniform_int_distribution{-1, 1}(prng);
+            walk.y_change = std::uniform_int_distribution{-1, 1}(prng);
          }
-         x_change = 1;
-      }
-      else {
-         x_change = 0;
       }
 
-      x += x_change;
-      y += y_change;
-
-      snake_obj.set_loc(x, y);
-      if (x_change != 0 || y_change != 0) {
-         handler.step_animation(snake_obj);
+      // Can't use enumerate since we need a non-const reference to the walkers
+      for (std::size_t i = 0; i < walkers.size(); ++i) {
+         walk_handler(walkers[i], gba::obj{static_cast<int>(i)});
       }
    }
 }

@@ -12,28 +12,20 @@ base_dir=$(pwd)
 # Make tools directory
 mkdir -p tools/bin
 
-# Check for ffmpeg
-if ! hash ffmpeg; then
-   echo "FFMPEG not found; please install it." 2>&1
+if ! hash git 2> /dev/null; then
+   echo "Git not found; please install it." 1>&2
    exit 1
 fi
 
-# Check for git
-if ! hash git; then
-   echo "Git not found; please install it." 2>&1
-   exit 1
-fi
-
-# Check for CMake
-if ! hash cmake; then
-   echo "CMake not found; please install it." 2>&1
+if ! hash cmake 2> /dev/null; then
+   echo "CMake not found; please install it." 1>&2
    exit 1
 fi
 
 # Make sure DEVKITARM is there
 if [ "${DEVKITARM}" == "" ] || [ "${DEVKITPRO}" == "" ]; then
-   echo "DEVKITARM not found; please install it." 2>&1
-   echo "See https://devkitpro.org/wiki/devkitPro_pacman" 2>&1
+   echo "DEVKITARM not found; please install it." 1>&2
+   echo "See https://devkitpro.org/wiki/devkitPro_pacman" 1>&2
    exit 1
 fi
 
@@ -48,7 +40,7 @@ function clone_repo {
 }
 
 # Add the bin directory to the path so ninja can be used
-PATH="${base_dir}/toosl/bin:$PATH"
+PATH="${base_dir}/tools/bin:$PATH"
 
 if ! [ -f "./tools/bin/ninja" ]; then
    mkdir -p tools/ninja
@@ -63,7 +55,16 @@ if ! [ -f "./tools/bin/cmake" ]; then
    mkdir -p tools/cmake
    pushd tools/cmake
    clone_repo git@github.com:Kitware/CMake.git "${CMAKE_TAG}"
-   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=Release -DCMAKE_USE_OPENSSL=OFF -G Ninja
+   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_USE_SYSTEM_CURL=TRUE -DCMAKE_BUILD_TYPE=Release -G Ninja
+   if [ "$?" != "0" ]; then
+      echo 1>&2
+      echo "Building CMake failed; this is likely due to lacking OpenSSL libraries" 1>&2
+      if hash apt 2> /dev/null; then
+         echo "Try installing the following with apt:" 1>&2
+         echo "sudo apt install libssl-dev" 1>&2
+      fi
+      exit 1
+   fi
    cmake --build build --target install
    popd
 fi
@@ -75,10 +76,11 @@ if ! [ -f "./tools/bin/aseprite" ]; then
    cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=Release -G Ninja
    cmake --build build --target install
    if ! [ "$?" == "0" ]; then
-      echo "Could not build Aseprite; dependencies may be missing" 2>&1
-      if hash apt; then
-         echo "Try installing the following with apt:" 2>&1
-         echo "sudo apt install xorg-dev libxcursor-dev libx11-dev" 2>&1
+      echo 1>&2
+      echo "Could not build Aseprite; dependencies may be missing" 1>&2
+      if hash apt 2> /dev/null; then
+         echo "Try installing the following with apt:" 1>&2
+         echo "sudo apt install xorg-dev libxcursor-dev libx11-dev" 1>&2
       fi
       exit 1
    fi

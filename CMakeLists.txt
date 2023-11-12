@@ -58,8 +58,6 @@ if ("${CREATE_HUFFMAN_TREE_LOC}" STREQUAL "CREATE_HUFFMAN_TREE_LOC-NOTFOUND")
    message(FATAL_ERROR "Create Huffman Tree does not seem to exist; was prepare_build.sh run?")
 endif()
 
-find_program(FFMPEG_LOCATION ffmpeg REQUIRED)
-
 function(fix_gba_target target)
    add_custom_command(TARGET "${target}" POST_BUILD
       COMMAND "${DEVKITARM_OBJCOPY}" -O binary "$<TARGET_FILE:${target}>" "$<TARGET_FILE:${target}>.gba"

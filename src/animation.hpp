@@ -45,12 +45,16 @@ public:
       apply_obj_properties(obj);
    }
 
+   const obj_animation_frame* current_animation() const noexcept { return animation_data_; }
+
+   std::uint8_t current_frame() const noexcept { return current_frame_; }
+
 private:
    void copy_graphics() noexcept
    {
       const auto start_loc = graphics_data_ + animation_data_[current_frame_].graphic_offset;
       gba::dma3_copy(
-         start_loc, start_loc + animation_data_[current_frame_].sprite_size, gba::base_obj_tile_addr32(tile_num_));
+         start_loc, start_loc + animation_data_[current_frame_].sprite_size, gba::obj_tile_addr32(tile_num_));
    }
 
    void apply_obj_properties(gba::obj obj) noexcept
