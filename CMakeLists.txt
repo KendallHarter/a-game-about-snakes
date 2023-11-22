@@ -13,6 +13,46 @@ add_link_options($<$<CONFIG:Release>:-flto>)
 # Disable ABI change warnings because we don't care about them
 add_compile_options(-Wall -Wextra -Wpedantic -Wno-psabi)
 
+######################
+# External programs
+######################
+
+find_program(ASEPRITE_LOC aseprite PATHS "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin")
+
+if ("${ASEPRITE_LOC}" STREQUAL "ASEPRITE_LOC-NOTFOUND")
+   message(FATAL_ERROR "Aseprite does not seem to exist; was prepare_build.sh run?")
+endif()
+
+find_program(CREATE_HUFFMAN_TREE_LOC create_huffman_tree PATHS "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin")
+
+if ("${CREATE_HUFFMAN_TREE_LOC}" STREQUAL "CREATE_HUFFMAN_TREE_LOC-NOTFOUND")
+   message(FATAL_ERROR "Create Huffman Tree does not seem to exist; was prepare_build.sh run?")
+endif()
+
+find_program(MUSESCORE_LOC mscore PATHS "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin")
+
+if ("${MUSESCORE_LOC}" STREQUAL "MUSESCORE_LOC-NOTFOUND")
+   message(FATAL_ERROR "MuseScore does not seem to exist; was prepare_build.sh run?")
+endif()
+
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
+# Test to see if cv2 is installed and error if not
+execute_process(
+   COMMAND "${Python3_EXECUTABLE}" -c "import cv2"
+   RESULT_VARIABLE cv2_installed
+   OUTPUT_QUIET
+   ERROR_QUIET
+)
+
+if (NOT ${cv2_installed} EQUAL 0)
+   message(FATAL_ERROR "CV2 must be installed for Python3! See https://pypi.org/project/opencv-python/")
+endif()
+
+##########################
+# Functions and macros
+##########################
+
 function(clone_repo name url tag)
    execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/repos/${name}")
    execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/repo_versions/")
@@ -40,24 +80,7 @@ function(clone_repo name url tag)
    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/repo_versions/${name}" ${tag})
 endfunction()
 
-# We use fmtlib instead of std::format because it produces a smaller binary
-clone_repo(fmtlib git@github.com:fmtlib/fmt.git 9.1.0)
-# Disable OS support
-set(FMT_OS OFF)
-add_subdirectory("${CMAKE_CURRENT_BINARY_DIR}/repos/fmtlib")
-
-find_program(ASEPRITE_LOC aseprite PATHS "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin")
-
-if ("${ASEPRITE_LOC}" STREQUAL "ASEPRITE_LOC-NOTFOUND")
-   message(FATAL_ERROR "Aseprite does not seem to exist; was prepare_build.sh run?")
-endif()
-
-find_program(CREATE_HUFFMAN_TREE_LOC create_huffman_tree PATHS "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin")
-
-if ("${CREATE_HUFFMAN_TREE_LOC}" STREQUAL "CREATE_HUFFMAN_TREE_LOC-NOTFOUND")
-   message(FATAL_ERROR "Create Huffman Tree does not seem to exist; was prepare_build.sh run?")
-endif()
-
+# Command to output .gba files from compiled binaries
 function(fix_gba_target target)
    add_custom_command(TARGET "${target}" POST_BUILD
       COMMAND "${DEVKITARM_OBJCOPY}" -O binary "$<TARGET_FILE:${target}>" "$<TARGET_FILE:${target}>.gba"
@@ -167,22 +190,42 @@ function(process_palette palette_name)
    )
 endfunction()
 
-find_package(Python3 COMPONENTS Interpreter REQUIRED)
+function(process_music music_name)
+   add_custom_command(
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}.musicxml"
+      COMMAND "${CMAKE_COMMAND}" -E echo
+         "[{"
+            "'\"in\":\"${CMAKE_CURRENT_SOURCE_DIR}/assets/music/${music_name}/${music_name}.mscz\",'"
+            "'\"out\":\"${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}.musicxml\"'"
+         "}]"
+         > "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}_conversion.json"
+      COMMAND "${MUSESCORE_LOC}" -j "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}_conversion.json"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/music/${music_name}/${music_name}.mscz"
+   )
 
-# Test to see if cv2 is installed and error if not
-execute_process(
-   COMMAND "${Python3_EXECUTABLE}" -c "import cv2"
-   RESULT_VARIABLE cv2_installed
-   OUTPUT_QUIET
-   ERROR_QUIET
-)
+   add_custom_target("${music_name}"
+      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}.musicxml"
+   )
+endfunction()
 
-if (NOT ${cv2_installed} EQUAL 0)
-   message(FATAL_ERROR "CV2 must be installed for Python3! See https://pypi.org/project/opencv-python/")
-endif()
+######################
+# External libraries
+######################
+
+# We use fmtlib instead of std::format because it produces a smaller binary
+clone_repo(fmtlib git@github.com:fmtlib/fmt.git 9.1.0)
+# Disable OS support
+set(FMT_OS OFF)
+add_subdirectory("${CMAKE_CURRENT_BINARY_DIR}/repos/fmtlib")
+
+############################
+# Main build instructions
+############################
 
 process_animation(walk obj_pal0/snake)
 process_palette(obj_pal0)
+process_music(test_song)
+process_music(test_song2)
 
 add_executable(a_game_about_snakes src/main.cpp)
 fix_gba_target(a_game_about_snakes)
@@ -192,4 +235,4 @@ target_include_directories(a_game_about_snakes
    PRIVATE
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
-add_dependencies(a_game_about_snakes walk obj_pal0)
+add_dependencies(a_game_about_snakes walk obj_pal0 test_song test_song2)

@@ -3,6 +3,10 @@ tools/
 .vscode/
 __pycache__
 
+# MuseScore
+.mscbackup/
+*.mscz.autosave
+
 # Prerequisites
 *.d
 

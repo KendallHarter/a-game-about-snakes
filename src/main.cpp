@@ -23,7 +23,56 @@ volatile std::uint16_t* time_control2 = (std::uint16_t*)0x4000106;
 
 std::array<std::int8_t, 2048> buffer;
 
-int frequency = 440;
+constexpr std::array<std::uint16_t, 128> step_sizes = []() {
+   constexpr auto samp_freq = 32768;
+   std::array<std::uint16_t, 128> to_ret;
+   for (std::size_t i = 0; i < to_ret.size(); ++i) {
+      // https://en.wikipedia.org/wiki/MIDI_tuning_standard
+      const auto freq = std::pow(2, (i - 69.0) / 12.0) * 440.0;
+      // I don't really know why this number is the right number
+      // since it feels like it should have to later be divided by 65536,
+      // but it works, sooooooo whatever
+      to_ret[i] = std::round(180.0 * 360.0 * freq / samp_freq);
+   }
+   return to_ret;
+}();
+
+constexpr std::array<std::int8_t, 65536> sin_values = []() {
+   std::array<std::int8_t, 65536> to_ret;
+   for (int i = 0; i < 65536; ++i) {
+      to_ret[i] = 127 * sin(i * 360.0 * std::numbers::pi / 180.0 / 65536.0);
+   }
+   return to_ret;
+}();
+
+constexpr std::array<std::int8_t, 32768> sound_data = []() {
+   std::array<std::int8_t, 32768> to_ret;
+   // Generate a sample envelope
+   constexpr auto attack_len = 12000;
+   constexpr auto decay_len = 8000;
+   constexpr auto release_len = 12000;
+   // Attack
+   for (int i = 0; i < attack_len; ++i) {
+      to_ret[i] = 127 * i / attack_len;
+   }
+   // Decay
+   for (int i = attack_len; i < attack_len + decay_len; ++i) {
+      to_ret[i] = 127 - 30 * (i - attack_len) / decay_len;
+   }
+   // Sustain
+   constexpr auto start_release = std::ssize(to_ret) - attack_len - decay_len - release_len;
+   for (int i = attack_len + decay_len; i < start_release; ++i) {
+      to_ret[i] = 127 - 30;
+   }
+   // Release
+   for (int i = start_release; i < std::ssize(to_ret); ++i) {
+      to_ret[i] = (127 - 30) - (i - start_release) * (127 - 30) / (std::ssize(to_ret) - start_release);
+   }
+   return to_ret;
+}();
+
+constexpr std::array<std::int8_t, 19> song{
+   {64, 65, 69, 65, 64, 64, 65, 67, 65, 64, 65, 69, 71, 72, 71, 69, 67, 65, 64}};
 
 // Separate so THUMB code is emitted
 void interrupt_handler_impl()
@@ -34,22 +83,17 @@ void interrupt_handler_impl()
    // Acknowledge timer 1 overflow (the only interrupt we do)
    *interrupt_acknowledge = 0b0000'0000'0001'0000;
 
-   static constexpr std::array<std::int8_t, 512> sin_values = []() {
-      std::array<std::int8_t, 512> to_ret;
-      for (int i = 0; i < 512; ++i) {
-         to_ret[i] = 127 * sin(i * 360.0 / 512.0 * std::numbers::pi / 180.0);
-      }
-      return to_ret;
-   }();
-
    static std::uint32_t i = 0;
-   constexpr auto samp_freq = 32768;
+
+   // Follow notes of the "song"
+   const auto raw_step_size = i / 32768;
+   const auto song_loc = raw_step_size % std::size(song);
+   const auto step_size = step_sizes[song[song_loc]];
 
    for (auto& s : buffer) {
       i += 1;
-      // I don't know why * 4 works but it seems to be right...
-      const auto raw_sin_loc = i * 4 * 180 * 360 / 512 * frequency / samp_freq;
-      s = sin_values[raw_sin_loc % 512] / 8;
+      const auto raw_sin_loc = i * step_size;
+      s = sound_data[i % 32768] * sin_values[raw_sin_loc % sin_values.size()] / 4 / 256;
    }
 
    // Reset the sound
@@ -161,7 +205,7 @@ int main()
    // Timer 1
    *interrupt_enable = 0b0000'0000'0001'0000;
    // Audio is signed 8-bit
-   // want 8.192 kHz, start with 16.78MHz
+   // want 32.768 kHz, start with 16.78MHz
    // Note that it counts up from the counter, so a higher value
    // means more frequent transfers
    // enable timer and set scaler to 256
@@ -205,13 +249,6 @@ int main()
          obj.set_loc(x, y);
          obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
          obj.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
-      }
-
-      if (keypad.left_held()) {
-         frequency -= 1;
-      }
-      else if (keypad.right_held()) {
-         frequency += 1;
       }
 
       std::ranges::sort(walkers, std::greater<>{}, [](const auto& w) { return w.y; });

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 project(a_game_about_snakes_native_tools)
 
-set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 set(CMAKE_CXX_EXTENSIONS OFF)
 

@@ -4,6 +4,7 @@
 NINJA_TAG="v1.11.1"
 CMAKE_TAG="v3.28.0-rc4"
 ASEPRITE_TAG="v1.3-rc6"
+MUSESCORE_TAG="v4.1.1"
 
 # Move to base repository
 cd $(dirname $(realpath "$0"))
@@ -58,10 +59,10 @@ if ! [ -f "./tools/bin/cmake" ]; then
    cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_USE_SYSTEM_CURL=TRUE -DCMAKE_BUILD_TYPE=Release -G Ninja
    if [ "$?" != "0" ]; then
       echo 1>&2
-      echo "Building CMake failed; this is likely due to lacking OpenSSL libraries" 1>&2
+      echo "Building CMake failed; this is likely due to lacking OpenSSL libraries and/or Curl" 1>&2
       if hash apt 2> /dev/null; then
          echo "Try installing the following with apt:" 1>&2
-         echo "sudo apt install libssl-dev" 1>&2
+         echo "sudo apt install libssl-dev curl" 1>&2
       fi
       exit 1
    fi
@@ -81,6 +82,27 @@ if ! [ -f "./tools/bin/aseprite" ]; then
       if hash apt 2> /dev/null; then
          echo "Try installing the following with apt:" 1>&2
          echo "sudo apt install xorg-dev libxcursor-dev libx11-dev" 1>&2
+      fi
+      exit 1
+   fi
+   popd
+fi
+
+if ! [ -f "./tools/bin/musescore" ]; then
+   mkdir -p tools/musescore
+   pushd tools/musescore
+   clone_repo https://github.com/musescore/MuseScore.git "${MUSESCORE_TAG}"
+   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=Release \
+      -DMUE_BUILD_UNIT_TESTS=FALSE -G Ninja
+   cmake --build build --target install
+   if ! [ "$?" == "0" ]; then
+      echo 1>&2
+      echo "Could not build MuseScore; depedencies may be missing" 1>&2
+      if hash apt 2> /dev/null; then
+         echo "Try installing the following with apt:" 1>&2
+         echo "sudo apt install qtbase5-dev qtchooser qt5-qmake qt5-declarative-devel qtbase5-private-dev qtquickcontrols2-5-dev \\" 1>&2
+         echo "     qtbase5-dev-tools qttools5-dev qttools5-dev-tools qtdeclarative5-dev libqt5svg5-dev libsndfile-dev libasound2-dev \\" 1>&2
+         echo "     libqt5webenginewidgets5 libqt5networkauth5-dev libqt5xmlpatterns5-dev" 1>&2
       fi
       exit 1
    fi
