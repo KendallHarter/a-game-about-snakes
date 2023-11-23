@@ -7,6 +7,8 @@
 
 #include "generated/obj_pal0.hpp"
 #include "generated/snake_walk.hpp"
+#include "generated/test_song.hpp"
+#include "generated/test_song2.hpp"
 #include "generated/walk.hpp"
 
 #include <algorithm>
@@ -21,7 +23,7 @@ volatile std::uint16_t* time_control = (std::uint16_t*)0x4000102;
 volatile std::uint16_t* time_counter2 = (std::uint16_t*)0x4000104;
 volatile std::uint16_t* time_control2 = (std::uint16_t*)0x4000106;
 
-std::array<std::int8_t, 2048> buffer;
+std::array<std::int8_t, 256> buffer;
 
 constexpr std::array<std::uint16_t, 128> step_sizes = []() {
    constexpr auto samp_freq = 32768;
@@ -71,29 +73,63 @@ constexpr std::array<std::int8_t, 32768> sound_data = []() {
    return to_ret;
 }();
 
-constexpr std::array<std::int8_t, 19> song{
-   {64, 65, 69, 65, 64, 64, 65, 67, 65, 64, 65, 69, 71, 72, 71, 69, 67, 65, 64}};
+struct track_playback_data {
+   std::uint16_t current_len = 0;
+   std::uint16_t current_note = 0;
+   std::uint16_t wave_loc = 0;
+};
+
+struct song_playback_data {
+   track_playback_data track_info[4];
+};
 
 // Separate so THUMB code is emitted
 void interrupt_handler_impl()
 {
+   static song_playback_data play_info;
    using namespace gba::dma_opt;
    using namespace gba::lcd_opt;
    volatile std::uint16_t* interrupt_acknowledge = (std::uint16_t*)0x4000202;
    // Acknowledge timer 1 overflow (the only interrupt we do)
    *interrupt_acknowledge = 0b0000'0000'0001'0000;
 
-   static std::uint32_t i = 0;
-
-   // Follow notes of the "song"
-   const auto raw_step_size = i / 32768;
-   const auto song_loc = raw_step_size % std::size(song);
-   const auto step_size = step_sizes[song[song_loc]];
+   // Follow notes of the song
+   std::array<std::uint16_t, 4> step_size;
+   for (int i = 0; i < std::ssize(play_info.track_info); ++i) {
+      auto& track_data = play_info.track_info[i];
+      const auto& track = test_song::song.tracks[i];
+      const auto& cur_note = track->notes[track_data.current_note];
+      track_data.current_len += 1;
+      if (track_data.current_len == cur_note.length) {
+         if (track_data.current_note == track->num_notes - 1) {
+            track_data.current_note = track->loop_point;
+         }
+         else {
+            track_data.current_note += 1;
+         }
+         track_data.current_len = 0;
+      }
+      if (cur_note.is_rest()) {
+         step_size[i] = 0;
+      }
+      else {
+         step_size[i] = step_sizes[cur_note.index];
+      }
+   }
 
    for (auto& s : buffer) {
-      i += 1;
-      const auto raw_sin_loc = i * step_size;
-      s = sound_data[i % 32768] * sin_values[raw_sin_loc % sin_values.size()] / 4 / 256;
+      int8_t write_value = 0;
+      for (int i = 0; i < std::ssize(step_size); ++i) {
+         if (step_size[i] == 0) {
+            continue;
+         }
+         auto& wave_loc = play_info.track_info[i].wave_loc;
+         wave_loc += step_size[i];
+         wave_loc %= std::size(sin_values);
+         write_value += sin_values[wave_loc] / 4;
+      }
+
+      s = write_value;
    }
 
    // Reset the sound

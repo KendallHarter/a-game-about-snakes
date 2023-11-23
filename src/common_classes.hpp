@@ -7,13 +7,17 @@
 struct obj_animation_frame {
    // Duration in frames
    std::uint8_t duration;
+
    // Holds vflip, hflip, should palette change, and palette number
    std::uint8_t various_data;
+
    // The size of the sprite (number of 32-bit words)
    // This is only included per frame because we have 8 bits to spare
    std::uint8_t sprite_size;
+
    // The index of the next frame of animation
    std::uint8_t next_frame;
+
    // Offset for the graphics for this frame
    std::uint16_t graphic_offset;
 
@@ -25,5 +29,49 @@ struct obj_animation_frame {
 
    bool change_palette() const noexcept { return various_data & 0b0100'0000; }
 };
+
+// Represents a single note in a song
+struct song_note {
+   // The (MIDI) index of the note to play
+   // A value of 255 indicates that it is a rest
+   std::uint8_t index;
+
+   // The index of ADSR packet to use for this note
+   std::uint8_t instrument_index;
+
+   // The length of this note
+   // This is in 256 / 32768 (.0078125, 1/128) seconds per unit
+   // This is due to the buffer being 256 bytes, and the playback frequency being 32768Hz
+   std::uint16_t length;
+
+   bool is_rest() const noexcept { return index == 255; }
+};
+
+// Represents data needed to play a track in a song
+struct track_data {
+   // The number of notes in the song
+   std::uint16_t num_notes;
+
+   // The loop point of the song (what note index to play after hitting the end of the track)
+   std::uint16_t loop_point;
+
+   // The notes that compose the song
+   const song_note* notes;
+
+   template<std::size_t N>
+   constexpr track_data(const song_note (&notes)[N], std::uint16_t loop_point) noexcept
+      : num_notes{static_cast<std::uint16_t>(N)}, loop_point{loop_point}, notes{notes}
+   {
+      static_assert(N <= 0xFFFF);
+   }
+};
+
+struct song_data {
+   const track_data* tracks[4];
+};
+
+// Empty notes/track for songs that use less than 4 tracks
+inline constexpr song_note null_note_data[1]{{255, 0, 0xFFFF}};
+inline constexpr track_data null_track{null_note_data, 0};
 
 #endif // COMMON_CLASSES_HPP

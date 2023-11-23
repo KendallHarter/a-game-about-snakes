@@ -27,8 +27,8 @@ with open(output_file, 'w') as f:
    for a, b in common.grouped(gba_pal1, 2):
       gba_pal2.append(int(b << 16 | a))
    f.write(
-      f'#ifndef {header_guard}_PALETTE_DATA\n'
-      f'#define {header_guard}_PALETTE_DATA\n'
+      f'#ifndef {header_guard}_PALETTE_DATA_HPP\n'
+      f'#define {header_guard}_PALETTE_DATA_HPP\n'
       f'#include <cstdint>\n'
       f'namespace {base_name} {{\n'
       f'inline constexpr std::uint32_t palette[]{common.to_cpp_array(gba_pal2)}\n'

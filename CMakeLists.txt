@@ -192,7 +192,7 @@ endfunction()
 
 function(process_music music_name)
    add_custom_command(
-      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}.musicxml"
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${music_name}.hpp"
       COMMAND "${CMAKE_COMMAND}" -E echo
          "[{"
             "'\"in\":\"${CMAKE_CURRENT_SOURCE_DIR}/assets/music/${music_name}/${music_name}.mscz\",'"
@@ -200,11 +200,17 @@ function(process_music music_name)
          "}]"
          > "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}_conversion.json"
       COMMAND "${MUSESCORE_LOC}" -j "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}_conversion.json"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_song.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}.musicxml"
+         "meta_data"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${music_name}.hpp"
       DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/music/${music_name}/${music_name}.mscz"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_song.py"
    )
 
    add_custom_target("${music_name}"
-      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}.musicxml"
+      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${music_name}.hpp"
    )
 endfunction()
 
