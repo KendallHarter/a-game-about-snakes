@@ -40,7 +40,7 @@ struct song_note {
    std::uint8_t instrument_index;
 
    // The length of this note
-   // This is in 256 / 32768 (.0078125, 1/128) seconds per unit
+   // This is in 256 / 32768 (1/128) seconds per unit
    // This is due to the buffer being 256 bytes, and the playback frequency being 32768Hz
    std::uint16_t length;
 

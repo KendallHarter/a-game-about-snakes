@@ -23,7 +23,7 @@ volatile std::uint16_t* time_control = (std::uint16_t*)0x4000102;
 volatile std::uint16_t* time_counter2 = (std::uint16_t*)0x4000104;
 volatile std::uint16_t* time_control2 = (std::uint16_t*)0x4000106;
 
-std::array<std::int8_t, 256> buffer;
+std::array<std::int8_t, 256> music_buffer;
 
 constexpr std::array<std::uint16_t, 128> step_sizes = []() {
    constexpr auto samp_freq = 32768;
@@ -47,32 +47,6 @@ constexpr std::array<std::int8_t, 65536> sin_values = []() {
    return to_ret;
 }();
 
-constexpr std::array<std::int8_t, 32768> sound_data = []() {
-   std::array<std::int8_t, 32768> to_ret;
-   // Generate a sample envelope
-   constexpr auto attack_len = 12000;
-   constexpr auto decay_len = 8000;
-   constexpr auto release_len = 12000;
-   // Attack
-   for (int i = 0; i < attack_len; ++i) {
-      to_ret[i] = 127 * i / attack_len;
-   }
-   // Decay
-   for (int i = attack_len; i < attack_len + decay_len; ++i) {
-      to_ret[i] = 127 - 30 * (i - attack_len) / decay_len;
-   }
-   // Sustain
-   constexpr auto start_release = std::ssize(to_ret) - attack_len - decay_len - release_len;
-   for (int i = attack_len + decay_len; i < start_release; ++i) {
-      to_ret[i] = 127 - 30;
-   }
-   // Release
-   for (int i = start_release; i < std::ssize(to_ret); ++i) {
-      to_ret[i] = (127 - 30) - (i - start_release) * (127 - 30) / (std::ssize(to_ret) - start_release);
-   }
-   return to_ret;
-}();
-
 struct track_playback_data {
    std::uint16_t current_len = 0;
    std::uint16_t current_note = 0;
@@ -82,6 +56,21 @@ struct track_playback_data {
 struct song_playback_data {
    track_playback_data track_info[4];
 };
+
+struct instrument {
+   // all are in 1/128 seconds
+
+   std::int8_t max_level;
+   std::int8_t sustain_level;
+   std::uint16_t attack_len;
+   std::uint16_t decay_len;
+   std::uint16_t release_len;
+};
+
+inline constexpr instrument test_instr{
+   .max_level = 127, .sustain_level = 90, .attack_len = 16, .decay_len = 4, .release_len = 8};
+
+[[gnu::section(".ewram")]] std::array<std::int8_t, 4> dummy_write_for_music;
 
 // Separate so THUMB code is emitted
 void interrupt_handler_impl()
@@ -94,13 +83,42 @@ void interrupt_handler_impl()
    *interrupt_acknowledge = 0b0000'0000'0001'0000;
 
    // Follow notes of the song
-   std::array<std::uint16_t, 4> step_size;
+   std::array<std::uint16_t, 4> step_size{{0, 0, 0, 0}};
+   std::array<std::int8_t, 4> volumes;
    for (int i = 0; i < std::ssize(play_info.track_info); ++i) {
       auto& track_data = play_info.track_info[i];
-      const auto& track = test_song::song.tracks[i];
+      const auto& track = test_song2::song.tracks[i];
       const auto& cur_note = track->notes[track_data.current_note];
       track_data.current_len += 1;
+      // Calculate volume
+      if (cur_note.is_rest()) {
+         volumes[i] = 0;
+      }
+      else if (track_data.current_len < test_instr.attack_len) {
+         // attack
+         const auto attack_progress = track_data.current_len;
+         volumes[i] = (test_instr.max_level * attack_progress) / test_instr.attack_len;
+      }
+      else if (track_data.current_len < test_instr.attack_len + test_instr.decay_len) {
+         // decay
+         const auto decay_progress = track_data.current_len - test_instr.attack_len;
+         const auto decay_amount = test_instr.max_level - test_instr.sustain_level;
+         volumes[i] = test_instr.max_level - (decay_amount * decay_progress) / test_instr.decay_len;
+         // test = test_instr.max_level - (decay_amount * decay_progress) / test_instr.decay_len;
+         // volumes[i] = test_instr.sustain_level;
+      }
+      else if (track_data.current_len > cur_note.length - test_instr.release_len) {
+         // release
+         const auto release_progress = track_data.current_len - (cur_note.length - test_instr.release_len);
+         volumes[i] = test_instr.sustain_level - (release_progress * test_instr.sustain_level) / test_instr.release_len;
+      }
+      else {
+         // Otherwise we're at sustain
+         volumes[i] = test_instr.sustain_level;
+      }
+
       if (track_data.current_len == cur_note.length) {
+         // End of the note; step to next note
          if (track_data.current_note == track->num_notes - 1) {
             track_data.current_note = track->loop_point;
          }
@@ -109,26 +127,26 @@ void interrupt_handler_impl()
          }
          track_data.current_len = 0;
       }
-      if (cur_note.is_rest()) {
-         step_size[i] = 0;
-      }
-      else {
-         step_size[i] = step_sizes[cur_note.index];
-      }
+
+      step_size[i] = step_sizes[cur_note.index];
    }
 
-   for (auto& s : buffer) {
+   for (auto& s : music_buffer) {
       int8_t write_value = 0;
       for (int i = 0; i < std::ssize(step_size); ++i) {
-         if (step_size[i] == 0) {
-            continue;
-         }
          auto& wave_loc = play_info.track_info[i].wave_loc;
          wave_loc += step_size[i];
          wave_loc %= std::size(sin_values);
-         write_value += sin_values[wave_loc] / 4;
+         write_value += volumes[i] * sin_values[wave_loc] / 4 / 128;
       }
 
+      // I have no idea _why_ this works, but without it the music corrupts
+      // ...I'm completely lost on this one
+      // I'm guessing it has something to do with the optimizer, but I dunno
+      // Trying to interpret the buffer as volatile and write to that also
+      // doesn't work
+      // It also needs to be in this loop... ugh, I dunno why
+      dummy_write_for_music = volumes;
       s = write_value;
    }
 
@@ -230,7 +248,7 @@ int main()
 
    // Set timer one to count-up when the previous overflows
    // Also set it to cause an interrupt when the number of cycles overflows
-   *time_counter2 = 0x10000 - sizeof(buffer);
+   *time_counter2 = 0x10000 - sizeof(music_buffer);
    *time_control2 = 0b0000'0000'1100'0100;
    using func_ptr = void (*)();
    volatile func_ptr* interrupt_ptr = (func_ptr*)(0x3007FFC);
@@ -251,7 +269,7 @@ int main()
    // Enable sound
    *(volatile std::uint16_t*)(0x4000080) = 0b1111'1111'0111'0111;
    using namespace gba::dma_opt;
-   gba::dma1.set_source(buffer.data());
+   gba::dma1.set_source(music_buffer.data());
    gba::dma1.set_destination((void*)fifo_a_data);
    gba::dma1.set_options(gba::dma_options{}
                             .set(dest_addr_cntrl::fixed)
@@ -281,6 +299,7 @@ int main()
          const auto tile_no = static_cast<std::uint16_t>(walkers.size() * 2);
          walkers.push_back(walker{
             x, y, 0, 0, false, obj_animation_handler{obj, tile_no, animations::walk_down_idle, obj_pal0::snake_walk}});
+         walk_handler(walkers.back(), obj);
          // Set the relevant properties so the sprite shows up properly (always one past the last sprite)
          obj.set_loc(x, y);
          obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
@@ -290,7 +309,7 @@ int main()
       std::ranges::sort(walkers, std::greater<>{}, [](const auto& w) { return w.y; });
 
       // Randomly assign movement every once in a while
-      if (frame_counter % 64 == 0) {
+      if (frame_counter % 8 == 0) {
          for (auto& walk : walkers) {
             walk.x_change = std::uniform_int_distribution{-1, 1}(prng);
             walk.y_change = std::uniform_int_distribution{-1, 1}(prng);
