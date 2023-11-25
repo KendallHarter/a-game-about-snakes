@@ -91,8 +91,9 @@ function(fix_gba_target target)
    )
 endfunction()
 
-# This generally shouldn't be called directly; it is mainly used by process_animation
-function(process_paletted_image palette_loc input_loc output_name)
+# This generally shouldn't be called directly, it is used by process_animation
+# and process_paletted_image
+function(process_paletted_image_inner palette_loc input_loc output_name)
    add_custom_command(
       OUTPUT "${output_name}"
       COMMAND "${Python3_EXECUTABLE}"
@@ -104,6 +105,17 @@ function(process_paletted_image palette_loc input_loc output_name)
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_paletted_image.py"
          "${palette_loc}"
          "${input_loc}"
+   )
+endfunction()
+
+function(process_paletted_image image_name palette_name)
+   process_paletted_image_inner(
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_name}/palette.png"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_name}/${image_name}.png"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
+   )
+   add_custom_target("${image_name}"
+      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
    )
 endfunction()
 
@@ -159,7 +171,7 @@ function(process_animation animation_name #[[input_dirs...]])
    foreach(i RANGE ${num_dirs})
       list(GET input_name ${i} input_names)
       list(GET palette_dirs ${i} palette_dir)
-      process_paletted_image(
+      process_paletted_image_inner(
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_dir}/palette.png"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${input_name}/${input_name}_${animation_name}.png"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${input_name}_${animation_name}.hpp"
@@ -218,27 +230,39 @@ endfunction()
 # External libraries
 ######################
 
-# We use fmtlib instead of std::format because it produces a smaller binary
-clone_repo(fmtlib git@github.com:fmtlib/fmt.git 9.1.0)
-# Disable OS support
-set(FMT_OS OFF)
-add_subdirectory("${CMAKE_CURRENT_BINARY_DIR}/repos/fmtlib")
+# # We use fmtlib instead of std::format because it produces a smaller binary
+# clone_repo(fmtlib git@github.com:fmtlib/fmt.git 9.1.0)
+# # Disable OS support
+# set(FMT_OS OFF)
+# add_subdirectory("${CMAKE_CURRENT_BINARY_DIR}/repos/fmtlib")
 
 ############################
 # Main build instructions
 ############################
 
 process_animation(walk obj_pal0/snake)
+process_paletted_image(font bg_pal0)
 process_palette(obj_pal0)
+process_palette(bg_pal0)
 process_music(test_song)
 process_music(test_song2)
 
 add_executable(a_game_about_snakes src/main.cpp)
 fix_gba_target(a_game_about_snakes)
+add_executable(music_tester gba_tools/music_tester.cpp)
+fix_gba_target(music_tester)
 
-target_link_libraries(a_game_about_snakes fmt::fmt)
+# target_link_libraries(a_game_about_snakes fmt::fmt)
 target_include_directories(a_game_about_snakes
    PRIVATE
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
-add_dependencies(a_game_about_snakes walk obj_pal0 test_song test_song2)
+add_dependencies(a_game_about_snakes
+   walk obj_pal0 bg_pal0 test_song test_song2 font)
+
+target_include_directories(music_tester
+PRIVATE
+   "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
+   "${CMAKE_CURRENT_SOURCE_DIR}/src/")
+add_dependencies(music_tester
+   bg_pal0 test_song test_song2 font)

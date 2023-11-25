@@ -1,10 +1,11 @@
-#include "fmt/core.h"
 #include "gba.hpp"
 
 #include "animation.hpp"
 #include "common_classes.hpp"
 #include "static_vector.hpp"
 
+#include "generated/bg_pal0.hpp"
+#include "generated/font.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/snake_walk.hpp"
 #include "generated/test_song.hpp"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <random>
 #include <ranges>
+#include <utility>
 
 volatile std::uint16_t* sound_enable = (std::uint16_t*)0x4000084;
 volatile std::uint16_t* sound_control_h = (std::uint16_t*)0x4000082;
@@ -47,6 +49,33 @@ constexpr std::array<std::int8_t, 65536> sin_values = []() {
    return to_ret;
 }();
 
+constexpr std::array<std::int8_t, 65536> triangle_values = []() {
+   std::array<std::int8_t, 65536> to_ret;
+   for (int i = 0; i < 65536; ++i) {
+      const auto inner_value = i / 65536.0 - std::floor(i / 65536.0 + .5);
+      to_ret[i] = 127 * (2.0 * std::abs(2.0 * inner_value) - 1);
+   }
+   return to_ret;
+}();
+
+constexpr std::array<std::int8_t, 65536> sawtooth_values = []() {
+   std::array<std::int8_t, 65536> to_ret;
+   for (int i = 0; i < 65536; ++i) {
+      to_ret[i] = 127 * 2.0 * (i / 65536.0 - std::floor(i / 65536.0 + .5));
+   }
+   return to_ret;
+}();
+
+// Having this be a lookup rather than calculating makes the sound not corrupt
+// Ugh, I dunno what's going on but there's some weirdness with the sound
+constexpr std::array<std::int8_t, 65536> square_values = []() {
+   std::array<std::int8_t, 65536> to_ret;
+   for (int i = 0; i < 65536; ++i) {
+      to_ret[i] = sin_values[i] >= 0 ? 127 : -128;
+   }
+   return to_ret;
+}();
+
 struct track_playback_data {
    std::uint16_t current_len = 0;
    std::uint16_t current_note = 0;
@@ -57,6 +86,13 @@ struct song_playback_data {
    track_playback_data track_info[4];
 };
 
+enum class wave_type {
+   sine,
+   triangle,
+   sawtooth,
+   square
+};
+
 struct instrument {
    // all are in 1/128 seconds
 
@@ -65,12 +101,11 @@ struct instrument {
    std::uint16_t attack_len;
    std::uint16_t decay_len;
    std::uint16_t release_len;
+   wave_type type;
 };
 
-inline constexpr instrument test_instr{
-   .max_level = 127, .sustain_level = 90, .attack_len = 16, .decay_len = 4, .release_len = 8};
-
-[[gnu::section(".ewram")]] std::array<std::int8_t, 4> dummy_write_for_music;
+instrument test_instr{
+   .max_level = 127, .sustain_level = 110, .attack_len = 32, .decay_len = 4, .release_len = 8, .type = wave_type::sine};
 
 // Separate so THUMB code is emitted
 void interrupt_handler_impl()
@@ -84,7 +119,7 @@ void interrupt_handler_impl()
 
    // Follow notes of the song
    std::array<std::uint16_t, 4> step_size{{0, 0, 0, 0}};
-   std::array<std::int8_t, 4> volumes;
+   std::array<std::int8_t, 4> volumes{{0, 0, 0, 0}};
    for (int i = 0; i < std::ssize(play_info.track_info); ++i) {
       auto& track_data = play_info.track_info[i];
       const auto& track = test_song2::song.tracks[i];
@@ -137,16 +172,19 @@ void interrupt_handler_impl()
          auto& wave_loc = play_info.track_info[i].wave_loc;
          wave_loc += step_size[i];
          wave_loc %= std::size(sin_values);
-         write_value += volumes[i] * sin_values[wave_loc] / 4 / 128;
+         const std::int8_t wave_val = [&]() -> std::int8_t {
+            switch (test_instr.type) {
+               using enum wave_type;
+            case sine: return sin_values[wave_loc];
+            case triangle: return triangle_values[wave_loc];
+            case sawtooth: return sawtooth_values[wave_loc];
+            case square: return square_values[wave_loc];
+            }
+            std::unreachable();
+         }();
+         write_value += volumes[i] * wave_val / 4 / 128;
       }
 
-      // I have no idea _why_ this works, but without it the music corrupts
-      // ...I'm completely lost on this one
-      // I'm guessing it has something to do with the optimizer, but I dunno
-      // Trying to interpret the buffer as volatile and write to that also
-      // doesn't work
-      // It also needs to be in this loop... ugh, I dunno why
-      dummy_write_for_music = volumes;
       s = write_value;
    }
 
@@ -216,14 +254,13 @@ int main()
 {
    gba::set_fast_mode();
 
-   // Copy palette in
+   // Copy palettes in
    gba::dma3_copy(std::begin(obj_pal0::palette), std::end(obj_pal0::palette), gba::obj_palette_addr32(0));
-   // Set the background to be red so things are more distinguishable
-   *gba::bg_palette_addr16(0) = gba::make_gba_color(0xFF, 0x00, 0x00);
+   gba::dma3_copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::bg_palette_addr32(0));
 
    gba::lcd.set_options(gba::lcd_options{}
                            .set(gba::lcd_opt::forced_blank::off)
-                           .set(gba::lcd_opt::display_bg2::on)
+                           .set(gba::lcd_opt::display_bg0::on)
                            .set(gba::lcd_opt::bg_mode::mode_0)
                            .set(gba::lcd_opt::display_obj::on)
                            .set(gba::lcd_opt::obj_char_mapping::one_dimensional));
@@ -304,6 +341,17 @@ int main()
          obj.set_loc(x, y);
          obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
          obj.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
+      }
+
+      if (keypad.start_pressed()) {
+         test_instr.type = static_cast<wave_type>((static_cast<int>(test_instr.type) + 1) % 4);
+      }
+
+      if (keypad.left_pressed()) {
+         test_instr.attack_len -= 1;
+      }
+      else if (keypad.right_pressed()) {
+         test_instr.attack_len += 1;
       }
 
       std::ranges::sort(walkers, std::greater<>{}, [](const auto& w) { return w.y; });
