@@ -12,6 +12,7 @@
 #include "generated/font.hpp"
 #include "generated/test_song.hpp"
 #include "generated/test_song2.hpp"
+#include "generated/test_song3.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -126,9 +127,9 @@ struct instrument {
 
    std::int8_t max_level;
    std::int8_t sustain_level;
-   std::uint16_t attack_len;
-   std::uint16_t decay_len;
-   std::uint16_t release_len;
+   std::int8_t attack_len;
+   std::int8_t decay_len;
+   std::int8_t release_len;
    wave_type type;
 };
 
@@ -141,6 +142,7 @@ int cur_song = 0;
 const song_data songs[] = {
    test_song::song,
    test_song2::song,
+   test_song3::song,
 };
 
 // Separate so THUMB code is emitted
@@ -188,6 +190,8 @@ void interrupt_handler_impl()
          volumes[i] = test_instr.sustain_level;
       }
 
+      step_size[i] = step_sizes[cur_note.index];
+
       if (track_data.current_len == cur_note.length) {
          // End of the note; step to next note
          if (track_data.current_note == track->num_notes - 1) {
@@ -198,8 +202,6 @@ void interrupt_handler_impl()
          }
          track_data.current_len = 0;
       }
-
-      step_size[i] = step_sizes[cur_note.index];
    }
 
    for (auto& s : music_buffer) {
@@ -367,6 +369,11 @@ int main()
       for (int i = 0; i < std::ssize(options); ++i) {
          const auto str = std::format("{} {: >5}", std::get<0>(options[i]), std::get<1>(options[i]));
          write_bg0(str.c_str(), 1, i + 1);
+      }
+
+      // Reset song on start
+      if (keypad.start_pressed()) {
+         play_info.reset();
       }
 
       // Handle up/down selection

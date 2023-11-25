@@ -84,12 +84,13 @@ def note_to_index(note_: note) -> int:
 
 # Note used once voices are allocated
 class voiced_note:
-   def __init__(self, is_rest: bool, index: int, duration: int, start_beat: int, tempo: float):
+   def __init__(self, is_rest: bool, index: int, duration: int, start_beat: int, tempo: float, measure_no: int):
+      self.is_rest = is_rest
       self.note_index = index
       self.duration = duration
       self.start_beat = start_beat
       self.tempo = tempo
-      self.is_rest = is_rest
+      self.measure_no = measure_no
       self.write_len = 0
 
 
@@ -258,7 +259,8 @@ for part_no, part in enumerate(parts):
                         note_to_index(note_),
                         note_.duration,
                         measure_no * beats_per_measure + cur_beat,
-                        cur_tempo)
+                        cur_tempo,
+                        measure_no)
                      )
                      break
                if not assigned:
@@ -283,7 +285,8 @@ for voice_no, voice in enumerate(voices):
                255,
                length,
                start_beat,
-               tempo
+               tempo,
+               measure_no
             ))
          cur_beat += length
 
@@ -299,9 +302,23 @@ for voice in voices:
 
 quarters_per_measure = beats_per_measure // divisions
 for voice in voices:
-   for note_ in voice:
-      measure_len = quarters_per_measure * (1.0 / (note_.tempo / 60.0) / BASE_NOTE_DURATION)
-      note_.write_len = round(measure_len * (note_.duration / beats_per_measure))
+   # We do some extra math to ensure each measure lines up so the various tracks don't desync
+   for measure_no, notes in itertools.groupby(voice, key=lambda x: x.measure_no):
+      total_len_so_far = 0
+      for note_ in notes:
+         measure_len = round(quarters_per_measure * (1.0 / (note_.tempo / 60.0) / BASE_NOTE_DURATION))
+         add_len = round(measure_len * (note_.duration / beats_per_measure))
+         if add_len + total_len_so_far < measure_len:
+            note_.write_len = add_len
+            total_len_so_far += add_len
+         else:
+            assert measure_len - total_len_so_far > 0
+            note_.write_len = int(measure_len - total_len_so_far)
+            total_len_so_far += int(measure_len - total_len_so_far)
+      # We may need to add extra duration if the truncation results in a shorter time
+      if total_len_so_far != measure_len:
+         assert measure_len > total_len_so_far
+         note_.write_len += measure_len - total_len_so_far
 
 # Now we can finally write the song data
 realpath = os.path.realpath(musicxml_file)
@@ -338,10 +355,3 @@ with open(output_file, 'w') as f:
       f"}}\n"
       f"#endif\n"
    )
-
-# # print(start_repeat_beat)
-# # print(end_repeat_beat)
-# for voice in voices:
-#    print('-' * 80)
-#    for note_ in voice:
-#       print(note_.start_beat)

@@ -246,6 +246,7 @@ process_palette(obj_pal0)
 process_palette(bg_pal0)
 process_music(test_song)
 process_music(test_song2)
+process_music(test_song3)
 
 add_executable(a_game_about_snakes src/main.cpp)
 fix_gba_target(a_game_about_snakes)
@@ -265,4 +266,4 @@ PRIVATE
    "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
    "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(music_tester
-   bg_pal0 test_song test_song2 font)
+   bg_pal0 test_song test_song2 test_song3 font)
