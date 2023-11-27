@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 #ifdef NDEBUG
    #define GBA_ASSERT(cond) (void)(cond)
@@ -374,9 +375,145 @@ enum struct palette_num {
 
 } // namespace obj_opt
 
-namespace detail {
-struct dma_builder {};
+namespace timer_opt {
 
+enum struct prescaler {
+   f_1,
+   f_64,
+   f_256,
+   f_1024
+};
+
+enum struct count_up {
+   disable,
+   enable
+};
+
+enum struct irq {
+   disable,
+   enable
+};
+
+enum struct timer_enable {
+   stop,
+   start
+};
+
+} // namespace timer_opt
+
+namespace sound_opt {
+
+enum struct gb_sound_volume {
+   p25,
+   p50,
+   p100
+};
+
+enum struct dma_sound_a_volume {
+   p50,
+   p100
+};
+
+enum struct dma_sound_b_volume {
+   p50,
+   p100
+};
+
+enum struct dma_sound_a_right {
+   disable,
+   enable
+};
+
+enum struct dma_sound_a_left {
+   disable,
+   enable
+};
+
+enum struct dma_sound_a_timer {
+   t0,
+   t1
+};
+
+enum struct dma_sound_b_right {
+   disable,
+   enable
+};
+
+enum struct dma_sound_b_left {
+   disable,
+   enable
+};
+
+enum struct dma_sound_b_timer {
+   t0,
+   t1
+};
+
+enum struct gb_sound_volume_right {
+   v0,
+   v1,
+   v2,
+   v3,
+   v4,
+   v5,
+   v6,
+   v7
+};
+
+enum struct gb_sound_volume_left {
+   v0,
+   v1,
+   v2,
+   v3,
+   v4,
+   v5,
+   v6,
+   v7
+};
+
+enum struct sound_1_enable_right {
+   disable,
+   enable
+};
+
+enum struct sound_2_enable_right {
+   disable,
+   enable
+};
+
+enum struct sound_3_enable_right {
+   disable,
+   enable
+};
+
+enum struct sound_4_enable_right {
+   disable,
+   enable
+};
+
+enum struct sound_1_enable_left {
+   disable,
+   enable
+};
+
+enum struct sound_2_enable_left {
+   disable,
+   enable
+};
+
+enum struct sound_3_enable_left {
+   disable,
+   enable
+};
+
+enum struct sound_4_enable_left {
+   disable,
+   enable
+};
+
+} // namespace sound_opt
+
+namespace detail {
 template<std::uint16_t DefaultAndMask>
 struct opt_base {
    constexpr void set_field(int shift_amount, int value) noexcept
@@ -530,16 +667,66 @@ struct obj_attr2_options : detail::opt_base<0xFFFF> {
    MAKE_SET4(palette_num, 12)
 };
 
+#undef MAKE_SET_NAMESPACE
+
+#define MAKE_SET_NAMESPACE timer_opt
+
+// Can just use 0xFFFF since the unused bits don't matter
+struct timer_options : detail::opt_base<0xFFFF> {
+   using self = timer_options;
+
+   MAKE_SET2(prescaler, 0);
+   MAKE_SET(count_up, 2);
+   MAKE_SET(irq, 6);
+   MAKE_SET(timer_enable, 7);
+};
+
+#undef MAKE_SET_NAMESPACE
+
+#define MAKE_SET_NAMESPACE sound_opt
+
+struct gb_sound_volume_options : detail::opt_base<0xFFFF> {
+   using self = gb_sound_volume_options;
+
+   MAKE_SET3(gb_sound_volume_right, 0);
+   MAKE_SET3(gb_sound_volume_left, 4);
+   MAKE_SET(sound_1_enable_right, 8);
+   MAKE_SET(sound_2_enable_right, 9);
+   MAKE_SET(sound_3_enable_right, 10);
+   MAKE_SET(sound_4_enable_right, 11);
+   MAKE_SET(sound_1_enable_left, 12);
+   MAKE_SET(sound_2_enable_left, 13);
+   MAKE_SET(sound_3_enable_left, 14);
+   MAKE_SET(sound_4_enable_left, 15);
+};
+
+struct dma_sound_mixing_options : detail::opt_base<0xFFFF> {
+   using self = dma_sound_mixing_options;
+
+   MAKE_SET2(gb_sound_volume, 0);
+   MAKE_SET(dma_sound_a_volume, 2);
+   MAKE_SET(dma_sound_b_volume, 3);
+   MAKE_SET(dma_sound_a_right, 8);
+   MAKE_SET(dma_sound_a_left, 9);
+   MAKE_SET(dma_sound_a_timer, 10);
+   MAKE_SET(dma_sound_b_right, 12);
+   MAKE_SET(dma_sound_b_left, 13);
+   MAKE_SET(dma_sound_b_timer, 14);
+};
+
+#undef MAKE_SET_NAMESPACE
+
 #undef MAKE_SET
 #undef MAKE_SET2
 #undef MAKE_SET3
 #undef MAKE_SET4
 #undef MAKE_SET5
 
-#undef MAKE_SET_NAMESPACE
-
 namespace detail {
+
 struct preserve {};
+struct dma_builder {};
+
 } // namespace detail
 
 inline constexpr detail::preserve preserve;
@@ -662,11 +849,7 @@ public:
 
    void set_y_scroll(int y) const noexcept { *y_scroll_addr() = y; }
 
-   void set_scroll(int x, int y) const noexcept
-   {
-      set_x_scroll(x);
-      set_y_scroll(y);
-   }
+   void set_scroll(int x, int y) const noexcept { *both_scroll_addr() = (x & 0xFFFF) | ((y & 0xFFFF) << 16); }
 
 private:
    volatile std::uint16_t* control_addr() const noexcept
@@ -682,6 +865,11 @@ private:
       return reinterpret_cast<std::uint16_t*>(0x0400'0012 + num * 4);
    }
 
+   volatile std::uint32_t* both_scroll_addr() const noexcept
+   {
+      return reinterpret_cast<std::uint32_t*>(0x0400'0010 + num * 4);
+   }
+
    int num;
 };
 
@@ -689,6 +877,83 @@ inline constexpr bg bg0{0, detail::bg_builder{}};
 inline constexpr bg bg1{1, detail::bg_builder{}};
 inline constexpr bg bg2{2, detail::bg_builder{}};
 inline constexpr bg bg3{3, detail::bg_builder{}};
+
+namespace detail {
+
+struct timer_builder {};
+
+} // namespace detail
+
+struct timer {
+public:
+   constexpr timer(int num, detail::timer_builder) noexcept : num{num} {}
+
+   void set_options(detail::preserve, timer_options opt) const noexcept { opt.apply_to(control_addr()); }
+   void set_options(timer_options opt) const noexcept { *control_addr() = opt.or_mask; }
+
+   void set_reload_count(std::uint16_t num) const noexcept { *reload_addr() = num; }
+
+   void set_options_and_reload_count(std::uint16_t num, timer_options opt) const noexcept
+   {
+      *both_addr() = (opt.or_mask << 16) | num;
+   }
+
+private:
+   volatile std::uint32_t* both_addr() const noexcept
+   {
+      return reinterpret_cast<volatile std::uint32_t*>(reload_addr());
+   }
+   volatile std::uint16_t* reload_addr() const noexcept
+   {
+      return reinterpret_cast<std::uint16_t*>(0x0400'0100 + num * 4);
+   }
+   volatile std::uint16_t* control_addr() const noexcept
+   {
+      return reinterpret_cast<std::uint16_t*>(0x0400'0102 + num * 4);
+   }
+
+   int num;
+};
+
+inline constexpr timer timer0{0, detail::timer_builder{}};
+inline constexpr timer timer1{1, detail::timer_builder{}};
+inline constexpr timer timer2{2, detail::timer_builder{}};
+inline constexpr timer timer3{3, detail::timer_builder{}};
+
+// Note that this must be called prior to writing to most sound registers
+inline void enable_sound() noexcept
+{
+   volatile std::uint16_t* sound_enable = reinterpret_cast<std::uint16_t*>(0x4000084);
+   *sound_enable = 0b1000'0000;
+}
+
+inline void disable_sound() noexcept
+{
+   volatile std::uint16_t* sound_enable = reinterpret_cast<std::uint16_t*>(0x4000084);
+   *sound_enable = 0;
+}
+
+inline void set_gb_volume(gb_sound_volume_options opt) noexcept
+{
+   volatile std::uint16_t* sound_control_l = reinterpret_cast<std::uint16_t*>(0x0400'0000);
+   *sound_control_l = opt.or_mask;
+}
+
+inline void set_dma_sound_mixing(dma_sound_mixing_options opt) noexcept
+{
+   volatile std::uint16_t* sound_control_h = reinterpret_cast<std::uint16_t*>(0x0400'0082);
+   *sound_control_h = opt.or_mask;
+}
+
+inline std::uint32_t* fifo_a_data() noexcept { return reinterpret_cast<std::uint32_t*>(0x0400'00A0); }
+
+inline std::uint32_t* fifo_b_data() noexcept { return reinterpret_cast<std::uint32_t*>(0x0400'00A4); }
+
+inline std::uint16_t current_scanline() noexcept
+{
+   volatile std::uint16_t* cur_scanline = reinterpret_cast<std::uint16_t*>(0x4000006);
+   return *cur_scanline;
+}
 
 inline volatile std::uint16_t* bg_char_loc16(bg_opt::char_base_block opt) noexcept
 {
@@ -888,6 +1153,8 @@ inline std::uint16_t* dma3_copy(const std::uint16_t* start, const std::uint16_t*
    return const_cast<std::uint16_t*>(dma3_copy(start, end, const_cast<volatile std::uint16_t*>(dest)));
 }
 
+// TODO: Verify that these actually work
+//       It seems to just zero out the memory instead of setting it...?
 inline void dma3_fill(volatile std::uint32_t* start, volatile std::uint32_t* end, std::uint32_t value) noexcept
 {
    using namespace gba::dma_opt;
@@ -993,6 +1260,52 @@ private:
    std::uint16_t raw_val{0xFFFF};
 };
 
+enum struct interrupt_flag : std::uint16_t {
+   lcd_v_blank = 0b0000'0000'0000'0001,
+   lcd_h_blank = 0b0000'0000'0000'0010,
+   lcd_v_counter_match = 0b0000'0000'0000'0100,
+   timer_0_overflow = 0b0000'0000'0000'1000,
+   timer_1_overflow = 0b0000'0000'0001'0000,
+   timer_2_overflow = 0b0000'0000'0010'0000,
+   timer_3_overflow = 0b0000'0000'0100'0000,
+   serial_communication = 0b0000'0000'1000'0000,
+   dma0 = 0b0000'0001'0000'0000,
+   dma1 = 0b0000'0010'0000'0000,
+   dma2 = 0b0000'0100'0000'0000,
+   dma3 = 0b0000'1000'0000'0000,
+   keypad = 0b0001'0000'0000'0000
+};
+
+inline interrupt_flag operator|(interrupt_flag lhs, interrupt_flag rhs) noexcept
+{
+   return static_cast<interrupt_flag>(static_cast<std::uint16_t>(lhs) | static_cast<std::uint16_t>(rhs));
+}
+
+// This must be called first to enable interrupts in general
+inline void master_enable_interrupts() noexcept
+{
+   volatile std::uint32_t* master_interrupt_enable = reinterpret_cast<std::uint32_t*>(0x0400'0208);
+   *master_interrupt_enable = 1;
+}
+
+inline void master_disable_interrupts() noexcept
+{
+   volatile std::uint32_t* master_interrupt_enable = reinterpret_cast<std::uint32_t*>(0x0400'0208);
+   *master_interrupt_enable = 0;
+}
+
+inline void enable_interrupts(interrupt_flag flag) noexcept
+{
+   volatile std::uint16_t* interrupt_enable = reinterpret_cast<std::uint16_t*>(0x0400'0200);
+   *interrupt_enable = static_cast<std::uint16_t>(flag);
+}
+
+inline void acknowledge_interrupts(interrupt_flag flag) noexcept
+{
+   volatile std::uint16_t* interrupt_acknowledge = reinterpret_cast<std::uint16_t*>(0x0400'0202);
+   *interrupt_acknowledge = static_cast<std::uint16_t>(flag);
+}
+
 inline bool in_vblank() noexcept { return *(volatile std::uint16_t*)(0x4000004) & 1; }
 
 constexpr std::uint16_t make_tile(int tile_num, int palette_num) noexcept
@@ -1019,7 +1332,6 @@ constexpr int num_tiles(const std::uint32_t (&)[Size]) noexcept
 consteval std::uint16_t make_gba_color(std::uint8_t r, std::uint8_t g, std::uint8_t b) noexcept
 {
    constexpr auto conv = [](std::uint8_t val) -> std::uint8_t {
-      // std::round isn't constexpr until C++23 so have to manually round
       constexpr auto low_val = 0;
       return std::round((31 - low_val) * val / 255.0);
    };
@@ -1039,10 +1351,29 @@ inline void set_fast_mode() noexcept
 [[noreturn]] inline void soft_reset() noexcept
 {
    asm(".thumb_func\nswi 0");
-   __builtin_unreachable();
+   std::unreachable();
 }
 
 inline volatile std::uint8_t* sram_addr() noexcept { return reinterpret_cast<volatile std::uint8_t*>(0xE00'0000); }
+
+using interrupt_func_ptr = void (*)() noexcept;
+
+namespace detail {
+
+inline interrupt_func_ptr interrupt_impl = nullptr;
+
+[[gnu::target("arm")]] void interrupt_handler() noexcept { interrupt_impl(); }
+
+} // namespace detail
+
+inline void set_interrupt_handler(interrupt_func_ptr handler) noexcept
+{
+   volatile interrupt_func_ptr* interrupt_ptr = reinterpret_cast<interrupt_func_ptr*>(0x3007FFC);
+   *interrupt_ptr = detail::interrupt_handler;
+   static_assert(std::same_as<void (*)() noexcept, decltype(handler)>);
+   static_assert(std::same_as<decltype(detail::interrupt_impl), void (*)() noexcept>);
+   detail::interrupt_impl = handler;
+}
 
 } // namespace gba
 

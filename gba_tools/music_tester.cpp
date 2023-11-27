@@ -21,14 +21,6 @@
 #include <ranges>
 #include <utility>
 
-volatile std::uint16_t* sound_enable = (std::uint16_t*)0x4000084;
-volatile std::uint16_t* sound_control_h = (std::uint16_t*)0x4000082;
-volatile std::uint32_t* fifo_a_data = (std::uint32_t*)0x40000A0;
-volatile std::uint16_t* time_counter = (std::uint16_t*)0x4000100;
-volatile std::uint16_t* time_control = (std::uint16_t*)0x4000102;
-volatile std::uint16_t* time_counter2 = (std::uint16_t*)0x4000104;
-volatile std::uint16_t* time_control2 = (std::uint16_t*)0x4000106;
-
 std::array<std::int8_t, 256> music_buffer;
 
 constexpr std::array<std::uint16_t, 128> step_sizes = []() {
@@ -145,19 +137,22 @@ const song_data songs[] = {
    test_song3::song,
 };
 
+// Write to this so memory can be examined to see how many scanlines it took
+[[gnu::section(".ewram")]] int scanlines_taken;
+
 // Separate so THUMB code is emitted
-void interrupt_handler_impl()
+void interrupt_handler() noexcept
 {
    using namespace gba::dma_opt;
    using namespace gba::lcd_opt;
-   volatile std::uint16_t* interrupt_acknowledge = (std::uint16_t*)0x4000202;
-   // Acknowledge timer 1 overflow (the only interrupt we do)
-   *interrupt_acknowledge = 0b0000'0000'0001'0000;
+   const auto start = gba::current_scanline();
+   gba::acknowledge_interrupts(gba::interrupt_flag::timer_1_overflow);
 
    // Follow notes of the song
    std::array<std::uint16_t, 4> step_size{{0, 0, 0, 0}};
    std::array<std::int8_t, 4> volumes{{0, 0, 0, 0}};
 
+   // Surprisingly, using a look-up table didn't speed this up much at all
    for (int i = 0; i < std::ssize(play_info.track_info); ++i) {
       auto& track_data = play_info.track_info[i];
       const auto& track = songs[cur_song].tracks[i];
@@ -226,6 +221,13 @@ void interrupt_handler_impl()
       s = write_value;
    }
 
+   const auto end = gba::current_scanline();
+
+   // Don't write values that'd be negative
+   if (end > start) {
+      scanlines_taken = end - start;
+   }
+
    // Reset the sound
    gba::dma1.set_options(gba::dma_options{}.set(enable::off));
    gba::dma1.set_options(gba::dma_options{}
@@ -237,8 +239,6 @@ void interrupt_handler_impl()
                             .set(irq::disable)
                             .set(enable::on));
 }
-
-[[gnu::target("arm")]] void interrupt_handler() { interrupt_handler_impl(); }
 
 volatile std::uint16_t* bg_screen_loc_at(gba::bg_opt::screen_base_block loc, int x, int y) noexcept
 {
@@ -305,36 +305,33 @@ int main()
    gba::keypad_status keypad;
 
    // Sound A enable left/right and timer 0
-   *sound_enable = 0b0000'0000'1000'0000;
-   *sound_control_h = 0b0000'1011'0000'1110;
-   // Enable sound
-   *(volatile std::uint16_t*)(0x4000080) = 0b1111'1111'0111'0111;
+   gba::enable_sound();
+   gba::set_dma_sound_mixing(gba::dma_sound_mixing_options{}
+                                .set(gba::sound_opt::dma_sound_a_left::enable)
+                                .set(gba::sound_opt::dma_sound_a_right::enable)
+                                .set(gba::sound_opt::dma_sound_a_volume::p100)
+                                .set(gba::sound_opt::dma_sound_a_timer::t0));
 
-   // Set timer one to count-up when the previous overflows
-   // Also set it to cause an interrupt when the number of cycles overflows
-   *time_counter2 = 0x10000 - sizeof(music_buffer);
-   *time_control2 = 0b0000'0000'1100'0100;
-   using func_ptr = void (*)();
-   volatile func_ptr* interrupt_ptr = (func_ptr*)(0x3007FFC);
-   *interrupt_ptr = &interrupt_handler;
-   volatile std::uint16_t* master_interrupt_control = (std::uint16_t*)0x4000208;
-   volatile std::uint16_t* interrupt_enable = (std::uint16_t*)0x4000200;
-   *master_interrupt_control = 1;
-   // Timer 1
-   *interrupt_enable = 0b0000'0000'0001'0000;
+   gba::timer1.set_options_and_reload_count(
+      0x10000 - sizeof(music_buffer),
+      gba::timer_options{}
+         .set(gba::timer_opt::count_up::enable)
+         .set(gba::timer_opt::irq::enable)
+         .set(gba::timer_opt::timer_enable::start));
+   gba::set_interrupt_handler(interrupt_handler);
+   gba::master_enable_interrupts();
+   gba::enable_interrupts(gba::interrupt_flag::timer_1_overflow);
    // Audio is signed 8-bit
    // want 32.768 kHz, start with 16.78MHz
    // Note that it counts up from the counter, so a higher value
    // means more frequent transfers
    // enable timer and set scaler to 256
    // 16.78MHz / 256 / 2 = ~32768Hz
-   *time_counter = 0x10000 - 2;
-   *time_control = 0b0000'0000'1000'0010;
-   // Enable sound
-   *(volatile std::uint16_t*)(0x4000080) = 0b1111'1111'0111'0111;
+   gba::timer0.set_options_and_reload_count(
+      0x10000 - 2, gba::timer_options{}.set(gba::timer_opt::prescaler::f_256).set(gba::timer_opt::timer_enable::start));
    using namespace gba::dma_opt;
    gba::dma1.set_source(music_buffer.data());
-   gba::dma1.set_destination((void*)fifo_a_data);
+   gba::dma1.set_destination(gba::fifo_a_data());
    gba::dma1.set_options(gba::dma_options{}
                             .set(dest_addr_cntrl::fixed)
                             .set(source_addr_cntrl::increment)
@@ -344,7 +341,7 @@ int main()
                             .set(irq::disable)
                             .set(enable::on));
 
-   // option name, value, num bytes
+   // option name, value, unused
    std::tuple<const char*, int, int> options[]{
       {"Song", cur_song, 1},
       {"Attack", test_instr.attack_len, 2},
@@ -357,11 +354,16 @@ int main()
    int type = static_cast<int>(test_instr.type);
    int option = 0;
 
+   write_bg0("L = +/- 10\nR = +/- 100\nStart = Reset Song", 0, 10);
+
    while (true) {
       while (!gba::in_vblank()) {}
       while (gba::in_vblank()) {}
 
       keypad.update();
+
+      // Scanlines taken
+      write_bg0(std::format("Scanlines taken: {: <3}", scanlines_taken).c_str(), 0, 15);
 
       // Special option
       write_bg0(std::format("{: <10}", to_c_str(static_cast<wave_type>(type))).c_str(), 1, 0);
@@ -435,7 +437,5 @@ int main()
          case 6: test_instr.max_level = value; break;
          }
       }
-
-      keypad.update();
    }
 }

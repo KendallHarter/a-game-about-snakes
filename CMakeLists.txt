@@ -9,6 +9,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_compile_options($<$<CONFIG:Release>:-s>)
 add_link_options($<$<CONFIG:Release>:-flto>)
 
+# Make debug build usable
+add_compile_options($<$<CONFIG:Debug>:-Og>)
+
 # We're always going to be GCC based so can just add these
 # Disable ABI change warnings because we don't care about them
 add_compile_options(-Wall -Wextra -Wpedantic -Wno-psabi)
