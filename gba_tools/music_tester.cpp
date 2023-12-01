@@ -126,7 +126,12 @@ struct instrument {
 };
 
 instrument test_instr{
-   .max_level = 127, .sustain_level = 110, .attack_len = 32, .decay_len = 4, .release_len = 8, .type = wave_type::sine};
+   .max_level = 127,
+   .sustain_level = 110,
+   .attack_len = 4,
+   .decay_len = 2,
+   .release_len = 1,
+   .type = wave_type::square};
 
 song_playback_data play_info;
 int cur_song = 0;
@@ -137,7 +142,6 @@ const song_data songs[] = {
    test_song3::song,
 };
 
-// Write to this so memory can be examined to see how many scanlines it took
 [[gnu::section(".ewram")]] int scanlines_taken;
 
 // Separate so THUMB code is emitted
@@ -172,8 +176,6 @@ void interrupt_handler() noexcept
          const auto decay_progress = track_data.current_len - test_instr.attack_len;
          const auto decay_amount = test_instr.max_level - test_instr.sustain_level;
          volumes[i] = test_instr.max_level - (decay_amount * decay_progress) / test_instr.decay_len;
-         // test = test_instr.max_level - (decay_amount * decay_progress) / test_instr.decay_len;
-         // volumes[i] = test_instr.sustain_level;
       }
       else if (track_data.current_len > cur_note.length - test_instr.release_len) {
          // release
@@ -364,6 +366,11 @@ int main()
 
       // Scanlines taken
       write_bg0(std::format("Scanlines taken: {: <3}", scanlines_taken).c_str(), 0, 15);
+      constexpr auto scanlines_per_frame = 263;
+      constexpr auto scanlines_per_second = scanlines_per_frame * 60;
+      write_bg0(std::format("Scanlines/sec: {: >6}/{}", scanlines_taken * 128, scanlines_per_second).c_str(), 0, 16);
+      write_bg0(
+         std::format("     {:5.3}% of time", 100.0 * scanlines_taken * 128.0 / scanlines_per_second).c_str(), 0, 17);
 
       // Special option
       write_bg0(std::format("{: <10}", to_c_str(static_cast<wave_type>(type))).c_str(), 1, 0);

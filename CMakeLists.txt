@@ -229,6 +229,23 @@ function(process_music music_name)
    )
 endfunction()
 
+function(process_map map_name)
+   add_custom_command(
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
+         "128"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
+   )
+
+   add_custom_target("${map_name}"
+      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
+   )
+endfunction()
+
 ######################
 # External libraries
 ######################
@@ -244,12 +261,17 @@ endfunction()
 ############################
 
 process_animation(walk obj_pal0/snake)
+
 process_paletted_image(font bg_pal0)
+process_paletted_image(test_tileset bg_pal0)
 process_palette(obj_pal0)
 process_palette(bg_pal0)
+
 process_music(test_song)
 process_music(test_song2)
 process_music(test_song3)
+
+process_map(test_map)
 
 add_executable(a_game_about_snakes src/main.cpp)
 fix_gba_target(a_game_about_snakes)
@@ -262,7 +284,7 @@ target_include_directories(a_game_about_snakes
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes
-   walk obj_pal0 bg_pal0 test_song test_song2 font)
+   walk obj_pal0 bg_pal0 test_tileset test_map font)
 
 target_include_directories(music_tester
 PRIVATE

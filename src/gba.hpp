@@ -965,6 +965,16 @@ inline volatile std::uint32_t* bg_char_loc32(bg_opt::char_base_block opt) noexce
    return reinterpret_cast<volatile std::uint32_t*>(0x600'0000 + 0x4000 * static_cast<int>(opt));
 }
 
+inline volatile std::uint16_t* bg_char_tile_loc16(int tile_no) noexcept
+{
+   return reinterpret_cast<volatile std::uint16_t*>(0x600'0000 + 32 * tile_no);
+}
+
+inline volatile std::uint32_t* bg_char_tile_loc32(int tile_no) noexcept
+{
+   return reinterpret_cast<volatile std::uint32_t*>(0x600'0000 + 32 * tile_no);
+}
+
 inline volatile std::uint16_t* bg_screen_loc16(bg_opt::screen_base_block opt) noexcept
 {
    return reinterpret_cast<volatile std::uint16_t*>(0x600'0000 + 0x800 * static_cast<int>(opt));
@@ -1314,21 +1324,6 @@ constexpr std::uint16_t make_tile(int tile_num, int palette_num) noexcept
    return tile_num | (palette_num << 12);
 }
 
-// Copy a full screen tilemap to VRAM
-inline void copy_tilemap(const std::uint16_t (&array)[600], bg_opt::screen_base_block loc) noexcept
-{
-   const auto base_dest = bg_screen_loc16(loc);
-   for (int y = 0; y != 20; ++y) {
-      dma3_copy(array + y * 30, array + y * 30 + 30, base_dest + y * 32);
-   }
-}
-
-template<std::size_t Size>
-constexpr int num_tiles(const std::uint32_t (&)[Size]) noexcept
-{
-   return Size / 8;
-}
-
 consteval std::uint16_t make_gba_color(std::uint8_t r, std::uint8_t g, std::uint8_t b) noexcept
 {
    constexpr auto conv = [](std::uint8_t val) -> std::uint8_t {
@@ -1370,8 +1365,6 @@ inline void set_interrupt_handler(interrupt_func_ptr handler) noexcept
 {
    volatile interrupt_func_ptr* interrupt_ptr = reinterpret_cast<interrupt_func_ptr*>(0x3007FFC);
    *interrupt_ptr = detail::interrupt_handler;
-   static_assert(std::same_as<void (*)() noexcept, decltype(handler)>);
-   static_assert(std::same_as<decltype(detail::interrupt_impl), void (*)() noexcept>);
    detail::interrupt_impl = handler;
 }
 

@@ -74,4 +74,11 @@ struct song_data {
 inline constexpr song_note null_note_data[1]{{255, 0, 0xFFFF}};
 inline constexpr track_data null_track{null_note_data, 0};
 
+struct map_data {
+   std::uint16_t width;
+   std::uint16_t height;
+   const std::uint16_t* low_priority_tiles;
+   const std::uint16_t* high_priority_tiles;
+};
+
 #endif // COMMON_CLASSES_HPP
