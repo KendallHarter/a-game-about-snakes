@@ -23,3 +23,5 @@ libasound2-dev
 libqt5webenginewidgets5
 libqt5networkauth5-dev
 libqt5xmlpatterns5-dev
+libqt5x11extras5-dev
+

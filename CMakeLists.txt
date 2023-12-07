@@ -208,6 +208,7 @@ endfunction()
 function(process_music music_name)
    add_custom_command(
       OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${music_name}.hpp"
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/generated/music/"
       COMMAND "${CMAKE_COMMAND}" -E echo
          "[{"
             "'\"in\":\"${CMAKE_CURRENT_SOURCE_DIR}/assets/music/${music_name}/${music_name}.mscz\",'"
