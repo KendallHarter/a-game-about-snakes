@@ -67,7 +67,11 @@ if ! [ -f "./tools/bin/cmake" ]; then
       exit 1
    fi
    cmake --build build --target install
+   # For some reason, running CMake after building it in the same shell breaks
+   # So instead, start the script from the beginning
    popd
+   "$0"
+   exit $?
 fi
 
 if ! [ -f "./tools/bin/aseprite" ]; then
