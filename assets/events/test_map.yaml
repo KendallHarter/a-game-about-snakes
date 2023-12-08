@@ -1,0 +1,15 @@
+test:
+   - >
+      message line one
+
+      manual line break line two
+   - >
+      a message without any manual line breaks
+      to test automatic line wrapping and
+      even automatic textbox breaking! Hopefully
+      this is something that works well eventually
+      but I still have a long way to go anyways
+   - >
+      A third message
+a:
+   - dummy event

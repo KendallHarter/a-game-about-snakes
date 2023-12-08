@@ -44,7 +44,7 @@ struct song_note {
    // This is due to the buffer being 256 bytes, and the playback frequency being 32768Hz
    std::uint16_t length;
 
-   bool is_rest() const noexcept { return index == 255; }
+   constexpr bool is_rest() const noexcept { return index == 255; }
 };
 
 // Represents data needed to play a track in a song
@@ -79,6 +79,34 @@ struct map_data {
    std::uint16_t height;
    const std::uint16_t* low_priority_tiles;
    const std::uint16_t* high_priority_tiles;
+
+   constexpr bool is_collision_tile(int x, int y) const noexcept
+   {
+      // Just use 129 (solid green tile) as the only non-collision for now
+      return low_priority_tiles[x + y * width] != 129;
+   }
+};
+
+struct walker_event {
+   std::int16_t x;
+   std::int16_t y;
+   std::uint16_t event_index;
+
+   // TODO: Better way to represent palette information?
+
+   std::uint8_t palette_no;
+   bool moves;
+   const std::uint32_t* graphics;
+   const obj_animation_frame* default_anim;
+};
+
+// Events that trigger upon colliding xor interacting with them
+struct trigger_event {
+   std::int16_t x;
+   std::int16_t y;
+   std::int16_t width;
+   std::int16_t height;
+   std::uint16_t event_index;
 };
 
 #endif // COMMON_CLASSES_HPP

@@ -1089,15 +1089,33 @@ public:
       *attr0_addr() = (y & 0b0000'0000'1111'1111) | opt.or_mask;
    }
 
+   void set_y_and_attr0(detail::preserve, int y, obj_attr0_options opt) const noexcept
+   {
+      set_y(y);
+      opt.apply_to(attr0_addr());
+   }
+
    void set_x_and_attr1(int x, obj_attr1_options opt) const noexcept
    {
       *attr1_addr() = (x & 0b0000'0001'1111'1111) | opt.or_mask;
+   }
+
+   void set_x_and_attr1(detail::preserve, int x, obj_attr1_options opt) const noexcept
+   {
+      set_x(x);
+      opt.apply_to(attr1_addr());
    }
 
    void set_tile_and_attr2(int tile, obj_attr2_options opt) const noexcept
    {
       GBA_ASSERT(tile >= 0 && tile < 1024);
       *attr2_addr() = tile | opt.or_mask;
+   }
+
+   void set_tile_and_attr2(detail::preserve, int tile, obj_attr2_options opt) const noexcept
+   {
+      set_tile(tile);
+      opt.apply_to(attr2_addr());
    }
 
 private:

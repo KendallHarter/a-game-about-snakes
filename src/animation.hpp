@@ -63,7 +63,8 @@ private:
       const auto& anim = animation_data_[current_frame_];
       obj.set_attr1(gba::obj_attr1_options{}.set(hflip{anim.hflip()}).set(vflip(anim.vflip())));
       if (anim.change_palette()) {
-         obj.set_tile_and_attr2(tile_num_, gba::obj_attr2_options{}.set(palette_num{anim.palette_num()}));
+         obj.set_tile_and_attr2(
+            gba::preserve, tile_num_, gba::obj_attr2_options{}.set(palette_num{anim.palette_num()}));
       }
       else {
          obj.set_tile(tile_num_);

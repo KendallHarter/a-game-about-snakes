@@ -221,8 +221,9 @@ function(process_music music_name)
          "${CMAKE_CURRENT_BINARY_DIR}/generated/music/${music_name}.musicxml"
          "meta_data"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${music_name}.hpp"
-      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/music/${music_name}/${music_name}.mscz"
-      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_song.py"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/music/${music_name}/${music_name}.mscz"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_song.py"
    )
 
    add_custom_target("${music_name}"
@@ -230,16 +231,37 @@ function(process_music music_name)
    )
 endfunction()
 
+function(process_events event_name start_event_number)
+   add_custom_command(
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/events/${event_name}.json"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/events/${event_name}.yaml"
+         "${start_event_number}"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/${event_name}.json"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/events/${event_name}.yaml"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
+   )
+endfunction()
+
 function(process_map map_name)
+   process_events("${map_name}" 0x8000)
+
    add_custom_command(
       OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
       COMMAND "${Python3_EXECUTABLE}"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/${map_name}.json"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
          "128"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
-      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
-      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/${map_name}.json"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
    )
 
    add_custom_target("${map_name}"
@@ -266,12 +288,14 @@ process_animation(walk obj_pal0/snake)
 process_paletted_image(font bg_pal0)
 process_paletted_image(test_tileset bg_pal0)
 process_palette(obj_pal0)
+process_palette(obj_pal1)
 process_palette(bg_pal0)
 
 process_music(test_song)
 process_music(test_song2)
 process_music(test_song3)
 
+process_events(global 0)
 process_map(test_map)
 
 add_executable(a_game_about_snakes src/main.cpp)
@@ -285,7 +309,7 @@ target_include_directories(a_game_about_snakes
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes
-   walk obj_pal0 bg_pal0 test_tileset test_map font)
+   walk obj_pal0 obj_pal1 bg_pal0 test_tileset test_map font)
 
 target_include_directories(music_tester
 PRIVATE
