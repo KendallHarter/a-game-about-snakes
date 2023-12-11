@@ -2,6 +2,7 @@
 #define COMMON_CLASSES_HPP
 
 #include <cstdint>
+#include <span>
 
 // Represents a single frame of an animation
 struct obj_animation_frame {
@@ -74,19 +75,6 @@ struct song_data {
 inline constexpr song_note null_note_data[1]{{255, 0, 0xFFFF}};
 inline constexpr track_data null_track{null_note_data, 0};
 
-struct map_data {
-   std::uint16_t width;
-   std::uint16_t height;
-   const std::uint16_t* low_priority_tiles;
-   const std::uint16_t* high_priority_tiles;
-
-   constexpr bool is_collision_tile(int x, int y) const noexcept
-   {
-      // Just use 129 (solid green tile) as the only non-collision for now
-      return low_priority_tiles[x + y * width] != 129;
-   }
-};
-
 struct walker_event {
    std::int16_t x;
    std::int16_t y;
@@ -107,6 +95,26 @@ struct trigger_event {
    std::int16_t width;
    std::int16_t height;
    std::uint16_t event_index;
+};
+
+struct event_layer {
+   std::span<const walker_event> walker_events;
+   std::span<const trigger_event> collide_trigger_events;
+   std::span<const trigger_event> interact_trigger_events;
+};
+
+struct map_data {
+   std::uint16_t width;
+   std::uint16_t height;
+   const std::uint16_t* low_priority_tiles;
+   const std::uint16_t* high_priority_tiles;
+   const event_layer* event_layers;
+
+   constexpr bool is_collision_tile(int x, int y) const noexcept
+   {
+      // Just use 129 (solid green tile) as the only non-collision for now
+      return low_priority_tiles[x + y * width] != 129;
+   }
 };
 
 #endif // COMMON_CLASSES_HPP

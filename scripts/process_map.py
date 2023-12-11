@@ -108,9 +108,16 @@ with open(output_file, 'w') as f:
    f.write(f"#ifndef MAP_{header_guard}_HPP\n")
    f.write(f"#define MAP_{header_guard}_HPP\n")
    f.write(f'#include "common_classes.hpp"\n')
-   f.write(f"namespace {output_name} {{\n")
-   f.write(f"inline constexpr std::uint16_t raw_tiles_low[]{common.to_cpp_array(low_output_tiles)}\n")
-   f.write(f"inline constexpr std::uint16_t raw_tiles_high[]{common.to_cpp_array(high_output_tiles)}\n")
-   f.write(f"inline constexpr map_data map{{{width}, {height}, raw_tiles_low, raw_tiles_high}};\n")
+   f.write(f"namespace maps {{\n")
+   # Temporary "no events"
+   # f.write(f"inline constexpr walker_event {output_name}_walkers[]{{}};\n")
+   # f.write(f"inline constexpr trigger_event {output_name}_trigger_events[]{{}};\n")
+   # f.write(f"inline constexpr event_layer {output_name}_events[]{{{{"
+   #         f"{output_name}_walkers, {output_name}_trigger_events, {output_name}_trigger_events}}}};\n")
+   f.write(f"inline constexpr event_layer {output_name}_events[]{{{{ {{}}, {{}}, {{}} }}}};\n")
+   f.write(f"inline constexpr std::uint16_t {output_name}_raw_tiles_low[]{common.to_cpp_array(low_output_tiles)}\n")
+   f.write(f"inline constexpr std::uint16_t {output_name}_raw_tiles_high[]{common.to_cpp_array(high_output_tiles)}\n")
+   f.write(f"inline constexpr map_data {output_name}{{{width}, {height}, "
+           f"{output_name}_raw_tiles_low, {output_name}_raw_tiles_high, {output_name}_events}};\n")
    f.write(f"}}\n")
    f.write(f"#endif\n")

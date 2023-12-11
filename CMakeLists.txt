@@ -298,7 +298,7 @@ process_music(test_song3)
 process_events(global 0)
 process_map(test_map)
 
-add_executable(a_game_about_snakes src/main.cpp)
+add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp)
 fix_gba_target(a_game_about_snakes)
 add_executable(music_tester gba_tools/music_tester.cpp)
 fix_gba_target(music_tester)

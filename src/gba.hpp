@@ -1375,7 +1375,7 @@ namespace detail {
 
 inline interrupt_func_ptr interrupt_impl = nullptr;
 
-[[gnu::target("arm")]] void interrupt_handler() noexcept { interrupt_impl(); }
+[[gnu::target("arm")]] inline void interrupt_handler() noexcept { interrupt_impl(); }
 
 } // namespace detail
 
