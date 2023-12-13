@@ -37,5 +37,5 @@ with open(save_file, 'w') as f:
    f.write(f'#ifndef {header_guard}_HPP\n')
    f.write(f'#define {header_guard}_HPP\n')
    f.write(f'#include <cstdint>\n')
-   f.write(f'inline constexpr std::uint{num_bits}_t {variable_name}[]{common.to_cpp_array(data)}\n')
+   f.write(f'inline constexpr std::uint{num_bits}_t {variable_name}[]{common.to_cpp_array(data)};\n')
    f.write(f'#endif\n')

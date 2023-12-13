@@ -225,14 +225,16 @@ void init() noexcept
    }
 }
 
-void run_map(int player_x, int player_y, const map_data& map, int event_layer_no) noexcept
+void run_map(
+   int player_x, int player_y, const map_data& map, int event_layer_no, obj_animation_frame* player_anim) noexcept
 {
 
    walker player{
       player_x,
       player_y,
       &dummy_walker_event,
-      obj_animation_handler{gba::obj{0}, 0, animations::walk_down_idle, obj_pal0::snake_walk}};
+      obj_animation_handler{
+         gba::obj{0}, 0, player_anim ? player_anim : animations::walk_down_idle, obj_pal0::snake_walk}};
    static_vector<walker, max_num_walkers - 1> event_walkers;
    for (const auto& [i, event] : std::views::enumerate(map.event_layers[event_layer_no].walker_events)) {
       event_walkers.push_back(walker{
@@ -240,7 +242,7 @@ void run_map(int player_x, int player_y, const map_data& map, int event_layer_no
          event.y,
          &event,
          obj_animation_handler{
-            gba::obj{1 + i}, static_cast<std::uint16_t>(2 * i), event.default_anim, event.graphics}});
+            gba::obj{1 + i}, static_cast<std::uint16_t>(2 + 2 * i), event.default_anim, event.graphics}});
    }
    static_vector<walker*, max_num_walkers> walker_pointers;
    walker_pointers.push_back(&player);

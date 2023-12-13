@@ -31,7 +31,7 @@ with open(output_file, 'w') as f:
       f'#define {header_guard}_PALETTE_DATA_HPP\n'
       f'#include <cstdint>\n'
       f'namespace {base_name} {{\n'
-      f'inline constexpr std::uint32_t palette[]{common.to_cpp_array(gba_pal2)}\n'
+      f'inline constexpr std::uint32_t palette[]{common.to_cpp_array(gba_pal2)};\n'
       f'}}\n'
       f'#endif\n'
    )

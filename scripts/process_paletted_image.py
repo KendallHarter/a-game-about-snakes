@@ -61,7 +61,7 @@ with open(output_file, 'w') as f:
       f'#define {header_guard}_IMAGE_DATA\n'
       f'#include <cstdint>\n'
       f'namespace {base_name} {{\n'
-      f'inline constexpr std::uint32_t {input_name}[]{common.to_cpp_array(image)}\n'
+      f'inline constexpr std::uint32_t {input_name}[]{common.to_cpp_array(image)};\n'
       f'}}\n'
       f'#endif\n'
    )

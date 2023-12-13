@@ -246,13 +246,10 @@ function(process_events event_name start_event_number)
 endfunction()
 
 function(process_map map_name)
-   process_events("${map_name}" 0x8000)
-
    add_custom_command(
       OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
       COMMAND "${Python3_EXECUTABLE}"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/${map_name}.json"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
          "128"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
@@ -260,7 +257,6 @@ function(process_map map_name)
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/${map_name}.json"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
    )
 

@@ -12,7 +12,7 @@
             {
              "name":"direction",
              "type":"string",
-             "value":false
+             "value":""
             },
             {
              "name":"on_collision",

@@ -97,10 +97,18 @@ struct trigger_event {
    std::uint16_t event_index;
 };
 
+struct treasure_chest {
+   std::int16_t x;
+   std::int16_t y;
+   std::uint16_t index;
+   std::uint16_t contents;
+};
+
 struct event_layer {
    std::span<const walker_event> walker_events;
    std::span<const trigger_event> collide_trigger_events;
    std::span<const trigger_event> interact_trigger_events;
+   std::span<const treasure_chest> treasure_chests;
 };
 
 struct map_data {

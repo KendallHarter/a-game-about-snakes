@@ -543,8 +543,13 @@
          "objects":[
                 {
                  "height":16,
-                 "id":3,
+                 "id":10,
                  "properties":[
+                        {
+                         "name":"direction",
+                         "type":"string",
+                         "value":"down"
+                        }, 
                         {
                          "name":"event",
                          "type":"string",
@@ -553,32 +558,22 @@
                         {
                          "name":"moves",
                          "type":"bool",
-                         "value":true
-                        }],
-                 "template":"templates\/event.json",
-                 "type":"walker",
-                 "width":8,
-                 "x":168,
-                 "y":112
-                }, 
-                {
-                 "height":16,
-                 "id":9,
-                 "properties":[
-                        {
-                         "name":"event",
-                         "type":"string",
-                         "value":"global_test"
+                         "value":false
                         }, 
                         {
-                         "name":"moves",
-                         "type":"bool",
-                         "value":false
+                         "name":"palette_no",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
+                         "name":"sprite",
+                         "type":"string",
+                         "value":"obj_pal0::snake"
                         }],
                  "template":"templates\/event.json",
                  "type":"walker",
                  "width":8,
-                 "x":208,
+                 "x":160,
                  "y":112
                 }],
          "opacity":1,
@@ -588,7 +583,7 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":10,
+ "nextobjectid":11,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.10.2",
