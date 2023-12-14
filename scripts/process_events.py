@@ -18,7 +18,7 @@ with open(input_file) as f:
 event_name_to_id = {}
 
 for id, (event_name, event) in enumerate(events.items()):
-   event_name_to_id[event_name] = id + start_event
+   event_name_to_id[event_name] = 1 + id + start_event
 
 with open(output_file, 'w') as f:
    json.dump(event_name_to_id, f)

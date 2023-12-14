@@ -79,6 +79,7 @@ struct walker_event {
    std::int16_t x;
    std::int16_t y;
    std::uint16_t event_index;
+   std::uint16_t init_event_index;
 
    // TODO: Better way to represent palette information?
 
@@ -100,7 +101,7 @@ struct trigger_event {
 struct treasure_chest {
    std::int16_t x;
    std::int16_t y;
-   std::uint16_t index;
+   std::uint16_t flag_index;
    std::uint16_t contents;
 };
 

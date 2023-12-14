@@ -22,9 +22,11 @@ with open(input_file) as f:
 with open(event_file) as f:
    events = json.load(f)
 
+assert "none" not in events
+events["none"] = 0
 
 CLASS_TO_EXPECTED_PROPERTIES = {
-   "walker": ["event", "direction", "sprite", "palette_no", "moves"],
+   "walker": ["event", "direction", "sprite", "palette_no", "moves", "on_load_event"],
    "chest": ["contents"],
    "trigger": ["event", "on_collision"]
 }
@@ -38,6 +40,19 @@ def set_properties(to_create, obj, name):
       if prop["name"] not in CLASS_TO_EXPECTED_PROPERTIES[name]:
          sys.exit(f"Unexpected property {prop['name']} in object {obj['id']} of type {name}")
       setattr(to_create, prop["name"], prop["value"])
+   # If these attributes are missing simply set them as false
+   if "moves" in CLASS_TO_EXPECTED_PROPERTIES[name]:
+      if not hasattr(to_create, "moves"):
+         seen_props.append("moves")
+         to_create.moves = False
+   if "on_collision" in CLASS_TO_EXPECTED_PROPERTIES[name]:
+      if not hasattr(to_create, "on_collision"):
+         seen_props.append("on_collision")
+         to_create.on_collision = False
+   if "on_load_event" in CLASS_TO_EXPECTED_PROPERTIES[name]:
+      if not hasattr(to_create, "on_load_event"):
+         seen_props.append("on_load_event")
+         to_create.on_load_event = "none"
    # Some error checking
    if not all((x in seen_props for x in CLASS_TO_EXPECTED_PROPERTIES[name])):
       sys.exit(f"Did not see all expected attributes on object {obj['id']} of type {name}")
@@ -48,20 +63,19 @@ def set_properties(to_create, obj, name):
 
 class walker:
    def __init__(self, obj):
-      self.x = obj["x"]
-      self.y = obj["y"]
+      self.x = round(obj["x"])
+      self.y = round(obj["y"])
       set_properties(self, obj, "walker")
 
    def to_cpp(self):
-      # TODO: direction/sprite need some preprocessing
-      return f"{{{self.x}, {self.y}, {events[self.event]}, {self.palette_no}, {self.moves}, {self.sprite}_walk, animations::walk_{self.direction}_idle}}"
+      return f"{{{self.x}, {self.y}, {events[self.event]}, {events[self.on_load_event]}, {self.palette_no}, {self.moves}, {self.sprite}_walk, animations::walk_{self.direction}_idle}}"
 
 class trigger:
    def __init__(self, obj):
-      self.x = obj["x"]
-      self.y = obj["y"]
-      self.width = obj["width"]
-      self.height = obj["height"]
+      self.x = round(obj["x"])
+      self.y = round(obj["y"])
+      self.width = round(obj["width"])
+      self.height = round(obj["height"])
       set_properties(self, obj, "trigger")
 
    def to_cpp(self):

@@ -24,7 +24,8 @@ inline constexpr auto low_priority_bg = gba::bg1;
 inline constexpr auto high_priority_bg = gba::bg2;
 
 // This is used in place of a walker event for the main character
-inline constexpr walker_event dummy_walker_event{0, 0, 0, 0, false, obj_pal0::snake_walk, animations::walk_down_idle};
+inline constexpr walker_event dummy_walker_event{
+   0, 0, 0, 0, 0, false, obj_pal0::snake_walk, animations::walk_down_idle};
 
 const auto write_at = [](const char* c, const int start_x, const int start_y) {
    auto x = start_x;
@@ -35,7 +36,7 @@ const auto write_at = [](const char* c, const int start_x, const int start_y) {
          y += 1;
       }
       else {
-         gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b60)[x + i + y * 32] = c[i];
+         gba::bg_screen_loc16(message_box_screen_base)[x + i + y * 32] = c[i];
       }
    }
 };
@@ -284,8 +285,8 @@ void run_map(
 
       keypad.update();
 
+      // Movement of player character
       const int change_amount = keypad.b_held() ? 1 : 3;
-
       if (keypad.up_held()) {
          player.y_change = -change_amount;
       }
@@ -304,6 +305,56 @@ void run_map(
       }
       else {
          player.x_change = 0;
+      }
+
+      if (keypad.a_pressed()) {
+         // Handle walker interactions
+         // Animation and x, y offset
+         static constexpr std::tuple<const obj_animation_frame*, int, int> anim_to_offsets[]{
+            {animations::walk_down, 0, 8},
+            {animations::walk_down_idle, 0, 8},
+            {animations::walk_up, 0, -8},
+            {animations::walk_up_idle, 0, -8},
+            {animations::walk_right, 8, 0},
+            {animations::walk_right_idle, 8, 0},
+            {animations::walk_left, -8, 0},
+            {animations::walk_left_idle, -8, 0},
+         };
+
+         const auto offset = std::ranges::find_if(
+            anim_to_offsets, [&](const auto& x) { return std::get<0>(x) == player.handler.current_animation(); });
+         const auto& [dummy, x_off, y_off] = *offset;
+         (void)dummy;
+
+         const auto collide_box = sized_obj{player.x + x_off, player.y + y_off + 8, 8, 8};
+         for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
+            if (walk == &player) {
+               continue;
+            }
+
+            if (collision(collide_box, {walk->x, walk->y + 8, 8, 8})) {
+               static constexpr std::pair<const obj_animation_frame*, const obj_animation_frame*> anim_to_opposite[]{
+                  {animations::walk_down, animations::walk_up_idle},
+                  {animations::walk_down_idle, animations::walk_up_idle},
+                  {animations::walk_up, animations::walk_down_idle},
+                  {animations::walk_up_idle, animations::walk_down_idle},
+                  {animations::walk_right, animations::walk_left_idle},
+                  {animations::walk_right_idle, animations::walk_left_idle},
+                  {animations::walk_left, animations::walk_right_idle},
+                  {animations::walk_left_idle, animations::walk_right_idle},
+               };
+
+               const auto& [dummy, to_anim]
+                  = *(std::begin(anim_to_opposite) + std::distance(std::begin(anim_to_offsets), offset));
+               (void)dummy;
+
+               walk->handler.change_animation(gba::obj{i * 2}, to_anim);
+               // TODO: Actually process the event
+               break;
+            }
+         }
+
+         // TODO: Trigger events and treasure chests
       }
 
       // Handle walkers
