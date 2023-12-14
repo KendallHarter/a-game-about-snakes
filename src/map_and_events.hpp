@@ -9,9 +9,6 @@
 
 namespace map_engine {
 
-// The maximum number of walker events on one map (this number includes the player character)
-inline constexpr auto max_num_walkers = 32;
-
 struct camera {
    int x;
    int y;

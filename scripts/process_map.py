@@ -145,6 +145,7 @@ with open(output_file, 'w') as f:
    f.write(f"#define MAP_{header_guard}_HPP\n")
    f.write(f'#include "common_classes.hpp"\n')
    f.write(f'#include "generated/walk.hpp"\n')
+   f.write(f'#include "constants.hpp"\n')
 
    seen_sprites = set()
    for object_layer in object_layers:
@@ -164,6 +165,8 @@ with open(output_file, 'w') as f:
          if list_:
             init_list = common.to_cpp_array([x.to_cpp() for x in list_])
             f.write(f"inline constexpr {type_} {name}_events_{i}[]{init_list};\n")
+            if name == "walker":
+               f.write(f"static_assert(std::size({name}_events_{i}) < max_num_walkers - 1);\n")
             return f"{name}_events_{i}"
          else:
             return '{}'
