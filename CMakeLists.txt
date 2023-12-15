@@ -231,20 +231,6 @@ function(process_music music_name)
    )
 endfunction()
 
-function(process_events event_name start_event_number)
-   add_custom_command(
-      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/events/${event_name}.json"
-      COMMAND "${Python3_EXECUTABLE}"
-         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
-         "${CMAKE_CURRENT_SOURCE_DIR}/assets/events/${event_name}.yaml"
-         "${start_event_number}"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/${event_name}.json"
-      DEPENDS
-         "${CMAKE_CURRENT_SOURCE_DIR}/assets/events/${event_name}.yaml"
-         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
-   )
-endfunction()
-
 function(process_map map_name)
    add_custom_command(
       OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
@@ -265,6 +251,23 @@ function(process_map map_name)
    )
 endfunction()
 
+function(process_screen screen_name)
+   add_custom_command(
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${screen_name}.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_screen.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/screens/${screen_name}.json"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${screen_name}.hpp"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_screen.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/screens/${screen_name}.json"
+   )
+
+   add_custom_target("${screen_name}"
+      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${screen_name}.hpp"
+   )
+endfunction()
+
 ######################
 # External libraries
 ######################
@@ -279,6 +282,25 @@ endfunction()
 # Main build instructions
 ############################
 
+# Process events
+add_custom_command(
+   OUTPUT
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/global_events.hpp"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/events/global.yaml"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/global_events.hpp"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
+   DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/events/global.yaml"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
+)
+
+add_custom_target(events
+   DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/global_events.hpp"
+)
+
 process_animation(walk obj_pal0/snake)
 
 process_paletted_image(font bg_pal0)
@@ -291,8 +313,8 @@ process_music(test_song)
 process_music(test_song2)
 process_music(test_song3)
 
-process_events(global 0)
 process_map(test_map)
+process_screen(message_box)
 
 add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp)
 fix_gba_target(a_game_about_snakes)
@@ -305,7 +327,7 @@ target_include_directories(a_game_about_snakes
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes
-   walk obj_pal0 obj_pal1 bg_pal0 test_tileset test_map font)
+   walk obj_pal0 obj_pal1 bg_pal0 test_tileset test_map font message_box events)
 
 target_include_directories(music_tester
 PRIVATE

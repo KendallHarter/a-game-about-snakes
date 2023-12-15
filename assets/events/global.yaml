@@ -1,2 +1,7 @@
 test:
-  - noot doot
+  - >
+    This is a test message that will automatically get split into
+    separate lines, and separate text boxes if the text gets too
+    long, which I think is pretty neat.
+  - >
+    You can also force a new textbox like this.

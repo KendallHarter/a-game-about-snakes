@@ -2,6 +2,8 @@
 
 #include "generated/bg_pal0.hpp"
 #include "generated/font.hpp"
+#include "generated/global_events.hpp"
+#include "generated/message_box.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/obj_pal1.hpp"
 #include "generated/snake_walk.hpp"
@@ -16,29 +18,49 @@ namespace map_engine {
 
 namespace {
 
-inline constexpr auto message_box_screen_base = gba::bg_opt::screen_base_block::b58;
+inline constexpr auto text_screen_base = gba::bg_opt::screen_base_block::b58;
 inline constexpr auto low_priority_screen_base = gba::bg_opt::screen_base_block::b60;
 inline constexpr auto high_priority_screen_base = gba::bg_opt::screen_base_block::b62;
+
 inline constexpr auto text_bg = gba::bg0;
 inline constexpr auto low_priority_bg = gba::bg1;
 inline constexpr auto high_priority_bg = gba::bg2;
+
+inline constexpr auto text_x = 1;
+inline constexpr auto text_y = 16;
 
 // This is used in place of a walker event for the main character
 inline constexpr walker_event dummy_walker_event{
    0, 0, 0, 0, 0, false, obj_pal0::snake_walk, animations::walk_down_idle};
 
-const auto write_at = [](const char* c, const int start_x, const int start_y) {
+constexpr auto write_at_n = [](const char8_t* c, const int n, const int start_x, const int start_y) noexcept {
    auto x = start_x;
    auto y = start_y;
-   for (int i = 0; c[i] != '\0'; ++i) {
-      if (c[i] == '\n') {
+   for (int i = 0; i < n; ++i) {
+      if (c[i] == u8'\n') {
          x = start_x;
          y += 1;
       }
       else {
-         gba::bg_screen_loc16(message_box_screen_base)[x + i + y * 32] = c[i];
+         gba::bg_screen_loc16(text_screen_base)[x + y * 32] = static_cast<char>(c[i]);
+         x += 1;
       }
    }
+};
+
+constexpr auto copy_screen = [](const std::uint16_t (&screen)[600], gba::bg_opt::screen_base_block loc) noexcept {
+   for (int y = 0; y < screen_height / 8; ++y) {
+      const auto start = std::begin(screen) + y * (screen_width / 8);
+      const auto offset = screen_width / 8;
+      const auto bg_offset = y * 32;
+      gba::dma3_copy(start, start + offset, gba::bg_screen_loc16(loc) + bg_offset);
+   }
+};
+
+constexpr auto clear_screen = [](gba::bg_opt::screen_base_block loc) noexcept {
+   const auto start = gba::bg_screen_loc32(loc);
+   const auto size = (256 / 8) * (256 / 8) / 2;
+   gba::dma3_fill(start, start + size, 0);
 };
 
 void scroll_layer_tiles(
@@ -212,8 +234,7 @@ void init() noexcept
    }
    {
       using namespace gba::bg_opt;
-      text_bg.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(message_box_screen_base).set(priority::p0));
+      text_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p0));
       low_priority_bg.set_options(
          gba::bg_options{}.set(screen_size::text_256x256).set(low_priority_screen_base).set(priority::p2));
       high_priority_bg.set_options(
@@ -224,6 +245,10 @@ void init() noexcept
       using namespace gba::obj_opt;
       gba::obj{i}.set_attr0(gba::obj_attr0_options{}.set(display::disable).set(rot_scale::disable));
    }
+   // Make sure scroll locations haven't been messed with
+   low_priority_bg.set_scroll(0, 0);
+   high_priority_bg.set_scroll(0, 0);
+   text_bg.set_scroll(0, 0);
 }
 
 void run_map(
@@ -349,7 +374,28 @@ void run_map(
                (void)dummy;
 
                walk->handler.change_animation(gba::obj{i * 2}, to_anim);
-               // TODO: Actually process the event
+               // process walkers so animations update
+               sort_walkers_by_y();
+               for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
+                  walk->step(gba::obj{i}, cam, map, walker_pointers);
+               }
+               const auto event_no = walk->base->event_index;
+               const auto cur_event = events::data[event_no];
+               for (int i = 0; i < std::ssize(cur_event); ++i) {
+                  switch (cur_event[i]) {
+                  case events::display_text: {
+                     copy_screen(screens::message_box, text_screen_base);
+                     const auto num_chars = static_cast<int>(cur_event[i + 1]);
+                     write_at_n(&cur_event[i + 2], num_chars, text_x, text_y);
+                     i += num_chars + 1;
+                     keypad.update();
+                     while (!keypad.a_pressed()) {
+                        keypad.update();
+                     }
+                     clear_screen(text_screen_base);
+                  }
+                  }
+               }
                break;
             }
          }
@@ -371,8 +417,8 @@ void run_map(
          cam, cam.x - start_x, cam.y - start_y, low_priority_screen_base, map.low_priority_tiles, map.width);
       scroll_layer_tiles(
          cam, cam.x - start_x, cam.y - start_y, high_priority_screen_base, map.high_priority_tiles, map.width);
-      low_priority_bg.set_scroll(cam.x, cam.y);
-      high_priority_bg.set_scroll(cam.x, cam.y);
+      low_priority_bg.set_scroll(start_x, start_y);
+      high_priority_bg.set_scroll(start_x, start_y);
    }
 }
 
