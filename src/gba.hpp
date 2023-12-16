@@ -1181,49 +1181,48 @@ inline std::uint16_t* dma3_copy(const std::uint16_t* start, const std::uint16_t*
    return const_cast<std::uint16_t*>(dma3_copy(start, end, const_cast<volatile std::uint16_t*>(dest)));
 }
 
-// TODO: Verify that these actually work
-//       It seems to just zero out the memory instead of setting it...?
-inline void dma3_fill(volatile std::uint32_t* start, volatile std::uint32_t* end, std::uint32_t value) noexcept
-{
-   using namespace gba::dma_opt;
-   gba::dma3.set_source(&value);
-   gba::dma3.set_destination(start);
-   gba::dma3.set_word_count(end - start);
-   gba::dma3.set_options(gba::dma_options{}
-                            .set(source_addr_cntrl::fixed)
-                            .set(dest_addr_cntrl::increment)
-                            .set(repeat::off)
-                            .set(transfer_type::bits_32)
-                            .set(start_timing::immediate)
-                            .set(irq::disable)
-                            .set(enable::on));
-}
+// TODO: Make these work; for some reason they seem to pull random garbage rather than the expected value...
+// inline void dma3_fill(volatile std::uint32_t* start, volatile std::uint32_t* end, std::uint32_t value) noexcept
+// {
+//    using namespace gba::dma_opt;
+//    gba::dma3.set_source(&value);
+//    gba::dma3.set_destination(start);
+//    gba::dma3.set_word_count(end - start);
+//    gba::dma3.set_options(gba::dma_options{}
+//                             .set(source_addr_cntrl::fixed)
+//                             .set(dest_addr_cntrl::increment)
+//                             .set(repeat::off)
+//                             .set(transfer_type::bits_32)
+//                             .set(start_timing::immediate)
+//                             .set(irq::disable)
+//                             .set(enable::on));
+// }
 
-inline void dma3_fill(std::uint32_t* start, std::uint32_t* end, std::uint32_t value) noexcept
-{
-   dma3_fill(const_cast<volatile std::uint32_t*>(start), const_cast<volatile std::uint32_t*>(end), value);
-}
+// inline void dma3_fill(std::uint32_t* start, std::uint32_t* end, std::uint32_t value) noexcept
+// {
+//    dma3_fill(const_cast<volatile std::uint32_t*>(start), const_cast<volatile std::uint32_t*>(end), value);
+// }
 
-inline void dma3_fill(volatile std::uint16_t* start, volatile std::uint16_t* end, std::uint16_t value) noexcept
-{
-   using namespace gba::dma_opt;
-   gba::dma3.set_source(&value);
-   gba::dma3.set_destination(start);
-   gba::dma3.set_word_count(end - start);
-   gba::dma3.set_options(gba::dma_options{}
-                            .set(source_addr_cntrl::fixed)
-                            .set(dest_addr_cntrl::increment)
-                            .set(repeat::off)
-                            .set(transfer_type::bits_16)
-                            .set(start_timing::immediate)
-                            .set(irq::disable)
-                            .set(enable::on));
-}
+// inline void dma3_fill(volatile std::uint16_t* start, volatile std::uint16_t* end, std::uint16_t value) noexcept
+// {
+//    using namespace gba::dma_opt;
+//    gba::dma3.set_source(&value);
+//    gba::dma3.set_destination(start);
+//    gba::dma3.set_word_count(end - start);
+//    gba::dma3.set_options(gba::dma_options{}
+//                             .set(source_addr_cntrl::fixed)
+//                             .set(dest_addr_cntrl::increment)
+//                             .set(repeat::off)
+//                             .set(transfer_type::bits_16)
+//                             .set(start_timing::immediate)
+//                             .set(irq::disable)
+//                             .set(enable::on));
+// }
 
-inline void dma3_fill(std::uint16_t* start, std::uint16_t* end, std::uint16_t value) noexcept
-{
-   dma3_fill(const_cast<volatile std::uint16_t*>(start), const_cast<volatile std::uint16_t*>(end), value);
-}
+// inline void dma3_fill(std::uint16_t* start, std::uint16_t* end, std::uint16_t value) noexcept
+// {
+//    dma3_fill(const_cast<volatile std::uint16_t*>(start), const_cast<volatile std::uint16_t*>(end), value);
+// }
 
 struct keypad_status {
    void update()

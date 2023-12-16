@@ -316,7 +316,7 @@ process_music(test_song3)
 process_map(test_map)
 process_screen(message_box)
 
-add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp)
+add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp)
 fix_gba_target(a_game_about_snakes)
 add_executable(music_tester gba_tools/music_tester.cpp)
 fix_gba_target(music_tester)

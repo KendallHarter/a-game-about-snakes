@@ -74,8 +74,15 @@ class trigger:
    def __init__(self, obj):
       self.x = round(obj["x"])
       self.y = round(obj["y"])
-      self.width = round(obj["width"])
-      self.height = round(obj["height"])
+      # Width and height can be missing; set them to 8 if they are
+      if "width" in obj:
+         self.width = round(obj["width"])
+      else:
+         self.width = 8
+      if "height" in obj:
+         self.height = round(obj["height"])
+      else:
+         self.height = 8
       set_properties(self, obj, "trigger")
 
    def to_cpp(self):
@@ -177,9 +184,9 @@ with open(output_file, 'w') as f:
       interacts = [x for x in object_layer if type(x) == trigger and not x.on_collision]
 
       cur_layer.append(to_cpp("walker_event", "walker", walkers))
-      cur_layer.append(to_cpp("treasure_chests", "chest", chests))
       cur_layer.append(to_cpp("trigger_event", "collide", collides))
       cur_layer.append(to_cpp("trigger_event", "interact", interacts))
+      cur_layer.append(to_cpp("treasure_chests", "chest", chests))
 
    f.write(f"inline constexpr event_layer {output_name}_events[]{common.to_cpp_array(event_layers)};\n")
    f.write(f"inline constexpr std::uint16_t {output_name}_raw_tiles_low[]{common.to_cpp_array(low_output_tiles)};\n")

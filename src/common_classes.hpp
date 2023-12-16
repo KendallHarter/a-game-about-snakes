@@ -126,4 +126,40 @@ struct map_data {
    }
 };
 
+namespace detail {
+
+template<std::size_t>
+struct uint_width;
+
+template<>
+struct uint_width<1> {
+   using type = std::int8_t;
+};
+
+template<>
+struct uint_width<2> {
+   using type = std::int16_t;
+};
+
+template<std::size_t>
+struct int_width;
+
+template<>
+struct int_width<1> {
+   using type = std::uint8_t;
+};
+
+template<>
+struct int_width<2> {
+   using type = std::uint16_t;
+};
+
+} // namespace detail
+
+template<std::size_t N>
+using uint_width = detail::uint_width<N>::type;
+
+template<std::size_t N>
+using int_width = detail::int_width<N>::type;
+
 #endif // COMMON_CLASSES_HPP

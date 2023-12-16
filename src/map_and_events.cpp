@@ -10,6 +10,8 @@
 #include "generated/test_tileset.hpp"
 #include "generated/walk.hpp"
 
+#include "common.hpp"
+
 #include <algorithm>
 #include <ranges>
 #include <utility>
@@ -60,7 +62,7 @@ constexpr auto copy_screen = [](const std::uint16_t (&screen)[600], gba::bg_opt:
 constexpr auto clear_screen = [](gba::bg_opt::screen_base_block loc) noexcept {
    const auto start = gba::bg_screen_loc32(loc);
    const auto size = (256 / 8) * (256 / 8) / 2;
-   gba::dma3_fill(start, start + size, 0);
+   std::fill(start, start + size, 0);
 };
 
 void scroll_layer_tiles(
@@ -254,7 +256,6 @@ void init() noexcept
 void run_map(
    int player_x, int player_y, const map_data& map, int event_layer_no, obj_animation_frame* player_anim) noexcept
 {
-
    walker player{
       player_x,
       player_y,
@@ -278,35 +279,129 @@ void run_map(
 
    const auto sort_walkers_by_y
       = [&]() { std::ranges::sort(walker_pointers, std::greater<>{}, [](const auto& w) { return w->y; }); };
-   sort_walkers_by_y();
-   for (const auto& [i, walk] : std::views::enumerate(walker_pointers)) {
-      const auto obj = gba::obj{i};
-      obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
-      obj.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
-      obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::priority::p2));
-   }
+   const auto init_sprites = [&]() {
+      for (const auto& [i, walk] : std::views::enumerate(walker_pointers)) {
+         const auto obj = gba::obj{i};
+         obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
+         obj.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
+         obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::priority::p2));
+      }
+   };
+   init_sprites();
 
-   camera cam;
+   camera cam{0, 0};
    const auto center_camera_on = [&](const walker& walk) {
+      low_priority_bg.set_scroll(cam.x, cam.y);
+      high_priority_bg.set_scroll(cam.x, cam.y);
       cam.x = walk.x + 4 - screen_width / 2;
       cam.y = walk.y + 8 - screen_height / 2;
    };
 
    // Update all the events to start so they appear properly
    center_camera_on(player);
-   for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
-      walk->step(gba::obj{i}, cam, map, walker_pointers);
-   }
+   const auto step_walkers = [&]() {
+      sort_walkers_by_y();
+      for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
+         walk->step(gba::obj{i}, cam, map, walker_pointers);
+      }
+   };
+   step_walkers();
+
    // Draw both layers and scroll them
    draw_layer_tiles(cam, low_priority_screen_base, map.low_priority_tiles, map.width);
    draw_layer_tiles(cam, high_priority_screen_base, map.high_priority_tiles, map.width);
    low_priority_bg.set_scroll(cam.x, cam.y);
    high_priority_bg.set_scroll(cam.x, cam.y);
 
+   const auto update_screen = [&]() {
+      const auto start_x = cam.x;
+      const auto start_y = cam.y;
+      center_camera_on(player);
+      scroll_layer_tiles(
+         cam, cam.x - start_x, cam.y - start_y, low_priority_screen_base, map.low_priority_tiles, map.width);
+      scroll_layer_tiles(
+         cam, cam.x - start_x, cam.y - start_y, high_priority_screen_base, map.high_priority_tiles, map.width);
+   };
+
    gba::keypad_status keypad;
+
+   const auto handle_event = [&](std::span<const char8_t> event, walker* cur_walker) {
+      const auto move_walker = [&](walker& to_move, int x_dest, int y_dest, int speed) {
+         while (to_move.x != x_dest || to_move.y != y_dest) {
+            const int* dests[]{&x_dest, &y_dest};
+            const int* locs[]{&to_move.x, &to_move.y};
+            int* changes[]{&to_move.x_change, &to_move.y_change};
+            for (auto&& [dest, loc, change] : std::views::zip(dests, locs, changes)) {
+               if (*loc > *dest) {
+                  *change = -speed;
+                  if (*change + *loc < *dest) {
+                     *change = *dest - *loc;
+                  }
+               }
+               else if (*loc < *dest) {
+                  *change = speed;
+                  if (*change + *loc > *dest) {
+                     *change = *dest - *loc;
+                  }
+               }
+               else {
+                  *change = 0;
+               }
+            }
+            step_walkers();
+            update_screen();
+            wait_one_frame();
+            for (const auto& change : changes) {
+               *change = 0;
+            }
+         }
+      };
+
+      for (int i = 0; i < std::ssize(event); ++i) {
+         switch (event[i]) {
+         case events::display_text: {
+            copy_screen(screens::message_box, text_screen_base);
+            const auto [num_chars] = events::get_args<events::display_text>(i, event);
+            write_at_n(&event[i + 1], num_chars, text_x, text_y);
+            i += num_chars;
+            keypad.update();
+            while (!keypad.a_pressed()) {
+               keypad.update();
+            }
+            clear_screen(text_screen_base);
+         } break;
+
+         case events::erase_self: {
+            using namespace gba::obj_opt;
+            const auto loc = std::ranges::find(walker_pointers, cur_walker);
+            // Disable the last sprite so it isn't duplicated
+            const auto obj = gba::obj{std::ssize(walker_pointers) - 1};
+            obj.set_attr0(gba::obj_attr0_options{}.set(display::disable));
+            // Swap to back and remove instead of erase because order doesn't matter
+            std::swap(walker_pointers.back(), *loc);
+            walker_pointers.pop_back();
+            step_walkers();
+         } break;
+
+         case events::move_player: {
+            const auto [x_change, y_change, speed] = events::get_args<events::move_player>(i, event);
+            const auto x_dest = player.x + x_change;
+            const auto y_dest = player.y + y_change;
+            move_walker(player, x_dest, y_dest, speed);
+         } break;
+
+         case events::move_self: {
+            const auto [x_change, y_change, speed] = events::get_args<events::move_player>(i, event);
+            const auto x_dest = cur_walker->x + x_change;
+            const auto y_dest = cur_walker->y + y_change;
+            move_walker(*cur_walker, x_dest, y_dest, speed);
+         } break;
+         }
+      }
+   };
+
    while (true) {
-      while (gba::in_vblank()) {}
-      while (!gba::in_vblank()) {}
+      wait_one_frame();
 
       keypad.update();
 
@@ -352,12 +447,14 @@ void run_map(
          (void)dummy;
 
          const auto collide_box = sized_obj{player.x + x_off, player.y + y_off + 8, 8, 8};
+         bool walker_event_happened = false;
          for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
             if (walk == &player) {
                continue;
             }
 
             if (collision(collide_box, {walk->x, walk->y + 8, 8, 8})) {
+               walker_event_happened = true;
                static constexpr std::pair<const obj_animation_frame*, const obj_animation_frame*> anim_to_opposite[]{
                   {animations::walk_down, animations::walk_up_idle},
                   {animations::walk_down_idle, animations::walk_up_idle},
@@ -374,51 +471,39 @@ void run_map(
                (void)dummy;
 
                walk->handler.change_animation(gba::obj{i * 2}, to_anim);
+               // Interaction happened - set player to not move
+               player.x_change = 0;
+               player.y_change = 0;
                // process walkers so animations update
-               sort_walkers_by_y();
-               for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
-                  walk->step(gba::obj{i}, cam, map, walker_pointers);
-               }
+               step_walkers();
+               update_screen();
                const auto event_no = walk->base->event_index;
                const auto cur_event = events::data[event_no];
-               for (int i = 0; i < std::ssize(cur_event); ++i) {
-                  switch (cur_event[i]) {
-                  case events::display_text: {
-                     copy_screen(screens::message_box, text_screen_base);
-                     const auto num_chars = static_cast<int>(cur_event[i + 1]);
-                     write_at_n(&cur_event[i + 2], num_chars, text_x, text_y);
-                     i += num_chars + 1;
-                     keypad.update();
-                     while (!keypad.a_pressed()) {
-                        keypad.update();
-                     }
-                     clear_screen(text_screen_base);
-                  }
-                  }
-               }
+               handle_event(cur_event, walk);
                break;
             }
          }
 
-         // TODO: Trigger events and treasure chests
+         if (!walker_event_happened) {
+            for (const auto& inter : map.event_layers[event_layer_no].interact_trigger_events) {
+               if (collision(collide_box, {inter.x, inter.y, inter.width, inter.height})) {
+                  // Interaction happened - set player to not move
+                  player.x_change = 0;
+                  player.y_change = 0;
+
+                  handle_event(events::data[inter.event_index], nullptr);
+                  break;
+               }
+            }
+         }
+
+         // TODO: Treasure chests?
       }
 
-      // Handle walkers
-      sort_walkers_by_y();
-      for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
-         walk->step(gba::obj{i}, cam, map, walker_pointers);
-      }
+      step_walkers();
+      update_screen();
 
       // Move camera and scroll
-      const auto start_x = cam.x;
-      const auto start_y = cam.y;
-      center_camera_on(player);
-      scroll_layer_tiles(
-         cam, cam.x - start_x, cam.y - start_y, low_priority_screen_base, map.low_priority_tiles, map.width);
-      scroll_layer_tiles(
-         cam, cam.x - start_x, cam.y - start_y, high_priority_screen_base, map.high_priority_tiles, map.width);
-      low_priority_bg.set_scroll(start_x, start_y);
-      high_priority_bg.set_scroll(start_x, start_y);
    }
 }
 

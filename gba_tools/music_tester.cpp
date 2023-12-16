@@ -279,7 +279,7 @@ int main()
    gba::dma3_copy(
       std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::bg_char_loc32(gba::bg_opt::char_base_block::b0));
    const auto start = gba::bg_screen_loc32(gba::bg_opt::screen_base_block::b62);
-   gba::dma3_fill(start, start + 32 * 32, 0x20202020);
+   std::fill(start, start + 32 * 32, 0x20202020);
 
    gba::lcd.set_options(gba::lcd_options{}
                            .set(gba::lcd_opt::forced_blank::off)
