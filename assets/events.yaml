@@ -13,17 +13,23 @@ test3:
   - I can make you move with my magic powers
   - "{move_player}(-8, 0, 1)"
 test4:
-  - Eeeeeeeeeeeeeeeeeeeek
-  - "{teleport_self}(24, 0)"
-  - "{change_direction}(left)"
-  - Phew I am safe
+  - "{if_else_flag_set}(ran_away)"
+  -
+    - "Ohno you followed me"
+    - "I will get away for sure this time"
+    - "{teleport_self}(127, 0)"
+    - "Phew I hope I am safe"
+  -
+    - Eeeeeeeeeeeeeeeeeeeek
+    - "{teleport_self}(24, 0)"
+    - "{change_direction}(left)"
+    - Phew I am safe
+    - "{set_flag}(ran_away)"
 water_is_wet:
-  - "{if_flag_set}(water_examined)"
+  - "{if_else_flag_set}(water_examined)"
   -
     - "Yep, still is wet."
     - "{unset_flag}(water_examined)"
-    - "{end_event}"
-  - "{if_flag_not_set}(water_examined)"
   -
     - This sure is some wet water.
     - "{set_flag}(water_examined)"

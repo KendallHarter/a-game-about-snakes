@@ -236,14 +236,14 @@ function(process_map map_name)
       OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
       COMMAND "${Python3_EXECUTABLE}"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
          "128"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
    )
 
    add_custom_target("${map_name}"
@@ -286,14 +286,14 @@ endfunction()
 add_custom_command(
    OUTPUT
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/global_events.hpp"
-      "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
    COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
-      "${CMAKE_CURRENT_SOURCE_DIR}/assets/events/global.yaml"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/global_events.hpp"
-      "${CMAKE_CURRENT_BINARY_DIR}/generated/events/global.json"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
    DEPENDS
-      "${CMAKE_CURRENT_SOURCE_DIR}/assets/events/global.yaml"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
 )
 

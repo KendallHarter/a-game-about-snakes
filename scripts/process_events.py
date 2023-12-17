@@ -55,6 +55,7 @@ build_flag_list(events.values())
 # Or if it's a string it's the name of a dict and produces an enum
 #     (a string instead of the dict so the name can be output)
 EVENT_COMMANDS = {
+   "null": (0,),
    "display_text": (1, 1),
    "erase_self": (2,),
    "move_player": (3, -1, -1, 1),
@@ -63,14 +64,14 @@ EVENT_COMMANDS = {
    "change_direction": (6, "DIRECTION"),
    "set_flag": (7, "event_flags"),
    "unset_flag": (8, "event_flags"),
-   "if_flag_set": (9, "event_flags", 2),
-   "if_flag_not_set": (10, "event_flags", 2),
-   "end_event": (11,)
+   "if_else_flag_set": (9, "event_flags", 2),
+   "end_event": (10,),
+   "jump": (11, 2),
 }
 
 IF_COMMANDS = {
-   "if_flag_set",
-   "if_flag_not_set",
+   "if_else_flag_set",
+   "if_else_flag_not_set",
 }
 
 event_name_to_id = {}
@@ -112,6 +113,8 @@ def split_into_text_boxes(string: str) -> list[str]:
       to_ret.append(cur_text[:])
    return to_ret
 
+true_branches = {}
+
 def process_event(event_name: str, event) -> str:
    def output_arg(arg, arg_info):
       event_output = ""
@@ -135,7 +138,7 @@ def process_event(event_name: str, event) -> str:
          assert arg in mapping, f"Invalid parameter {arg} in command {command} in event {event_name}"
          arg_val = mapping[arg]
          max_value = max(mapping.values())
-         if max_value == 0:
+         if max_value == 0 or max_value == 1:
             num_bytes = 1
          else:
             num_bytes = math.ceil(math.log2(max_value) / 8)
@@ -169,15 +172,28 @@ def process_event(event_name: str, event) -> str:
             # Special case for if statements
             if command in IF_COMMANDS:
                event_output += output_arg(args[0], EVENT_COMMANDS[command][1])
-               len_branch = 0
+               len_true_branch = 0
+               # Truth branch
                for sub_event in event[event_no + 1]:
                   # Divide by 4 because each char is hex escaped
-                  len_branch += len(process_event(event_name, [sub_event])) // 4
-               event_output += output_arg(len_branch, EVENT_COMMANDS[command][2])
+                  len_true_branch += len(process_event(event_name, [sub_event])) // 4
+               # Add three because of the added jump command
+               len_true_branch += 3
+               event_output += output_arg(len_true_branch, EVENT_COMMANDS[command][2])
+               # False branch
+               len_false_branch = 0
+               for sub_event in event[event_no + 2]:
+                  len_false_branch += len(process_event(event_name, [sub_event])) // 4
+               # Mark the true branch with the jump length needed
+               true_branches[event_no + 1] = len_false_branch
             else:
                assert len(args) == num_args, f"Wrong number of parameters in event {event_name}"
                for arg, arg_info in zip(args, EVENT_COMMANDS[command][1:]):
                   event_output += output_arg(arg, arg_info)
+      # At the end of the event; if it's a true branch insert a jump
+      if event_no in true_branches:
+         event_output += to_hex_code(EVENT_COMMANDS["jump"][0])
+         event_output += output_arg(true_branches[event_no], EVENT_COMMANDS["jump"][1])
    return event_output
 
 for id, (event_name, event) in enumerate(events.items()):

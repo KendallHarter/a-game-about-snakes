@@ -368,6 +368,8 @@ void run_map(
 
       for (int i = 0; i < std::ssize(event); ++i) {
          switch (event[i]) {
+         case events::null: break;
+
          case events::display_text: {
             copy_screen(screens::message_box, text_screen_base);
             const auto [num_chars] = events::get_args<events::display_text>(i, event);
@@ -437,18 +439,16 @@ void run_map(
             event_flags.clear(static_cast<std::size_t>(flag_no));
          } break;
 
-         case events::if_flag_set: {
-            const auto [flag_no, offset] = events::get_args<events::if_flag_set>(i, event);
+         case events::if_else_flag_set: {
+            const auto [flag_no, offset] = events::get_args<events::if_else_flag_set>(i, event);
             if (!event_flags.is_set(static_cast<std::size_t>(flag_no))) {
                i += offset;
             }
          } break;
 
-         case events::if_flag_not_set: {
-            const auto [flag_no, offset] = events::get_args<events::if_flag_not_set>(i, event);
-            if (event_flags.is_set(static_cast<std::size_t>(flag_no))) {
-               i += offset;
-            }
+         case events::jump: {
+            const auto [offset] = events::get_args<events::jump>(i, event);
+            i += offset;
          } break;
 
          case events::end_event: {
