@@ -911,6 +911,11 @@
                          "value":false
                         }, 
                         {
+                         "name":"on_load_event",
+                         "type":"string",
+                         "value":""
+                        }, 
+                        {
                          "name":"palette_no",
                          "type":"int",
                          "value":1
@@ -1203,8 +1208,8 @@
                  "template":"templates\/event.json",
                  "type":"walker",
                  "width":8,
-                 "x":339.25,
-                 "y":167.75
+                 "x":336,
+                 "y":168
                 }, 
                 {
                  "height":16,
@@ -1474,7 +1479,7 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":37,
+ "nextobjectid":38,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.10.2",

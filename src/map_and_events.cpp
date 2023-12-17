@@ -256,6 +256,9 @@ void init() noexcept
 void run_map(
    int player_x, int player_y, const map_data& map, int event_layer_no, obj_animation_frame* player_anim) noexcept
 {
+   // TODO: Figure out where to put this
+   events::flags_t event_flags;
+
    walker player{
       player_x,
       player_y,
@@ -325,12 +328,15 @@ void run_map(
 
    gba::keypad_status keypad;
 
+   // TODO: Make this return a tuple for transitioning to different maps
+   //       Should probably be (map_index, dest_x, dest_y)
+   //       Maybe need to make it a variant instead because of stuff like game over from a battle and such
    const auto handle_event = [&](std::span<const char8_t> event, walker* cur_walker) {
       const auto move_walker = [&](walker& to_move, int x_dest, int y_dest, int speed) {
+         int* changes[]{&to_move.x_change, &to_move.y_change};
+         const int* dests[]{&x_dest, &y_dest};
+         const int* locs[]{&to_move.x, &to_move.y};
          while (to_move.x != x_dest || to_move.y != y_dest) {
-            const int* dests[]{&x_dest, &y_dest};
-            const int* locs[]{&to_move.x, &to_move.y};
-            int* changes[]{&to_move.x_change, &to_move.y_change};
             for (auto&& [dest, loc, change] : std::views::zip(dests, locs, changes)) {
                if (*loc > *dest) {
                   *change = -speed;
@@ -351,10 +357,13 @@ void run_map(
             step_walkers();
             update_screen();
             wait_one_frame();
-            for (const auto& change : changes) {
-               *change = 0;
-            }
          }
+         for (const auto& change : changes) {
+            *change = 0;
+         }
+         step_walkers();
+         update_screen();
+         wait_one_frame();
       };
 
       for (int i = 0; i < std::ssize(event); ++i) {
@@ -365,7 +374,7 @@ void run_map(
             write_at_n(&event[i + 1], num_chars, text_x, text_y);
             i += num_chars;
             keypad.update();
-            while (!keypad.a_pressed()) {
+            while (!keypad.a_pressed() && !keypad.r_held()) {
                keypad.update();
             }
             clear_screen(text_screen_base);
@@ -396,9 +405,63 @@ void run_map(
             const auto y_dest = cur_walker->y + y_change;
             move_walker(*cur_walker, x_dest, y_dest, speed);
          } break;
+
+         case events::teleport_self: {
+            const auto [x_change, y_change] = events::get_args<events::teleport_self>(i, event);
+            cur_walker->x += x_change;
+            cur_walker->y += y_change;
+            step_walkers();
+         } break;
+
+         case events::change_direction: {
+            const auto [dir] = events::get_args<events::change_direction>(i, event);
+            const auto loc = std::ranges::find(walker_pointers, cur_walker);
+            const auto obj = gba::obj{2 * std::distance(walker_pointers.begin(), loc)};
+            switch (dir) {
+               using enum events::direction;
+            case down: cur_walker->handler.change_animation(obj, animations::walk_down_idle); break;
+            case up: cur_walker->handler.change_animation(obj, animations::walk_up_idle); break;
+            case left: cur_walker->handler.change_animation(obj, animations::walk_left_idle); break;
+            case right: cur_walker->handler.change_animation(obj, animations::walk_right_idle); break;
+            }
+            step_walkers();
+         } break;
+
+         case events::set_flag: {
+            const auto [flag_no] = events::get_args<events::set_flag>(i, event);
+            event_flags.set(static_cast<std::size_t>(flag_no));
+         } break;
+
+         case events::unset_flag: {
+            const auto [flag_no] = events::get_args<events::unset_flag>(i, event);
+            event_flags.clear(static_cast<std::size_t>(flag_no));
+         } break;
+
+         case events::if_flag_set: {
+            const auto [flag_no, offset] = events::get_args<events::if_flag_set>(i, event);
+            if (!event_flags.is_set(static_cast<std::size_t>(flag_no))) {
+               i += offset;
+            }
+         } break;
+
+         case events::if_flag_not_set: {
+            const auto [flag_no, offset] = events::get_args<events::if_flag_not_set>(i, event);
+            if (event_flags.is_set(static_cast<std::size_t>(flag_no))) {
+               i += offset;
+            }
+         } break;
+
+         case events::end_event: {
+            i = std::ssize(event);
+         } break;
          }
       }
    };
+
+   // Run init events
+   for (auto& walk : event_walkers) {
+      handle_event(events::data[walk.base->init_event_index], &walk);
+   }
 
    while (true) {
       wait_one_frame();
@@ -427,6 +490,7 @@ void run_map(
          player.x_change = 0;
       }
 
+      bool event_occurred = false;
       if (keypad.a_pressed()) {
          // Handle walker interactions
          // Animation and x, y offset
@@ -447,14 +511,13 @@ void run_map(
          (void)dummy;
 
          const auto collide_box = sized_obj{player.x + x_off, player.y + y_off + 8, 8, 8};
-         bool walker_event_happened = false;
          for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
             if (walk == &player) {
                continue;
             }
 
             if (collision(collide_box, {walk->x, walk->y + 8, 8, 8})) {
-               walker_event_happened = true;
+               event_occurred = true;
                static constexpr std::pair<const obj_animation_frame*, const obj_animation_frame*> anim_to_opposite[]{
                   {animations::walk_down, animations::walk_up_idle},
                   {animations::walk_down_idle, animations::walk_up_idle},
@@ -471,9 +534,6 @@ void run_map(
                (void)dummy;
 
                walk->handler.change_animation(gba::obj{i * 2}, to_anim);
-               // Interaction happened - set player to not move
-               player.x_change = 0;
-               player.y_change = 0;
                // process walkers so animations update
                step_walkers();
                update_screen();
@@ -484,14 +544,11 @@ void run_map(
             }
          }
 
-         if (!walker_event_happened) {
+         if (!event_occurred) {
             for (const auto& inter : map.event_layers[event_layer_no].interact_trigger_events) {
                if (collision(collide_box, {inter.x, inter.y, inter.width, inter.height})) {
-                  // Interaction happened - set player to not move
-                  player.x_change = 0;
-                  player.y_change = 0;
-
-                  handle_event(events::data[inter.event_index], nullptr);
+                  // Pass player as a dummy parameter to prevent warnings
+                  handle_event(events::data[inter.event_index], &player);
                   break;
                }
             }
@@ -500,10 +557,18 @@ void run_map(
          // TODO: Treasure chests?
       }
 
-      step_walkers();
-      update_screen();
+      for (const auto& event : map.event_layers[event_layer_no].collide_trigger_events) {
+         if (collision({player.x, player.y + 8, 8, 8}, {event.x, event.y, event.width, event.height})) {
+            event_occurred = true;
+            handle_event(events::data[event.event_index], &player);
+            break;
+         }
+      }
 
-      // Move camera and scroll
+      if (!event_occurred) {
+         step_walkers();
+         update_screen();
+      }
    }
 }
 

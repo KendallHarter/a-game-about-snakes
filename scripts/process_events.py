@@ -2,18 +2,10 @@ import yaml
 import sys
 import json
 import common
+import math
 
 TEXT_WIDTH = 28
 TEXT_HEIGHT = 3
-
-# First element is the id of the command
-# Other elements are the size of the inputs in bytes, negative if it is signed
-EVENT_COMMANDS = {
-   "display_text": (1, 1),
-   "erase_self": (2,),
-   "move_player": (3, -1, -1, 1),
-   "move_self": (4, -1, -1, 1),
-}
 
 if len(sys.argv) != 4:
    sys.exit(f"Usage:\n{sys.argv[0]} input_file header_output_file id_output_file")
@@ -24,6 +16,62 @@ id_output_file = sys.argv[3]
 
 with open(input_file) as f:
    events = yaml.safe_load(f)
+
+DIRECTION = {
+   "down": 0,
+   "up": 1,
+   "left": 2,
+   "right": 3
+}
+
+
+def extract_command_and_args(event):
+   assert event[0] == '{'
+   end_command = event.index('}')
+   command = event [1:end_command]
+   # only extract args if needed
+   args = []
+   if end_command + 1 < len(event) and event[end_command + 1] == '(':
+      end_args = event.index(')')
+      args = event[end_command + 2:end_args].split(',')
+   return command, args
+
+event_flags = {}
+# Build the event flags dict
+def build_flag_list(event_list):
+   for event in event_list:
+      for event_info in event:
+         if type(event_info) == list:
+            build_flag_list([event_info])
+         elif event_info[0] == '{':
+            command, args = extract_command_and_args(event_info)
+            if command == "set_flag":
+               event_flags[args[0]] = len(event_flags)
+
+build_flag_list(events.values())
+
+# First element is the id of the command
+# Other elements are the size of the inputs in bytes, negative if it is signed
+# Or if it's a string it's the name of a dict and produces an enum
+#     (a string instead of the dict so the name can be output)
+EVENT_COMMANDS = {
+   "display_text": (1, 1),
+   "erase_self": (2,),
+   "move_player": (3, -1, -1, 1),
+   "move_self": (4, -1, -1, 1),
+   "teleport_self": (5, -1, -1),
+   "change_direction": (6, "DIRECTION"),
+   "set_flag": (7, "event_flags"),
+   "unset_flag": (8, "event_flags"),
+   "if_flag_set": (9, "event_flags", 2),
+   "if_flag_not_set": (10, "event_flags", 2),
+   "end_event": (11,)
+}
+
+IF_COMMANDS = {
+   "if_flag_set",
+   "if_flag_not_set",
+}
 
 event_name_to_id = {}
 # First event is the null event; put an empty string in there to represent it
@@ -64,48 +112,72 @@ def split_into_text_boxes(string: str) -> list[str]:
       to_ret.append(cur_text[:])
    return to_ret
 
-def process_event(event_name, event):
+def process_event(event_name: str, event) -> str:
+   def output_arg(arg, arg_info):
+      event_output = ""
+      if type(arg_info) == int:
+         arg_val = int(arg)
+         if arg_info < 0:
+            max_value = (1 << (abs(8 * arg_info) - 1)) - 1
+            min_value = -(1 << (abs(8 * arg_info) - 1))
+         else:
+            max_value = (1 << (8 * arg_info)) - 1
+            min_value = 0
+         assert min_value <= arg_val <= max_value, f"Out of range parameter in event {event_name}"
+         # Adjust negative values to be positive for output
+         if arg_val < 0:
+            arg_val = (1 << abs(8 * arg_info)) - ~arg_val - 1
+         for i in range(abs(arg_info)):
+            output_val = (arg_val >> (i * 8)) & 0xFF
+            event_output += to_hex_code(output_val)
+      elif type(arg_info) == str:
+         mapping = globals()[arg_info]
+         assert arg in mapping, f"Invalid parameter {arg} in command {command} in event {event_name}"
+         arg_val = mapping[arg]
+         max_value = max(mapping.values())
+         if max_value == 0:
+            num_bytes = 1
+         else:
+            num_bytes = math.ceil(math.log2(max_value) / 8)
+         for i in range(num_bytes):
+            output_val = (arg_val >> (i * 8)) & 0xFF
+            event_output += to_hex_code(output_val)
+      return event_output
+
    event_output = ""
-   for event_data in event:
+   for event_no, event_data in enumerate(event):
       # If the data ends with a newline it's cuz of some weird processing stuff,
       # so remove it
       if event_data[-1] == '\n':
          event_data = event_data[:-1]
-      # Doesn't start with {, this is a textbox
-      if event_data[0] != '{':
+      # Doesn't start with { and is a string, this is a textbox
+      if type(event_data) == str and event_data[0] != '{':
          for text_box in split_into_text_boxes(event_data):
             event_output += to_hex_code(EVENT_COMMANDS["display_text"][0])
             event_output += to_hex_code(len(text_box))
             event_output += escape_chars(text_box)
+      elif type(event_data) == list:
+         for sub_event in event_data:
+            event_output += process_event(event_name, [sub_event])
       else:
-         end_command = event_data.index('}')
-         command = event_data[1:end_command]
+         command, args = extract_command_and_args(event_data)
          if command not in EVENT_COMMANDS:
             sys.exit(f"Illegal command {command} in event {event_name}")
          event_output += to_hex_code(EVENT_COMMANDS[command][0])
          num_args = len(EVENT_COMMANDS[command]) - 1
          if num_args > 0:
-            assert event_data[end_command + 1] == '('
-            end_args = event_data.index(')')
-            args = event_data[end_command + 2:end_args].split(',')
-            assert len(args) == num_args
-            for arg, arg_info in zip(args, EVENT_COMMANDS[command][1:]):
-               if type(arg_info) == int:
-                  arg_val = int(arg)
-                  if arg_info < 0:
-                     max_value = (1 << (abs(8 * arg_info) - 1)) - 1
-                     min_value = -(1 << (abs(8 * arg_info) - 1))
-                  else:
-                     max_value = (1 << (8 * arg_info)) - 1
-                     min_value = 0
-                  assert min_value <= arg_val <= max_value
-                  # Adjust negative values to be positive for output
-                  if arg_val < 0:
-                     arg_val = (1 << abs(8 * arg_info)) - ~arg_val - 1
-                  for i in range(abs(arg_info)):
-                     output_val = (arg_val >> (i * 8)) & 0xFF
-                     event_output += to_hex_code(output_val)
-
+            # Special case for if statements
+            if command in IF_COMMANDS:
+               event_output += output_arg(args[0], EVENT_COMMANDS[command][1])
+               len_branch = 0
+               for sub_event in event[event_no + 1]:
+                  # Divide by 4 because each char is hex escaped
+                  len_branch += len(process_event(event_name, [sub_event])) // 4
+               event_output += output_arg(len_branch, EVENT_COMMANDS[command][2])
+            else:
+               assert len(args) == num_args, f"Wrong number of parameters in event {event_name}"
+               for arg, arg_info in zip(args, EVENT_COMMANDS[command][1:]):
+                  event_output += output_arg(arg, arg_info)
    return event_output
 
 for id, (event_name, event) in enumerate(events.items()):
@@ -120,10 +192,23 @@ with open(header_output_file, 'w') as f:
    f.write(f"#include <span>\n")
    f.write(f"#include <tuple>\n")
    f.write(f'#include "common_classes.hpp"\n')
+   f.write(f'#include "bitset.hpp"\n')
    f.write(f"namespace events {{\n")
+   f.write(f"using flags_t = bitset<{len(event_flags)}>;\n")
    f.write(f"template<std::uint8_t> struct get_args_struct;\n")
+   enums_created = set()
    for command, i in EVENT_COMMANDS.items():
       f.write(f"inline constexpr std::uint8_t {command} = {i[0]};\n")
+      # Write enums if needed
+      for arg_no, arg in enumerate(i[1:]):
+         if type(arg) == str and arg not in enums_created:
+            mapping = globals()[arg]
+            enum_name = arg.lower()
+            f.write(f"enum class {enum_name}{{\n")
+            for name, value in mapping.items():
+               f.write(f"{name} = {value},\n")
+            f.write(f"}};\n")
+            enums_created.add(arg)
       f.write(f"template<> struct get_args_struct<{i[0]}> {{\n")
       f.write(f"auto operator()(auto& i, std::span<const char8_t> event) const noexcept {{\n")
       offset = 1
@@ -132,13 +217,29 @@ with open(header_output_file, 'w') as f:
             template = "uint_width"
             if arg > 0:
                template = "int_width"
+            assert arg == 0 or abs(arg) == 1 or abs(arg) == 2
             if abs(arg) == 1:
                f.write(f"const {template}<{abs(arg)}> arg{arg_no} = event[i + {offset}];\n")
                offset += 1
             else:
-               f.write(f"const {template}<{abs(arg)}> arg{arg_no} = (event[i + {offset}] << 8) | (event[i + {offset} + 1] << 0);\n")
+               f.write(f"const {template}<{abs(arg)}> arg{arg_no} = event[i + {offset}] | (event[i + {offset} + 1] << 8);\n")
                offset += 2
-      f.write(f"i += {len(i[1:])};\n")
+         elif type(arg) == str:
+            mapping = globals()[arg]
+            max_value = max(mapping.values())
+            if max_value ==  0 or max_value == 1:
+               num_bytes = 1
+            else:
+               num_bytes = math.ceil(math.log2(max_value) / 8)
+            assert num_bytes == 1 or num_bytes == 2
+            enum_name = arg.lower()
+            if num_bytes == 1:
+               f.write(f"const auto arg{arg_no} = static_cast<{enum_name}>(event[i + {offset}]);\n")
+               offset += 1
+            else:
+               f.write(f"const auto arg{arg_no} = static_cast<{enum_name}>(event[i + {offset}] | (event[i + {offset} + 1] << 8));\n")
+               offset += 2
+      f.write(f"i += {offset - 1};\n")
       f.write(f"return std::make_tuple(\n")
       comma = ''
       for arg_no, arg in enumerate(i[1:]):
