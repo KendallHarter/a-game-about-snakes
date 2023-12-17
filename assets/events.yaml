@@ -15,10 +15,19 @@ test3:
 test4:
   - "{if_else_flag_set}(ran_away)"
   -
-    - "Ohno you followed me"
-    - "I will get away for sure this time"
-    - "{teleport_self}(127, 0)"
-    - "Phew I hope I am safe"
+    - "{if_else_flag_set}(ran_away2)"
+    -
+      - "You are persistant and I am scared."
+      - "My only choice remaining is the water."
+      - "{teleport_self}(0, -60)"
+      - "{change_direction}(down)"
+    -
+      - "Ohno you followed me"
+      - "I will get away for sure this time"
+      - "{teleport_self}(127, 0)"
+      - "Phew I hope I am safe"
+      - "{set_flag}(ran_away2)"
+      - "{change_direction}(left)"
   -
     - Eeeeeeeeeeeeeeeeeeeek
     - "{teleport_self}(24, 0)"

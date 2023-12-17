@@ -113,9 +113,7 @@ def split_into_text_boxes(string: str) -> list[str]:
       to_ret.append(cur_text[:])
    return to_ret
 
-true_branches = {}
-
-def process_event(event_name: str, event) -> str:
+def process_event(event_name: str, event, offset=0) -> str:
    def output_arg(arg, arg_info):
       event_output = ""
       if type(arg_info) == int:
@@ -147,6 +145,7 @@ def process_event(event_name: str, event) -> str:
             event_output += to_hex_code(output_val)
       return event_output
 
+   true_branches = {}
    event_output = ""
    for event_no, event_data in enumerate(event):
       # If the data ends with a newline it's cuz of some weird processing stuff,
@@ -160,8 +159,7 @@ def process_event(event_name: str, event) -> str:
             event_output += to_hex_code(len(text_box))
             event_output += escape_chars(text_box)
       elif type(event_data) == list:
-         for sub_event in event_data:
-            event_output += process_event(event_name, [sub_event])
+         event_output += process_event(event_name, event_data)
       else:
          command, args = extract_command_and_args(event_data)
          if command not in EVENT_COMMANDS:
@@ -169,31 +167,29 @@ def process_event(event_name: str, event) -> str:
          event_output += to_hex_code(EVENT_COMMANDS[command][0])
          num_args = len(EVENT_COMMANDS[command]) - 1
          if num_args > 0:
+            # TODO: Support nested if statements
             # Special case for if statements
             if command in IF_COMMANDS:
                event_output += output_arg(args[0], EVENT_COMMANDS[command][1])
-               len_true_branch = 0
                # Truth branch
-               for sub_event in event[event_no + 1]:
-                  # Divide by 4 because each char is hex escaped
-                  len_true_branch += len(process_event(event_name, [sub_event])) // 4
+               start_num_branches = len(true_branches)
+               len_true_branch = len(process_event(event_name, event[event_no + 1], event_no + offset + 1)) // 4
+               end_num_branches = len(true_branches)
                # Add three because of the added jump command
-               len_true_branch += 3
+               len_true_branch += 3 * (1 + end_num_branches - start_num_branches)
                event_output += output_arg(len_true_branch, EVENT_COMMANDS[command][2])
                # False branch
-               len_false_branch = 0
-               for sub_event in event[event_no + 2]:
-                  len_false_branch += len(process_event(event_name, [sub_event])) // 4
+               len_false_branch = len(process_event(event_name, event[event_no + 2], event_no + offset + 2)) // 4
                # Mark the true branch with the jump length needed
-               true_branches[event_no + 1] = len_false_branch
+               true_branches[event_no + offset + 1] = len_false_branch
             else:
                assert len(args) == num_args, f"Wrong number of parameters in event {event_name}"
                for arg, arg_info in zip(args, EVENT_COMMANDS[command][1:]):
                   event_output += output_arg(arg, arg_info)
       # At the end of the event; if it's a true branch insert a jump
-      if event_no in true_branches:
+      if event_no + offset in true_branches:
          event_output += to_hex_code(EVENT_COMMANDS["jump"][0])
-         event_output += output_arg(true_branches[event_no], EVENT_COMMANDS["jump"][1])
+         event_output += output_arg(true_branches[event_no + offset], EVENT_COMMANDS["jump"][1])
    return event_output
 
 for id, (event_name, event) in enumerate(events.items()):
