@@ -1,8 +1,8 @@
 #include "map_and_events.hpp"
 
 #include "generated/bg_pal0.hpp"
+#include "generated/events.hpp"
 #include "generated/font.hpp"
-#include "generated/global_events.hpp"
 #include "generated/message_box.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/obj_pal1.hpp"
@@ -48,21 +48,6 @@ constexpr auto write_at_n = [](const char8_t* c, const int n, const int start_x,
          x += 1;
       }
    }
-};
-
-constexpr auto copy_screen = [](const std::uint16_t (&screen)[600], gba::bg_opt::screen_base_block loc) noexcept {
-   for (int y = 0; y < screen_height / 8; ++y) {
-      const auto start = std::begin(screen) + y * (screen_width / 8);
-      const auto offset = screen_width / 8;
-      const auto bg_offset = y * 32;
-      gba::dma3_copy(start, start + offset, gba::bg_screen_loc16(loc) + bg_offset);
-   }
-};
-
-constexpr auto clear_screen = [](gba::bg_opt::screen_base_block loc) noexcept {
-   const auto start = gba::bg_screen_loc32(loc);
-   const auto size = (256 / 8) * (256 / 8) / 2;
-   std::fill(start, start + size, 0);
 };
 
 void scroll_layer_tiles(
@@ -242,11 +227,7 @@ void init() noexcept
       high_priority_bg.set_options(
          gba::bg_options{}.set(screen_size::text_256x256).set(high_priority_screen_base).set(priority::p1));
    }
-   // Disable all sprites
-   for (int i = 0; i < 128; ++i) {
-      using namespace gba::obj_opt;
-      gba::obj{i}.set_attr0(gba::obj_attr0_options{}.set(display::disable).set(rot_scale::disable));
-   }
+   disable_all_sprites();
    // Make sure scroll locations haven't been messed with
    low_priority_bg.set_scroll(0, 0);
    high_priority_bg.set_scroll(0, 0);
@@ -356,7 +337,16 @@ void run_map(
             }
             step_walkers();
             update_screen();
-            wait_one_frame();
+            // Do this at the end so the facing direction is correct
+            keypad.update();
+            if (keypad.r_held()) {
+               to_move.x = x_dest;
+               to_move.y = y_dest;
+               break;
+            }
+            else {
+               wait_one_frame();
+            }
          }
          for (const auto& change : changes) {
             *change = 0;
@@ -375,11 +365,6 @@ void run_map(
             const auto [num_chars] = events::get_args<events::display_text>(i, event);
             write_at_n(&event[i + 1], num_chars, text_x, text_y);
             i += num_chars;
-            keypad.update();
-            while (!keypad.a_pressed() && !keypad.r_held()) {
-               keypad.update();
-            }
-            clear_screen(text_screen_base);
          } break;
 
          case events::erase_self: {
@@ -454,8 +439,51 @@ void run_map(
          case events::end_event: {
             i = std::ssize(event);
          } break;
+
+         case events::clear_textbox: {
+            clear_screen(text_screen_base);
+         } break;
+
+         case events::yes_no: {
+            const auto [offset] = events::get_args<events::yes_no>(i, event);
+            const auto start_x = 24;
+            const auto start_y = 11;
+            draw_text_box(text_screen_base, start_x, start_y, 5, 4);
+            // 0x05 is the arrow
+            write_at_n(u8"\x05Yes", 4, start_x + 1, start_y + 1);
+            write_at_n(u8"No", 2, start_x + 2, start_y + 2);
+            int selection = 0;
+            while (true) {
+               keypad.update();
+               const auto start_selection = selection;
+               if (keypad.up_pressed() || keypad.down_pressed()) {
+                  selection = selection == 0 ? 1 : 0;
+               }
+               if (keypad.a_pressed()) {
+                  break;
+               }
+               if (start_selection != selection) {
+                  write_at_n(u8" ", 1, start_x + 1, start_y + 1 + start_selection);
+                  write_at_n(u8"\x05", 1, start_x + 1, start_y + 1 + selection);
+               }
+               wait_one_frame();
+            }
+            // Jump if the selection was no
+            if (selection == 1) {
+               i += offset;
+            }
+         } break;
+
+         case events::wait_for_a: {
+            keypad.update();
+            while (!keypad.a_pressed() && !keypad.r_held()) {
+               keypad.update();
+            }
+         } break;
          }
       }
+      // End of event; clear the text box
+      clear_screen(text_screen_base);
    };
 
    // Run init events

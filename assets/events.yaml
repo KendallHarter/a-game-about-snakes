@@ -11,16 +11,32 @@ test2:
   - P. spooky huh
 test3:
   - I can make you move with my magic powers
+  - "{clear_textbox}"
   - "{move_player}(-8, 0, 1)"
 test4:
   - "{if_else_flag_set}(ran_away)"
   -
     - "{if_else_flag_set}(ran_away2)"
     -
-      - "You are persistant and I am scared."
-      - "My only choice remaining is the water."
-      - "{teleport_self}(0, -60)"
-      - "{change_direction}(down)"
+      - "{if_else_flag_set}(ran_away3)"
+      -
+        - "{if_else_flag_not_set}(ran_away4)"
+        -
+          - "Please just leave me alone"
+          - "{set_flag}(ran_away4)"
+        -
+          - Thy heart must be overflowing with hatred{no_stop}
+          - "{yes_no}"
+          -
+            - "Yep"
+          -
+            - "You're lying"
+      -
+        - "You are persistant and I am scared."
+        - "My only choice remaining is the water."
+        - "{teleport_self}(0, -48)"
+        - "{change_direction}(down)"
+        - "{set_flag}(ran_away3)"
     -
       - "Ohno you followed me"
       - "I will get away for sure this time"

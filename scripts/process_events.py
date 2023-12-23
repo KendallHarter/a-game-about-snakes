@@ -67,11 +67,15 @@ EVENT_COMMANDS = {
    "if_else_flag_set": (9, "event_flags", 2),
    "end_event": (10,),
    "jump": (11, 2),
+   "clear_textbox": (13,),
+   "yes_no": (14, 2),
+   "wait_for_a": (15,),
 }
 
-IF_COMMANDS = {
-   "if_else_flag_set",
-   "if_else_flag_not_set",
+PSEUDO_OPS = {
+   "if_else_flag_not_set": "if_else_flag_set",
+   "if_flag_set": "if_else_flag_set",
+   "if_flag_not_set": "if_else_flag_set",
 }
 
 event_name_to_id = {}
@@ -79,6 +83,7 @@ event_name_to_id = {}
 events_data = ['']
 
 def to_hex_code(char):
+   assert 0 <= char <= 255
    return f"\\x{char:02x}"
 
 def escape_chars(string: str) -> str:
@@ -113,7 +118,7 @@ def split_into_text_boxes(string: str) -> list[str]:
       to_ret.append(cur_text[:])
    return to_ret
 
-def process_event(event_name: str, event, offset=0) -> str:
+def process_event(event_name: str, event) -> str:
    def output_arg(arg, arg_info):
       event_output = ""
       if type(arg_info) == int:
@@ -145,6 +150,9 @@ def process_event(event_name: str, event, offset=0) -> str:
             event_output += to_hex_code(output_val)
       return event_output
 
+   # Make a copy of the event data because it can be manipulated later, which
+   # we don't want to propogate
+   event = event[:]
    true_branches = {}
    event_output = ""
    for event_no, event_data in enumerate(event):
@@ -156,40 +164,62 @@ def process_event(event_name: str, event, offset=0) -> str:
       if type(event_data) == str and event_data[0] != '{':
          for text_box in split_into_text_boxes(event_data):
             event_output += to_hex_code(EVENT_COMMANDS["display_text"][0])
-            event_output += to_hex_code(len(text_box))
-            event_output += escape_chars(text_box)
+            if text_box.endswith("{no_stop}"):
+               no_stop_len = len("{no_stop}")
+               event_output += to_hex_code(len(text_box[:-no_stop_len]))
+               event_output += escape_chars(text_box[:-no_stop_len])
+            else:
+               event_output += to_hex_code(len(text_box))
+               event_output += escape_chars(text_box)
+               event_output += to_hex_code(EVENT_COMMANDS["wait_for_a"][0])
       elif type(event_data) == list:
          event_output += process_event(event_name, event_data)
       else:
          command, args = extract_command_and_args(event_data)
-         if command not in EVENT_COMMANDS:
+         if command not in EVENT_COMMANDS and command not in PSEUDO_OPS:
             sys.exit(f"Illegal command {command} in event {event_name}")
+         psuedo_op = ""
+         if command in PSEUDO_OPS:
+            psuedo_op = command
+            command = PSEUDO_OPS[command]
          event_output += to_hex_code(EVENT_COMMANDS[command][0])
          num_args = len(EVENT_COMMANDS[command]) - 1
          if num_args > 0:
-            # TODO: Support nested if statements
             # Special case for if statements
-            if command in IF_COMMANDS:
+            if command == "if_else_flag_set":
+               match psuedo_op:
+                  # Swap order of true/false branches
+                  case "if_else_flag_not_set":
+                     event[event_no + 1], event[event_no + 2] = event[event_no + 2], event[event_no + 1]
+                  # Add a null branch
+                  case "if_flag_set":
+                     event.insert(event_no + 2, ["{null}"])
+                  case "if_flag_not_set":
+                     event.insert(event_no + 1, ["{null}"])
                event_output += output_arg(args[0], EVENT_COMMANDS[command][1])
                # Truth branch
-               start_num_branches = len(true_branches)
-               len_true_branch = len(process_event(event_name, event[event_no + 1], event_no + offset + 1)) // 4
-               end_num_branches = len(true_branches)
+               len_true_branch = len(process_event(event_name, event[event_no + 1])) // 4
                # Add three because of the added jump command
-               len_true_branch += 3 * (1 + end_num_branches - start_num_branches)
+               len_true_branch += 3
                event_output += output_arg(len_true_branch, EVENT_COMMANDS[command][2])
                # False branch
-               len_false_branch = len(process_event(event_name, event[event_no + 2], event_no + offset + 2)) // 4
+               len_false_branch = len(process_event(event_name, event[event_no + 2])) // 4
                # Mark the true branch with the jump length needed
-               true_branches[event_no + offset + 1] = len_false_branch
+               true_branches[event_no + 1] = len_false_branch
+            elif command == "yes_no":
+               len_true_branch = len(process_event(event_name, event[event_no + 1])) // 4
+               len_true_branch += 3
+               event_output += output_arg(len_true_branch, EVENT_COMMANDS[command][1])
+               len_false_branch = len(process_event(event_name, event[event_no + 2])) // 4
+               true_branches[event_no + 1] = len_false_branch
             else:
                assert len(args) == num_args, f"Wrong number of parameters in event {event_name}"
                for arg, arg_info in zip(args, EVENT_COMMANDS[command][1:]):
                   event_output += output_arg(arg, arg_info)
       # At the end of the event; if it's a true branch insert a jump
-      if event_no + offset in true_branches:
+      if event_no in true_branches:
          event_output += to_hex_code(EVENT_COMMANDS["jump"][0])
-         event_output += output_arg(true_branches[event_no + offset], EVENT_COMMANDS["jump"][1])
+         event_output += output_arg(true_branches[event_no], EVENT_COMMANDS["jump"][1])
    return event_output
 
 for id, (event_name, event) in enumerate(events.items()):
