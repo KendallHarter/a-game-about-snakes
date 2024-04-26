@@ -123,6 +123,14 @@ function(process_paletted_image image_name palette_name)
 endfunction()
 
 function(process_animation animation_name #[[input_dirs...]])
+   # Mark that the configuration step needs to be rerun if the input animation file changes
+   set_property(
+      DIRECTORY
+      APPEND
+      PROPERTY CMAKE_CONFIGURE_DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/animations/${animation_name}.yaml"
+   )
+
    # Set up list of outputs and arguments to pass to Python
    foreach(input ${ARGN})
       # Extract last part of path
@@ -188,20 +196,28 @@ function(process_animation animation_name #[[input_dirs...]])
    )
 endfunction()
 
-function(process_palette palette_name)
+function(process_palette_loc palette_loc output_loc palette_name)
    add_custom_command(
-      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${palette_name}.hpp"
+      OUTPUT "${output_loc}"
       COMMAND "${Python3_EXECUTABLE}"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_palette.py"
-         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_name}/palette.png"
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${palette_name}.hpp"
+         "${palette_loc}"
+         "${output_loc}"
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_palette.py"
-         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_name}/palette.png"
+         "${palette_loc}"
    )
 
    add_custom_target("${palette_name}"
-      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${palette_name}.hpp"
+      DEPENDS "${output_loc}"
+   )
+endfunction()
+
+function(process_palette palette_name)
+   process_palette_loc(
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_name}/palette.png"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${palette_name}.hpp"
+      "${palette_name}"
    )
 endfunction()
 
@@ -282,6 +298,24 @@ endfunction()
 # Main build instructions
 ############################
 
+# Process battles
+add_custom_command(
+   OUTPUT
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/battles.hpp"
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_battles.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/battles.hpp"
+   DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_battles.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.yaml"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
+)
+
+add_custom_target(battles
+   DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/battles.hpp"
+)
+
 # Process events
 add_custom_command(
    OUTPUT
@@ -289,6 +323,7 @@ add_custom_command(
       "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
    COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
@@ -298,9 +333,51 @@ add_custom_command(
 )
 
 add_custom_target(events
-   DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
+   DEPENDS
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
+      battles
 )
 
+# Process enemy graphics
+execute_process(
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/get_enemy_graphic_deps.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+   OUTPUT_VARIABLE enemy_graphics_list
+   COMMAND_ERROR_IS_FATAL ANY
+)
+
+set_property(
+   DIRECTORY
+   APPEND
+   PROPERTY CMAKE_CONFIGURE_DEPENDS
+   "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.yaml"
+)
+
+foreach(enemy_graphic ${enemy_graphics_list})
+   set(enemy_graphic_output "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/enemy_graphics/${enemy_graphic}.hpp")
+   set(enemy_palette_output "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/enemy_graphics/${enemy_graphic}_pal.hpp")
+
+   process_paletted_image_inner(
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemy_graphics/${enemy_graphic}/palette.png"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemy_graphics/${enemy_graphic}/sprite.png"
+      "${enemy_graphic_output}"
+   )
+
+   process_palette_loc(
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemy_graphics/${enemy_graphic}/palette.png"
+      "${enemy_palette_output}"
+      "${enemy_graphic}_palette"
+   )
+
+   LIST(APPEND enemy_output_list "${enemy_graphic_output}" "${enemy_palette_output}")
+endforeach()
+
+add_custom_target(enemy_graphics
+   DEPENDS ${enemy_output_list}
+)
+
+# Do main stuff
 process_animation(walk obj_pal0/snake)
 
 process_paletted_image(font bg_pal0)
@@ -316,7 +393,7 @@ process_music(test_song3)
 process_map(test_map)
 process_screen(message_box)
 
-add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp)
+add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp src/battle.cpp)
 fix_gba_target(a_game_about_snakes)
 add_executable(music_tester gba_tools/music_tester.cpp)
 fix_gba_target(music_tester)
@@ -327,11 +404,11 @@ target_include_directories(a_game_about_snakes
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes
-   walk obj_pal0 obj_pal1 bg_pal0 test_tileset test_map font message_box events)
+   walk obj_pal0 obj_pal1 bg_pal0 test_tileset test_map font message_box events enemy_graphics battles)
 
 target_include_directories(music_tester
-PRIVATE
-   "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
-   "${CMAKE_CURRENT_SOURCE_DIR}/src/")
+   PRIVATE
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(music_tester
    bg_pal0 test_song test_song2 test_song3 font)

@@ -10,6 +10,7 @@
 #include "generated/test_tileset.hpp"
 #include "generated/walk.hpp"
 
+#include "battle.hpp"
 #include "common.hpp"
 
 #include <algorithm>
@@ -361,7 +362,9 @@ void run_map(
          case events::null: break;
 
          case events::display_text: {
-            copy_screen(screens::message_box, text_screen_base);
+            // Clear out yes/no prompt and anything else potentially there (256 / 8 tiles, 15 lines, 16-bits per tile)
+            std::ranges::fill_n(gba::bg_screen_loc32(text_screen_base), ((256 / 8) * 15) / 2, 0);
+            draw_text_box(text_screen_base, 0, 15, 30, 5);
             const auto [num_chars] = events::get_args<events::display_text>(i, event);
             write_at_n(&event[i + 1], num_chars, text_x, text_y);
             i += num_chars;
@@ -448,7 +451,7 @@ void run_map(
             const auto [offset] = events::get_args<events::yes_no>(i, event);
             const auto start_x = 24;
             const auto start_y = 11;
-            draw_text_box(text_screen_base, start_x, start_y, 5, 4);
+            draw_text_box(text_screen_base, start_x, start_y, 6, 4);
             // 0x05 is the arrow
             write_at_n(u8"\x05Yes", 4, start_x + 1, start_y + 1);
             write_at_n(u8"No", 2, start_x + 2, start_y + 2);
@@ -479,6 +482,23 @@ void run_map(
             while (!keypad.a_pressed() && !keypad.r_held()) {
                keypad.update();
             }
+         } break;
+
+         case events::battle: {
+            const auto [battle_no] = events::get_args<events::battle>(i, event);
+
+            // TODO: Handle game over
+            do_battle(battle_no);
+            clear_screen(text_screen_base);
+            init();
+            init_sprites();
+            for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
+               walk->handler.refresh(gba::obj{i});
+            }
+            // TODO: We don't really want to step walkers here (because it forces movement, etc.)
+            // But it fixes graphical glitches so we'll do it for now
+            step_walkers();
+            update_screen();
          } break;
          }
       }

@@ -37,21 +37,27 @@ void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, 
 {
    // This is ugly, but it works
    const auto text_loc = gba::bg_screen_loc16(loc);
+
+   // draw top of text box
    text_loc[x + y * 32] = 1;
-   for (int i = 0; i < width - 1; ++i) {
-      text_loc[x + y * 32 + 1 + i] = 2;
+   for (int x_off = 0; x_off < width - 2; ++x_off) {
+      text_loc[x + y * 32 + 1 + x_off] = 2;
    }
-   text_loc[x + y * 32 + width] = 3;
-   for (int i = 0; i < 2; ++i) {
-      text_loc[x + (y + 1 + i) * 32] = 4;
-      for (int i2 = 0; i2 < height; ++i2) {
-         text_loc[x + (y + 1 + i) * 32 + 1 + i2] = ' ';
+   text_loc[x + y * 32 + width - 1] = 3;
+
+   // draw the middle of the box
+   for (int y_off = 0; y_off < height - 2; ++y_off) {
+      text_loc[x + (y + 1 + y_off) * 32] = 4;
+      for (int x_off = 0; x_off < width - 2; ++x_off) {
+         text_loc[x + (y + 1 + y_off) * 32 + 1 + x_off] = ' ';
       }
-      text_loc[x + (y + 1 + i) * 32 + width] = 20;
+      text_loc[x + (y + 1 + y_off) * 32 + width - 1] = 20;
    }
+
+   // draw the bottom of the box
    text_loc[x + (y + height - 1) * 32] = 17;
-   for (int i = 0; i < 4; ++i) {
-      text_loc[x + (y + height - 1) * 32 + 1 + i] = 18;
+   for (int x_off = 0; x_off < width - 2; ++x_off) {
+      text_loc[x + (y + height - 1) * 32 + 1 + x_off] = 18;
    }
-   text_loc[x + (y + height - 1) * 32 + width] = 19;
+   text_loc[x + (y + height - 1) * 32 + width - 1] = 19;
 }

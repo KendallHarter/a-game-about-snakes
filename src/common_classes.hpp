@@ -126,6 +126,21 @@ struct map_data {
    }
 };
 
+struct base_stats {
+   std::uint16_t max_hp;
+   std::uint16_t max_mp;
+   std::uint16_t attack;
+   std::uint16_t defense;
+   std::uint16_t m_attack;
+   std::uint16_t m_defense;
+   std::uint16_t speed;
+   std::uint16_t hit;
+};
+
+struct battle {
+   std::array<std::uint16_t, 8> enemy_indexes;
+};
+
 namespace detail {
 
 template<std::size_t>

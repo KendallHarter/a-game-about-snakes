@@ -45,6 +45,13 @@ public:
       apply_obj_properties(obj);
    }
 
+   // Re-copies graphics and object properties
+   void refresh(gba::obj obj) noexcept
+   {
+      copy_graphics();
+      apply_obj_properties(obj);
+   }
+
    const obj_animation_frame* current_animation() const noexcept { return animation_data_; }
 
    std::uint8_t current_frame() const noexcept { return current_frame_; }

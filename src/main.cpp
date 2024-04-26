@@ -1,5 +1,4 @@
 #include "gba.hpp"
-
 #include "map_and_events.hpp"
 
 #include "generated/test_map.hpp"
