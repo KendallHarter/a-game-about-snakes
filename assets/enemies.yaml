@@ -1,0 +1,12 @@
+test_enemy:
+  palette: pal0
+  graphic: test_enemy
+  stats:
+    max_hp: 10
+    max_mp: 10
+    attack: 10
+    defense: 10
+    m_attack: 10
+    m_defense: 10
+    speed: 10
+    hit: 10

@@ -2,6 +2,10 @@
 
 #include "constants.hpp"
 
+#include "generated/game_over.hpp"
+
+#include <iterator>
+
 void disable_all_sprites() noexcept
 {
    for (int i = 0; i < 128; ++i) {
@@ -60,4 +64,24 @@ void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, 
       text_loc[x + (y + height - 1) * 32 + 1 + x_off] = 18;
    }
    text_loc[x + (y + height - 1) * 32 + width - 1] = 19;
+}
+
+void do_game_over() noexcept
+{
+   {
+      using namespace gba::lcd_opt;
+      gba::lcd.set_options(gba::lcd_options{}.set(bg_mode::mode_3).set(display_bg2::on).set(forced_blank::off));
+
+      // We don't need to worry about the scroll because mode 3 ignores it
+   }
+   // Copy over the gameover screen
+   gba::dma3_copy(std::begin(bitmap_game_over), std::end(bitmap_game_over), gba::bg_char_tile_loc32(0));
+
+   gba::keypad_status keypad;
+   // update keypad twice so a_pressed is always false to start with
+   keypad.update();
+   keypad.update();
+   while (!keypad.a_pressed()) {
+      keypad.update();
+   }
 }

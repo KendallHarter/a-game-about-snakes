@@ -1,0 +1,2 @@
+test_battle: [test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy]
+test_one_enemy: [test_enemy]

@@ -3,6 +3,7 @@
 #include "generated/bg_pal0.hpp"
 #include "generated/events.hpp"
 #include "generated/font.hpp"
+#include "generated/maps_by_index.hpp"
 #include "generated/message_box.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/obj_pal1.hpp"
@@ -16,6 +17,7 @@
 #include <algorithm>
 #include <ranges>
 #include <utility>
+#include <variant>
 
 namespace map_engine {
 
@@ -202,6 +204,10 @@ void walker::step(
 
 void init() noexcept
 {
+   {
+      using namespace gba::lcd_opt;
+      gba::lcd.set_options(gba::lcd_options{}.set(forced_blank::on));
+   }
    // Copy palettes in
    gba::dma3_copy(std::begin(obj_pal0::palette), std::end(obj_pal0::palette), gba::obj_palette_addr32(0));
    gba::dma3_copy(std::begin(obj_pal1::palette), std::end(obj_pal1::palette), gba::obj_palette_addr32(1));
@@ -209,17 +215,6 @@ void init() noexcept
    // Copy map tiles in
    gba::dma3_copy(std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::bg_char_tile_loc32(0));
    gba::dma3_copy(std::begin(bg_pal0::test_tileset), std::end(bg_pal0::test_tileset), gba::bg_char_tile_loc32(128));
-   {
-      using namespace gba::lcd_opt;
-      gba::lcd.set_options(gba::lcd_options{}
-                              .set(forced_blank::off)
-                              .set(display_bg0::on)
-                              .set(display_bg1::on)
-                              .set(display_bg2::on)
-                              .set(bg_mode::mode_0)
-                              .set(display_obj::on)
-                              .set(obj_char_mapping::one_dimensional));
-   }
    {
       using namespace gba::bg_opt;
       text_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p0));
@@ -263,7 +258,7 @@ void run_map(
    }
 
    const auto sort_walkers_by_y
-      = [&]() { std::ranges::sort(walker_pointers, std::greater<>{}, [](const auto& w) { return w->y; }); };
+      = [&]() noexcept { std::ranges::sort(walker_pointers, std::greater<>{}, [](const auto& w) { return w->y; }); };
    const auto init_sprites = [&]() {
       for (const auto& [i, walk] : std::views::enumerate(walker_pointers)) {
          const auto obj = gba::obj{i};
@@ -275,7 +270,7 @@ void run_map(
    init_sprites();
 
    camera cam{0, 0};
-   const auto center_camera_on = [&](const walker& walk) {
+   const auto center_camera_on = [&](const walker& walk) noexcept {
       low_priority_bg.set_scroll(cam.x, cam.y);
       high_priority_bg.set_scroll(cam.x, cam.y);
       cam.x = walk.x + 4 - screen_width / 2;
@@ -284,7 +279,7 @@ void run_map(
 
    // Update all the events to start so they appear properly
    center_camera_on(player);
-   const auto step_walkers = [&]() {
+   const auto step_walkers = [&]() noexcept {
       sort_walkers_by_y();
       for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
          walk->step(gba::obj{i}, cam, map, walker_pointers);
@@ -298,7 +293,23 @@ void run_map(
    low_priority_bg.set_scroll(cam.x, cam.y);
    high_priority_bg.set_scroll(cam.x, cam.y);
 
-   const auto update_screen = [&]() {
+   // Enable the screen now
+   const auto enable_screen = []() noexcept {
+      {
+         using namespace gba::lcd_opt;
+         gba::lcd.set_options(gba::lcd_options{}
+                                 .set(forced_blank::off)
+                                 .set(display_bg0::on)
+                                 .set(display_bg1::on)
+                                 .set(display_bg2::on)
+                                 .set(bg_mode::mode_0)
+                                 .set(display_obj::on)
+                                 .set(obj_char_mapping::one_dimensional));
+      }
+   };
+   enable_screen();
+
+   const auto update_screen = [&]() noexcept {
       const auto start_x = cam.x;
       const auto start_y = cam.y;
       center_camera_on(player);
@@ -313,7 +324,18 @@ void run_map(
    // TODO: Make this return a tuple for transitioning to different maps
    //       Should probably be (map_index, dest_x, dest_y)
    //       Maybe need to make it a variant instead because of stuff like game over from a battle and such
-   const auto handle_event = [&](std::span<const char8_t> event, walker* cur_walker) {
+   // Structs to be part of the variant for what can happen
+   struct game_over {};
+   struct change_map {
+      std::uint16_t x;
+      std::uint16_t y;
+      std::uint16_t map_index;
+      std::uint16_t event_layer;
+   };
+   struct standard_ending {};
+   using handle_event_result = std::variant<std::monostate, game_over, change_map, standard_ending>;
+
+   const auto handle_event = [&](std::span<const char8_t> event, walker* cur_walker) noexcept -> handle_event_result {
       const auto move_walker = [&](walker& to_move, int x_dest, int y_dest, int speed) {
          int* changes[]{&to_move.x_change, &to_move.y_change};
          const int* dests[]{&x_dest, &y_dest};
@@ -487,8 +509,10 @@ void run_map(
          case events::battle: {
             const auto [battle_no] = events::get_args<events::battle>(i, event);
 
-            // TODO: Handle game over
-            do_battle(battle_no);
+            if (do_battle(battle_no) == battle_result::lose) {
+               return game_over{};
+            }
+
             clear_screen(text_screen_base);
             init();
             init_sprites();
@@ -499,16 +523,27 @@ void run_map(
             // But it fixes graphical glitches so we'll do it for now
             step_walkers();
             update_screen();
+            enable_screen();
+         } break;
+
+         case events::change_map: {
+            const auto [map_no, x, y, event_layer] = events::get_args<events::change_map>(i, event);
+
+            clear_screen(text_screen_base);
+            init();
+            return change_map{x, y, static_cast<std::uint16_t>(map_no), event_layer};
          } break;
          }
       }
       // End of event; clear the text box
       clear_screen(text_screen_base);
+      return standard_ending{};
    };
 
    // Run init events
    for (auto& walk : event_walkers) {
-      handle_event(events::data[walk.base->init_event_index], &walk);
+      // We ignore what happens in here (for now?)
+      (void)handle_event(events::data[walk.base->init_event_index], &walk);
    }
 
    while (true) {
@@ -538,7 +573,8 @@ void run_map(
          player.x_change = 0;
       }
 
-      bool event_occurred = false;
+      handle_event_result event_result{};
+      const auto event_occurred = [&]() noexcept { return !std::holds_alternative<std::monostate>(event_result); };
       if (keypad.a_pressed()) {
          // Handle walker interactions
          // Animation and x, y offset
@@ -565,7 +601,6 @@ void run_map(
             }
 
             if (collision(collide_box, {walk->x, walk->y + 8, 8, 8})) {
-               event_occurred = true;
                static constexpr std::pair<const obj_animation_frame*, const obj_animation_frame*> anim_to_opposite[]{
                   {animations::walk_down, animations::walk_up_idle},
                   {animations::walk_down_idle, animations::walk_up_idle},
@@ -587,16 +622,16 @@ void run_map(
                update_screen();
                const auto event_no = walk->base->event_index;
                const auto cur_event = events::data[event_no];
-               handle_event(cur_event, walk);
+               event_result = handle_event(cur_event, walk);
                break;
             }
          }
 
-         if (!event_occurred) {
+         if (!event_occurred()) {
             for (const auto& inter : map.event_layers[event_layer_no].interact_trigger_events) {
                if (collision(collide_box, {inter.x, inter.y, inter.width, inter.height})) {
                   // Pass player as a dummy parameter to prevent warnings
-                  handle_event(events::data[inter.event_index], &player);
+                  event_result = handle_event(events::data[inter.event_index], &player);
                   break;
                }
             }
@@ -605,17 +640,30 @@ void run_map(
          // TODO: Treasure chests?
       }
 
-      for (const auto& event : map.event_layers[event_layer_no].collide_trigger_events) {
-         if (collision({player.x, player.y + 8, 8, 8}, {event.x, event.y, event.width, event.height})) {
-            event_occurred = true;
-            handle_event(events::data[event.event_index], &player);
-            break;
+      if (!event_occurred()) {
+         for (const auto& event : map.event_layers[event_layer_no].collide_trigger_events) {
+            if (collision({player.x, player.y + 8, 8, 8}, {event.x, event.y, event.width, event.height})) {
+               event_result = handle_event(events::data[event.event_index], &player);
+               break;
+            }
          }
       }
 
-      if (!event_occurred) {
+      // I want to use std::visit and an overload set, but direct returning is important
+      // so that we don't end up stack overflowing
+      if (std::holds_alternative<std::monostate>(event_result)) {
          step_walkers();
          update_screen();
+      }
+      else if (std::holds_alternative<game_over>(event_result)) {
+         return do_game_over();
+      }
+      else if (std::holds_alternative<standard_ending>(event_result)) {
+         // do nothing
+      }
+      else if (std::holds_alternative<change_map>(event_result)) {
+         const auto& [x, y, map_index, event_layer] = *std::get_if<change_map>(&event_result);
+         return run_map(x, y, maps::by_index[map_index], event_layer);
       }
    }
 }

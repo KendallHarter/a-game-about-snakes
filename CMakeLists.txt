@@ -284,6 +284,28 @@ function(process_screen screen_name)
    )
 endfunction()
 
+function(process_bitmap_image image_name)
+   add_custom_command(
+      OUTPUT
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_raw"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/bitmap_to_raw.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bitmaps/${image_name}.png"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_raw"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/data_to_c_array.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_raw"
+         "bitmap_${image_name}"
+         "32"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
+   )
+
+   add_custom_target("${image_name}"
+      DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
+   )
+endfunction()
+
 ######################
 # External libraries
 ######################
@@ -317,26 +339,46 @@ add_custom_target(battles
 )
 
 # Process events
-add_custom_command(
-   OUTPUT
-      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
-      "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
-   COMMAND "${Python3_EXECUTABLE}"
-      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
-      "${CMAKE_CURRENT_SOURCE_DIR}/assets"
-      "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
-      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
-      "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
-   DEPENDS
-      "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
-      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
-)
+function(process_maps #[[map_list...]])
+   foreach(map ${ARGV})
+      process_map(${map})
+   endforeach()
 
-add_custom_target(events
-   DEPENDS
-      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
-      battles
-)
+   add_custom_command(
+      OUTPUT
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/maps_by_index.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/create_maps_by_index.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/maps_by_index.hpp"
+         ${ARGV}
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/create_maps_by_index.py"
+         ${ARGV}
+   )
+
+   add_custom_command(
+      OUTPUT
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
+         ${ARGV}
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
+   )
+
+   add_custom_target(events
+      DEPENDS
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/maps_by_index.hpp"
+         battles
+   )
+endfunction()
 
 # Process enemy graphics
 execute_process(
@@ -390,8 +432,9 @@ process_music(test_song)
 process_music(test_song2)
 process_music(test_song3)
 
-process_map(test_map)
-process_screen(message_box)
+process_maps(test_map test_map2)
+
+process_bitmap_image(game_over)
 
 add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp src/battle.cpp)
 fix_gba_target(a_game_about_snakes)
@@ -404,7 +447,7 @@ target_include_directories(a_game_about_snakes
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes
-   walk obj_pal0 obj_pal1 bg_pal0 test_tileset test_map font message_box events enemy_graphics battles)
+   walk obj_pal0 obj_pal1 bg_pal0 test_tileset test_map font events enemy_graphics battles game_over)
 
 target_include_directories(music_tester
    PRIVATE

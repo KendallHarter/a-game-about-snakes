@@ -13,8 +13,7 @@ test2:
   - P. spooky huh
 test3:
   - I can make you move with my magic powers
-  - "{clear_textbox}"
-  - "{move_player}(-8, 0, 1)"
+  - "{change_map}(test_map2, 120, 72, 0)"
 test4:
   - "{if_else_flag_set}(ran_away)"
   -

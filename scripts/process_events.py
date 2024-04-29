@@ -7,13 +7,14 @@ import math
 TEXT_WIDTH = 28
 TEXT_HEIGHT = 3
 
-if len(sys.argv) != 5:
-   sys.exit(f"Usage:\n{sys.argv[0]} assets_folder input_file header_output_file id_output_file")
+if len(sys.argv) < 6:
+   sys.exit(f"Usage:\n{sys.argv[0]} assets_folder input_file header_output_file id_output_file map_names...")
 
 assets_folder = sys.argv[1]
 input_file = sys.argv[2]
 header_output_file = sys.argv[3]
 id_output_file = sys.argv[4]
+map_names_list = sys.argv[5:]
 
 # I'd like to reuse this enum from the battles script (which is commented out)
 # But doing so is kinda really hard right now so just do this
@@ -25,6 +26,10 @@ with open(f"{assets_folder}/battles.yaml") as f:
    for i, (battle_name, _) in enumerate(battles.items()):
       battle_names[battle_name] = i
    battle_names['dummy'] = 0xFFFF
+
+map_names = {}
+for i, map_name in enumerate(map_names_list):
+   map_names[map_name] = i
 
 with open(input_file) as f:
    events = yaml.safe_load(f)
@@ -83,6 +88,7 @@ EVENT_COMMANDS = {
    "yes_no": (14, 2),
    "wait_for_a": (15,),
    "battle": (16, "battle_names"),
+   "change_map": (17, "map_names", 2, 2, 1),
 }
 
 PSEUDO_OPS = {

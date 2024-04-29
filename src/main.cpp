@@ -1,3 +1,4 @@
+#include "common.hpp"
 #include "gba.hpp"
 #include "map_and_events.hpp"
 
