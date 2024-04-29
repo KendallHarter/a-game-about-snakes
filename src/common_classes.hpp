@@ -1,6 +1,7 @@
 #ifndef COMMON_CLASSES_HPP
 #define COMMON_CLASSES_HPP
 
+#include <array>
 #include <cstdint>
 #include <span>
 
@@ -135,6 +136,12 @@ struct base_stats {
    std::uint16_t m_defense;
    std::uint16_t speed;
    std::uint16_t hit;
+};
+
+struct enemy {
+   base_stats stats;
+   std::array<std::uint32_t, 8> palette;
+   std::array<std::uint32_t, 128> sprite;
 };
 
 struct battle {

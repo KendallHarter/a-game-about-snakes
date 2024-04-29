@@ -49,7 +49,7 @@ void run_map(
    int player_y,
    const map_data& map,
    int event_layer_no,
-   obj_animation_frame* player_anim = nullptr) noexcept;
+   const obj_animation_frame* player_anim = nullptr) noexcept;
 
 } // namespace map_engine
 

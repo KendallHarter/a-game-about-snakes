@@ -426,6 +426,8 @@ process_paletted_image(font bg_pal0)
 process_paletted_image(test_tileset bg_pal0)
 process_palette(obj_pal0)
 process_palette(obj_pal1)
+process_palette(obj_pal2)
+process_palette(obj_pal3)
 process_palette(bg_pal0)
 
 process_music(test_song)
@@ -434,6 +436,7 @@ process_music(test_song3)
 
 process_maps(test_map test_map2)
 
+process_bitmap_image(title)
 process_bitmap_image(game_over)
 
 add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp src/battle.cpp)
@@ -447,7 +450,7 @@ target_include_directories(a_game_about_snakes
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes
-   walk obj_pal0 obj_pal1 bg_pal0 test_tileset test_map font events enemy_graphics battles game_over)
+   walk obj_pal0 obj_pal1 obj_pal2 obj_pal3 bg_pal0 test_tileset test_map font events enemy_graphics battles game_over title)
 
 target_include_directories(music_tester
    PRIVATE

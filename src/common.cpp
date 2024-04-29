@@ -66,7 +66,7 @@ void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, 
    text_loc[x + (y + height - 1) * 32 + width - 1] = 19;
 }
 
-void do_game_over() noexcept
+void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept
 {
    {
       using namespace gba::lcd_opt;
@@ -74,9 +74,12 @@ void do_game_over() noexcept
 
       // We don't need to worry about the scroll because mode 3 ignores it
    }
-   // Copy over the gameover screen
-   gba::dma3_copy(std::begin(bitmap_game_over), std::end(bitmap_game_over), gba::bg_char_tile_loc32(0));
+   gba::dma3_copy(std::begin(bitmap), std::end(bitmap), gba::bg_char_tile_loc32(0));
+}
 
+void do_game_over() noexcept
+{
+   display_bitmap(bitmap_game_over);
    gba::keypad_status keypad;
    // update keypad twice so a_pressed is always false to start with
    keypad.update();

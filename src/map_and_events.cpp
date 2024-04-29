@@ -119,8 +119,9 @@ void walker::step(
    if (x_change != 0 || y_change != 0) {
       // Check for tile collision
       const auto is_collision = [&](int x, int y) { return map.is_collision_tile(x / 8, (y + 8) / 8); };
-      const auto fix_loc_from_change
-         = [](int loc, int change) { return change > 0 ? (loc + change) / 8 * 8 : (loc + change + 7) / 8 * 8; };
+      const auto fix_loc_from_change = [](int loc, int change) noexcept {
+         return change > 0 ? (loc + change) / 8 * 8 : (loc + change + 7) / 8 * 8;
+      };
       for (const auto& y_offset : {0, 7}) {
          if (is_collision(x + x_change, y + y_offset) || is_collision(x + x_change + 7, y + y_offset)) {
             x = fix_loc_from_change(x, x_change);
@@ -231,7 +232,7 @@ void init() noexcept
 }
 
 void run_map(
-   int player_x, int player_y, const map_data& map, int event_layer_no, obj_animation_frame* player_anim) noexcept
+   int player_x, int player_y, const map_data& map, int event_layer_no, const obj_animation_frame* player_anim) noexcept
 {
    // TODO: Figure out where to put this
    events::flags_t event_flags;
@@ -259,7 +260,7 @@ void run_map(
 
    const auto sort_walkers_by_y
       = [&]() noexcept { std::ranges::sort(walker_pointers, std::greater<>{}, [](const auto& w) { return w->y; }); };
-   const auto init_sprites = [&]() {
+   const auto init_sprites = [&]() noexcept {
       for (const auto& [i, walk] : std::views::enumerate(walker_pointers)) {
          const auto obj = gba::obj{i};
          obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
@@ -529,8 +530,6 @@ void run_map(
          case events::change_map: {
             const auto [map_no, x, y, event_layer] = events::get_args<events::change_map>(i, event);
 
-            clear_screen(text_screen_base);
-            init();
             return change_map{x, y, static_cast<std::uint16_t>(map_no), event_layer};
          } break;
          }
@@ -663,7 +662,9 @@ void run_map(
       }
       else if (std::holds_alternative<change_map>(event_result)) {
          const auto& [x, y, map_index, event_layer] = *std::get_if<change_map>(&event_result);
-         return run_map(x, y, maps::by_index[map_index], event_layer);
+         clear_screen(text_screen_base);
+         init();
+         return run_map(x, y, maps::by_index[map_index], event_layer, player.handler.current_animation());
       }
    }
 }

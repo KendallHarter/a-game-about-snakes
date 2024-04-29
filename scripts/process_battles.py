@@ -21,15 +21,20 @@ with open(output_file, 'w') as f:
    header_guard = output_name.upper()
    f.write(f'#ifndef {header_guard}_HPP\n')
    f.write(f'#define {header_guard}_HPP\n')
+   f.write('#include <iterator>\n')
    f.write('#include "common_classes.hpp"\n')
+   for name in enemies.keys():
+      f.write(f'#include "generated/enemy_graphics/{name}_pal.hpp"\n')
+      f.write(f'#include "generated/enemy_graphics/{name}.hpp"\n')
    enemies_enum_data = []
-   f.write('constexpr base_stats enemy_stats[]{\n')
+   f.write('constexpr enemy enemy_information[]{\n')
    for i, (name, data) in enumerate(enemies.items()):
       enemies_enum_data.append((i, name))
-      f.write('{\n')
+      f.write('{.stats={\n')
       for stat in STAT_ORDER:
          f.write(f'.{stat} = {data["stats"][stat]},')
-      f.write('\n},\n')
+      f.write(f'\n}},.palette={{std::to_array({name}::palette)}}\n')
+      f.write(f',.sprite={{std::to_array({name}::sprite)}}}}\n')
    f.write('};\n')
    f.write('enum struct enemy_indexes : std::uint16_t {\n')
    for i, name in enemies_enum_data:

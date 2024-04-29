@@ -8,6 +8,8 @@ test:
 test2:
   - Hey watch what I can do
   - "{battle}(test_battle)"
+  - Hey this one should be different
+  - "{battle}(test_one_enemy)"
   - Also this
   - "{erase_self}"
   - P. spooky huh

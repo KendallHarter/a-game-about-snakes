@@ -57,8 +57,8 @@ with open(output_file, 'w') as f:
    base_name = str(realpath).split('/')[-2]
    header_guard = input_name.upper()
    f.write(
-      f'#ifndef {header_guard}_IMAGE_DATA\n'
-      f'#define {header_guard}_IMAGE_DATA\n'
+      f'#ifndef {base_name.upper()}_{header_guard}_IMAGE_DATA\n'
+      f'#define {base_name.upper()}_{header_guard}_IMAGE_DATA\n'
       f'#include <cstdint>\n'
       f'namespace {base_name} {{\n'
       f'inline constexpr std::uint32_t {input_name}[]{common.to_cpp_array(image)};\n'
