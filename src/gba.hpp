@@ -891,11 +891,11 @@ public:
    void set_options(detail::preserve, timer_options opt) const noexcept { opt.apply_to(control_addr()); }
    void set_options(timer_options opt) const noexcept { *control_addr() = opt.or_mask; }
 
-   void set_reload_count(std::uint16_t num) const noexcept { *reload_addr() = num; }
+   void set_reload_count(std::uint16_t val) const noexcept { *reload_addr() = val; }
 
-   void set_options_and_reload_count(std::uint16_t num, timer_options opt) const noexcept
+   void set_options_and_reload_count(std::uint16_t val, timer_options opt) const noexcept
    {
-      *both_addr() = (opt.or_mask << 16) | num;
+      *both_addr() = (opt.or_mask << 16) | val;
    }
 
 private:

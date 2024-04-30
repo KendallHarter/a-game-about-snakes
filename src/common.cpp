@@ -70,10 +70,11 @@ void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept
 {
    {
       using namespace gba::lcd_opt;
-      gba::lcd.set_options(gba::lcd_options{}.set(bg_mode::mode_3).set(display_bg2::on).set(forced_blank::off));
-
+      gba::lcd.set_options(
+         gba::lcd_options{}.set(bg_mode::mode_3).set(display_bg2::on).set(display_obj::on).set(forced_blank::off));
       // We don't need to worry about the scroll because mode 3 ignores it
    }
+   disable_all_sprites();
    gba::dma3_copy(std::begin(bitmap), std::end(bitmap), gba::bg_char_tile_loc32(0));
 }
 
@@ -84,7 +85,9 @@ void do_game_over() noexcept
    // update keypad twice so a_pressed is always false to start with
    keypad.update();
    keypad.update();
-   while (!keypad.a_pressed()) {
+   // Returning here should always return to the title (unless something weird happens)
+   // so can just return if the soft reset keys are held
+   while (!keypad.a_pressed() && !keypad.soft_reset_buttons_held()) {
       keypad.update();
    }
 }

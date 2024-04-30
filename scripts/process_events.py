@@ -269,9 +269,16 @@ with open(header_output_file, 'w') as f:
       for arg_no, arg in enumerate(i[1:]):
          if type(arg) == str and arg not in enums_created:
             mapping = globals()[arg]
+            # Declare underlying type so as to make it smaller
+            max_value = max(mapping.values())
+            if max_value == 0 or max_value == 1:
+               num_bytes = 1
+            else:
+               num_bytes = math.ceil(math.log2(max_value) / 8)
+            assert num_bytes == 1 or num_bytes == 2
             if type(next(iter(mapping.values()))) != str:
                enum_name = arg.lower()
-               f.write(f"enum class {enum_name}{{\n")
+               f.write(f"enum class {enum_name} : uint_width<{num_bytes}> {{\n")
                for name, value in mapping.items():
                   f.write(f"{name} = {value},\n")
                f.write(f"}};\n")
@@ -281,9 +288,9 @@ with open(header_output_file, 'w') as f:
       offset = 1
       for arg_no, arg in enumerate(i[1:]):
          if type(arg) == int:
-            template = "uint_width"
+            template = "int_width"
             if arg > 0:
-               template = "int_width"
+               template = "uint_width"
             assert arg == 0 or abs(arg) == 1 or abs(arg) == 2
             if abs(arg) == 1:
                f.write(f"const {template}<{abs(arg)}> arg{arg_no} = event[i + {offset}];\n")

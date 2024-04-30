@@ -5,7 +5,8 @@
 
 enum struct battle_result {
    win,
-   lose
+   lose,
+   soft_reset
 };
 
 battle_result do_battle(events::battle_names battle) noexcept;

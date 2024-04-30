@@ -13,6 +13,7 @@
 
 #include "battle.hpp"
 #include "common.hpp"
+#include "globals.hpp"
 
 #include <algorithm>
 #include <ranges>
@@ -232,11 +233,13 @@ void init() noexcept
 }
 
 void run_map(
-   int player_x, int player_y, const map_data& map, int event_layer_no, const obj_animation_frame* player_anim) noexcept
+   int player_x,
+   int player_y,
+   events::map_names map_index,
+   int event_layer_no,
+   const obj_animation_frame* player_anim) noexcept
 {
-   // TODO: Figure out where to put this
-   events::flags_t event_flags;
-
+   const auto& map = maps::by_index[std::to_underlying(map_index)];
    walker player{
       player_x,
       player_y,
@@ -326,15 +329,17 @@ void run_map(
    //       Should probably be (map_index, dest_x, dest_y)
    //       Maybe need to make it a variant instead because of stuff like game over from a battle and such
    // Structs to be part of the variant for what can happen
+   struct no_event {};
    struct game_over {};
    struct change_map {
+      events::map_names map_index;
       std::uint16_t x;
       std::uint16_t y;
-      std::uint16_t map_index;
       std::uint16_t event_layer;
    };
    struct standard_ending {};
-   using handle_event_result = std::variant<std::monostate, game_over, change_map, standard_ending>;
+   struct return_to_title {};
+   using handle_event_result = std::variant<no_event, game_over, change_map, standard_ending, return_to_title>;
 
    const auto handle_event = [&](std::span<const char8_t> event, walker* cur_walker) noexcept -> handle_event_result {
       const auto move_walker = [&](walker& to_move, int x_dest, int y_dest, int speed) {
@@ -442,17 +447,17 @@ void run_map(
 
          case events::set_flag: {
             const auto [flag_no] = events::get_args<events::set_flag>(i, event);
-            event_flags.set(static_cast<std::size_t>(flag_no));
+            current_data.event_flags.set(static_cast<std::size_t>(flag_no));
          } break;
 
          case events::unset_flag: {
             const auto [flag_no] = events::get_args<events::unset_flag>(i, event);
-            event_flags.clear(static_cast<std::size_t>(flag_no));
+            current_data.event_flags.clear(static_cast<std::size_t>(flag_no));
          } break;
 
          case events::if_else_flag_set: {
             const auto [flag_no, offset] = events::get_args<events::if_else_flag_set>(i, event);
-            if (!event_flags.is_set(static_cast<std::size_t>(flag_no))) {
+            if (!current_data.event_flags.is_set(static_cast<std::size_t>(flag_no))) {
                i += offset;
             }
          } break;
@@ -488,6 +493,9 @@ void run_map(
                if (keypad.a_pressed()) {
                   break;
                }
+               if (keypad.soft_reset_buttons_held()) {
+                  return return_to_title{};
+               }
                if (start_selection != selection) {
                   write_at_n(u8" ", 1, start_x + 1, start_y + 1 + start_selection);
                   write_at_n(u8"\x05", 1, start_x + 1, start_y + 1 + selection);
@@ -503,6 +511,9 @@ void run_map(
          case events::wait_for_a: {
             keypad.update();
             while (!keypad.a_pressed() && !keypad.r_held()) {
+               if (keypad.soft_reset_buttons_held()) {
+                  return return_to_title{};
+               }
                keypad.update();
             }
          } break;
@@ -510,8 +521,11 @@ void run_map(
          case events::battle: {
             const auto [battle_no] = events::get_args<events::battle>(i, event);
 
-            if (do_battle(battle_no) == battle_result::lose) {
-               return game_over{};
+            const auto result = do_battle(battle_no);
+            switch (result) {
+            case battle_result::win: break;
+            case battle_result::lose: return game_over{};
+            case battle_result::soft_reset: return return_to_title{};
             }
 
             clear_screen(text_screen_base);
@@ -530,7 +544,7 @@ void run_map(
          case events::change_map: {
             const auto [map_no, x, y, event_layer] = events::get_args<events::change_map>(i, event);
 
-            return change_map{x, y, static_cast<std::uint16_t>(map_no), event_layer};
+            return change_map{map_no, x, y, event_layer};
          } break;
          }
       }
@@ -549,6 +563,10 @@ void run_map(
       wait_one_frame();
 
       keypad.update();
+
+      if (keypad.soft_reset_buttons_held()) {
+         return;
+      }
 
       // Movement of player character
       const int change_amount = keypad.b_held() ? 1 : 3;
@@ -650,7 +668,7 @@ void run_map(
 
       // I want to use std::visit and an overload set, but direct returning is important
       // so that we don't end up stack overflowing
-      if (std::holds_alternative<std::monostate>(event_result)) {
+      if (std::holds_alternative<no_event>(event_result)) {
          step_walkers();
          update_screen();
       }
@@ -661,10 +679,13 @@ void run_map(
          // do nothing
       }
       else if (std::holds_alternative<change_map>(event_result)) {
-         const auto& [x, y, map_index, event_layer] = *std::get_if<change_map>(&event_result);
+         const auto& [map_index, x, y, event_layer] = *std::get_if<change_map>(&event_result);
          clear_screen(text_screen_base);
          init();
-         return run_map(x, y, maps::by_index[map_index], event_layer, player.handler.current_animation());
+         return run_map(x, y, map_index, event_layer, player.handler.current_animation());
+      }
+      else if (std::holds_alternative<return_to_title>(event_result)) {
+         return;
       }
    }
 }

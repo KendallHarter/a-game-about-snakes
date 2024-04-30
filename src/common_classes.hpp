@@ -155,12 +155,12 @@ struct uint_width;
 
 template<>
 struct uint_width<1> {
-   using type = std::int8_t;
+   using type = std::uint8_t;
 };
 
 template<>
 struct uint_width<2> {
-   using type = std::int16_t;
+   using type = std::uint16_t;
 };
 
 template<std::size_t>
@@ -168,12 +168,12 @@ struct int_width;
 
 template<>
 struct int_width<1> {
-   using type = std::uint8_t;
+   using type = std::int8_t;
 };
 
 template<>
 struct int_width<2> {
-   using type = std::uint16_t;
+   using type = std::int16_t;
 };
 
 } // namespace detail

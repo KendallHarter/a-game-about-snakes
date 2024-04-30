@@ -299,6 +299,10 @@ function(process_bitmap_image image_name)
          "bitmap_${image_name}"
          "32"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/bitmap_to_raw.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/data_to_c_array.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bitmaps/${image_name}.png"
    )
 
    add_custom_target("${image_name}"

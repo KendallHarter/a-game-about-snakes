@@ -110,6 +110,12 @@ battle_result do_battle(events::battle_names battle) noexcept
    keypad.update();
    while (!keypad.a_pressed()) {
       keypad.update();
+      if (keypad.soft_reset_buttons_held()) {
+         return battle_result::soft_reset;
+      }
+      if (keypad.b_pressed()) {
+         return battle_result::lose;
+      }
    }
    return battle_result::win;
 }

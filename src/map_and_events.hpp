@@ -7,6 +7,8 @@
 #include "constants.hpp"
 #include "static_vector.hpp"
 
+#include "generated/events.hpp"
+
 namespace map_engine {
 
 struct camera {
@@ -47,7 +49,7 @@ void init() noexcept;
 void run_map(
    int player_x,
    int player_y,
-   const map_data& map,
+   events::map_names map_index,
    int event_layer_no,
    const obj_animation_frame* player_anim = nullptr) noexcept;
 
