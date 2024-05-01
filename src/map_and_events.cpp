@@ -329,7 +329,7 @@ void run_map(
    //       Should probably be (map_index, dest_x, dest_y)
    //       Maybe need to make it a variant instead because of stuff like game over from a battle and such
    // Structs to be part of the variant for what can happen
-   struct no_event {};
+   struct no_event_occured {};
    struct game_over {};
    struct change_map {
       events::map_names map_index;
@@ -339,7 +339,7 @@ void run_map(
    };
    struct standard_ending {};
    struct return_to_title {};
-   using handle_event_result = std::variant<no_event, game_over, change_map, standard_ending, return_to_title>;
+   using handle_event_result = std::variant<no_event_occured, game_over, change_map, standard_ending, return_to_title>;
 
    const auto handle_event = [&](std::span<const char8_t> event, walker* cur_walker) noexcept -> handle_event_result {
       const auto move_walker = [&](walker& to_move, int x_dest, int y_dest, int speed) {
@@ -591,7 +591,7 @@ void run_map(
       }
 
       handle_event_result event_result{};
-      const auto event_occurred = [&]() noexcept { return !std::holds_alternative<std::monostate>(event_result); };
+      const auto event_occurred = [&]() noexcept { return !std::holds_alternative<no_event_occured>(event_result); };
       if (keypad.a_pressed()) {
          // Handle walker interactions
          // Animation and x, y offset
@@ -668,7 +668,7 @@ void run_map(
 
       // I want to use std::visit and an overload set, but direct returning is important
       // so that we don't end up stack overflowing
-      if (std::holds_alternative<no_event>(event_result)) {
+      if (std::holds_alternative<no_event_occured>(event_result)) {
          step_walkers();
          update_screen();
       }

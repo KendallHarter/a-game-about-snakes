@@ -4,11 +4,13 @@
 #include "animation.hpp"
 #include "common_classes.hpp"
 #include "constants.hpp"
+#include "static_vector.hpp"
 
 #include "generated/events.hpp"
 
 #include <array>
 #include <cstring>
+#include <ranges>
 #include <type_traits>
 
 inline constexpr std::array<char, 5> file_exists_string{'S', 'n', 'a', 'k', 'e'};
