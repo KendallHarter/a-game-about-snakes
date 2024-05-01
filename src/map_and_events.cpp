@@ -14,6 +14,7 @@
 #include "battle.hpp"
 #include "common.hpp"
 #include "globals.hpp"
+#include "save_data.hpp"
 
 #include <algorithm>
 #include <ranges>
@@ -225,6 +226,7 @@ void init() noexcept
       high_priority_bg.set_options(
          gba::bg_options{}.set(screen_size::text_256x256).set(high_priority_screen_base).set(priority::p1));
    }
+   clear_screen(text_screen_base);
    disable_all_sprites();
    // Make sure scroll locations haven't been messed with
    low_priority_bg.set_scroll(0, 0);
@@ -232,13 +234,22 @@ void init() noexcept
    text_bg.set_scroll(0, 0);
 }
 
-void run_map(
-   int player_x,
-   int player_y,
-   events::map_names map_index,
-   int event_layer_no,
-   const obj_animation_frame* player_anim) noexcept
+void run_map(map_load_option opt) noexcept
 {
+   const auto&& [player_x, player_y, map_index, event_layer_no, player_anim] = [&]() {
+      if (std::holds_alternative<load_map>(opt)) {
+         return *std::get_if<load_map>(&opt);
+      }
+      else {
+         const auto& [load_from] = *std::get_if<load_from_save>(&opt);
+         return load_map{
+            load_from->player_x,
+            load_from->player_y,
+            events::map_names{load_from->map_index},
+            load_from->event_layer_no,
+            load_from->player_animation};
+      }
+   }();
    const auto& map = maps::by_index[std::to_underlying(map_index)];
    walker player{
       player_x,
@@ -247,15 +258,34 @@ void run_map(
       obj_animation_handler{
          gba::obj{0}, 0, player_anim ? player_anim : animations::walk_down_idle, obj_pal0::snake_walk}};
    static_vector<walker, max_num_walkers - 1> event_walkers;
-   for (const auto& [i, event] : std::views::enumerate(map.event_layers[event_layer_no].walker_events)) {
-      event_walkers.push_back(walker{
-         event.x,
-         event.y,
-         &event,
-         obj_animation_handler{
-            gba::obj{1 + i}, static_cast<std::uint16_t>(2 + 2 * i), event.default_anim, event.graphics}});
-   }
    static_vector<walker*, max_num_walkers> walker_pointers;
+
+   if (std::holds_alternative<load_from_save>(opt)) {
+      const auto& [load_from] = *std::get_if<load_from_save>(&opt);
+      for (const auto& [i, load_walker] :
+           std::views::enumerate(std::views::take(load_from->walker_data, load_from->num_walkers))) {
+         event_walkers.push_back(walker{
+            load_walker.x,
+            load_walker.y,
+            load_walker.base_event,
+            obj_animation_handler{
+               gba::obj{1 + i},
+               static_cast<std::uint16_t>(2 + 2 * i),
+               load_walker.cur_animation,
+               load_walker.base_event->graphics}});
+      }
+   }
+   else {
+      for (const auto& [i, event] : std::views::enumerate(map.event_layers[event_layer_no].walker_events)) {
+         event_walkers.push_back(walker{
+            event.x,
+            event.y,
+            &event,
+            obj_animation_handler{
+               gba::obj{1 + i}, static_cast<std::uint16_t>(2 + 2 * i), event.default_anim, event.graphics}});
+      }
+   }
+
    walker_pointers.push_back(&player);
    for (auto& walk : event_walkers) {
       walker_pointers.push_back(&walk);
@@ -324,6 +354,8 @@ void run_map(
    };
 
    gba::keypad_status keypad;
+   keypad.update();
+   keypad.update();
 
    // TODO: Make this return a tuple for transitioning to different maps
    //       Should probably be (map_index, dest_x, dest_y)
@@ -368,7 +400,7 @@ void run_map(
             update_screen();
             // Do this at the end so the facing direction is correct
             keypad.update();
-            if (keypad.r_held()) {
+            if (keypad.r_held() || keypad.soft_reset_buttons_held()) {
                to_move.x = x_dest;
                to_move.y = y_dest;
                break;
@@ -384,6 +416,15 @@ void run_map(
          update_screen();
          wait_one_frame();
       };
+
+      // TODO: Move this into a separate function (lambda?)
+      // Save data whenever a non-empty event occurs
+      if (std::ssize(event) > 0) {
+         backup_data.mark_as_existing();
+         backup_data.save_map_data(event_layer_no, player, walker_pointers);
+         backup_data.event_flags = current_data.event_flags;
+         backup_data.map_index = std::to_underlying(map_index);
+      }
 
       for (int i = 0; i < std::ssize(event); ++i) {
          switch (event[i]) {
@@ -682,7 +723,7 @@ void run_map(
          const auto& [map_index, x, y, event_layer] = *std::get_if<change_map>(&event_result);
          clear_screen(text_screen_base);
          init();
-         return run_map(x, y, map_index, event_layer, player.handler.current_animation());
+         return run_map(load_map{x, y, map_index, event_layer, player.handler.current_animation()});
       }
       else if (std::holds_alternative<return_to_title>(event_result)) {
          return;

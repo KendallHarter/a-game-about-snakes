@@ -77,8 +77,8 @@ inline constexpr song_note null_note_data[1]{{255, 0, 0xFFFF}};
 inline constexpr track_data null_track{null_note_data, 0};
 
 struct walker_event {
-   std::int16_t x;
-   std::int16_t y;
+   std::uint16_t x;
+   std::uint16_t y;
    std::uint16_t event_index;
    std::uint16_t init_event_index;
 
@@ -92,16 +92,16 @@ struct walker_event {
 
 // Events that trigger upon colliding xor interacting with them
 struct trigger_event {
-   std::int16_t x;
-   std::int16_t y;
-   std::int16_t width;
-   std::int16_t height;
+   std::uint16_t x;
+   std::uint16_t y;
+   std::uint16_t width;
+   std::uint16_t height;
    std::uint16_t event_index;
 };
 
 struct treasure_chest {
-   std::int16_t x;
-   std::int16_t y;
+   std::uint16_t x;
+   std::uint16_t y;
    std::uint16_t flag_index;
    std::uint16_t contents;
 };

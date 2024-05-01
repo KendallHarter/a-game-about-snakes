@@ -4,6 +4,7 @@
 #include "animation.hpp"
 #include "common_classes.hpp"
 #include "constants.hpp"
+#include "map_and_events.hpp"
 #include "static_vector.hpp"
 
 #include "generated/events.hpp"
@@ -17,28 +18,58 @@ inline constexpr std::array<char, 5> file_exists_string{'S', 'n', 'a', 'k', 'e'}
 
 struct global_save_data {};
 
+struct walker_save_data {
+   std::uint16_t x;
+   std::uint16_t y;
+   const obj_animation_frame* cur_animation;
+   const walker_event* base_event;
+};
+
 struct save_data {
    std::array<char, 5> exists_text;
    events::flags_t event_flags;
-   std::uint16_t camera_x;
-   std::uint16_t camera_y;
-   std::uint8_t num_walkers;
    std::underlying_type_t<events::map_names> map_index;
-   std::array<walker_event, max_num_walkers - 1> walker_data;
+   std::uint8_t num_walkers;
+   std::uint8_t event_layer_no;
+   std::array<walker_save_data, max_num_walkers - 1> walker_data;
+   std::uint16_t player_x;
+   std::uint16_t player_y;
+   const obj_animation_frame* player_animation;
 
-   constexpr void save_walkers(const static_vector<walker_event, max_num_walkers - 1>& walkers) noexcept
+   // Things still needed: event layer, map data
+   constexpr void save_map_data(
+      std::uint8_t event_layer_num,
+      const map_engine::walker& player,
+      const static_vector<map_engine::walker*, max_num_walkers>& walkers) noexcept
    {
-      num_walkers = walker_data.size();
-      std::ranges::copy(walkers, walker_data.begin());
+      event_layer_no = event_layer_num;
+      player_x = player.x;
+      player_y = player.y;
+      player_animation = player.handler.current_animation();
+      num_walkers = static_cast<decltype(num_walkers)>(walkers.size() - 1);
+      int copy_dest = 0;
+      for (auto&& copy_from : walkers) {
+         if (copy_from == &player) {
+            continue;
+         }
+         auto& copy_to = walker_data[copy_dest];
+         copy_dest += 1;
+         copy_to.x = copy_from->x;
+         copy_to.y = copy_from->y;
+         copy_to.cur_animation = copy_from->handler.current_animation();
+         copy_to.base_event = copy_from->base;
+      }
    }
 
    void set_to_zero() noexcept
    {
-// This is _normally_ bad, but we know this is standard layout so just setting it to zero should be fine
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wclass-memaccess"
+      // clang-format off
+      // This is _normally_ bad, but we know this is standard layout so just setting it to zero should be fine
+      #pragma GCC diagnostic push
+      #pragma GCC diagnostic ignored "-Wclass-memaccess"
       std::memset(this, 0, sizeof(save_data));
-#pragma GCC diagnostic pop
+      #pragma GCC diagnostic pop
+      // clang-format on
    }
 
    constexpr void mark_as_existing() noexcept { exists_text = file_exists_string; }

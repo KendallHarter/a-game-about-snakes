@@ -57,18 +57,35 @@ int main()
       // \x05 is the arrow
       display_sprite_text(72, 110, arrow_obj_num, u8"\x05");
 
-      // gba::obj arrow_obj{arrow_obj_num};
+      gba::obj arrow_obj{arrow_obj_num};
+
+      // TODO: Turn this into a separate menu function or the like
+      auto selection = backup_data.exists() ? 2 : 0;
+      const auto max_selection = backup_data.exists() ? 2 : 1;
 
       gba::keypad_status keypad;
       keypad.update();
       keypad.update();
       while (!keypad.a_pressed()) {
          keypad.update();
+         if (keypad.down_pressed()) {
+            selection += 1;
+         }
+         else if (keypad.up_pressed()) {
+            selection -= 1;
+         }
+         selection = std::clamp(selection, 0, max_selection);
+         arrow_obj.set_y(110 + selection * 8);
       }
 
-      backup_data.mark_as_existing();
       map_engine::init();
-      map_engine::run_map(120, 72, events::map_names::test_map, 0);
+      if (selection == 2) {
+         current_data = backup_data;
+         map_engine::run_map(map_engine::load_from_save{&current_data});
+      }
+      else {
+         map_engine::run_map(map_engine::load_map{120, 72, events::map_names::test_map, 0, nullptr});
+      }
       current_data.set_to_zero();
    }
 }

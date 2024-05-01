@@ -9,6 +9,10 @@
 
 #include "generated/events.hpp"
 
+#include <variant>
+
+struct save_data;
+
 namespace map_engine {
 
 struct camera {
@@ -46,12 +50,21 @@ struct walker {
 
 void init() noexcept;
 
-void run_map(
-   int player_x,
-   int player_y,
-   events::map_names map_index,
-   int event_layer_no,
-   const obj_animation_frame* player_anim = nullptr) noexcept;
+struct load_map {
+   int player_x;
+   int player_y;
+   events::map_names map_index;
+   int event_layer_no;
+   const obj_animation_frame* player_anim;
+};
+
+struct load_from_save {
+   const save_data* load_from;
+};
+
+using map_load_option = std::variant<load_map, load_from_save>;
+
+void run_map(map_load_option opt) noexcept;
 
 } // namespace map_engine
 
