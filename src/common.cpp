@@ -43,27 +43,27 @@ void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, 
    const auto text_loc = gba::bg_screen_loc16(loc);
 
    // draw top of text box
-   text_loc[x + y * 32] = 1;
+   text_loc[x + y * 32] = message_box::top_left;
    for (int x_off = 0; x_off < width - 2; ++x_off) {
-      text_loc[x + y * 32 + 1 + x_off] = 2;
+      text_loc[x + y * 32 + 1 + x_off] = message_box::top_middle;
    }
-   text_loc[x + y * 32 + width - 1] = 3;
+   text_loc[x + y * 32 + width - 1] = message_box::top_right;
 
    // draw the middle of the box
    for (int y_off = 0; y_off < height - 2; ++y_off) {
-      text_loc[x + (y + 1 + y_off) * 32] = 4;
+      text_loc[x + (y + 1 + y_off) * 32] = message_box::side_left;
       for (int x_off = 0; x_off < width - 2; ++x_off) {
          text_loc[x + (y + 1 + y_off) * 32 + 1 + x_off] = ' ';
       }
-      text_loc[x + (y + 1 + y_off) * 32 + width - 1] = 20;
+      text_loc[x + (y + 1 + y_off) * 32 + width - 1] = message_box::side_right;
    }
 
    // draw the bottom of the box
-   text_loc[x + (y + height - 1) * 32] = 17;
+   text_loc[x + (y + height - 1) * 32] = message_box::bottom_left;
    for (int x_off = 0; x_off < width - 2; ++x_off) {
-      text_loc[x + (y + height - 1) * 32 + 1 + x_off] = 18;
+      text_loc[x + (y + height - 1) * 32 + 1 + x_off] = message_box::bottom_middle;
    }
-   text_loc[x + (y + height - 1) * 32 + width - 1] = 19;
+   text_loc[x + (y + height - 1) * 32 + width - 1] = message_box::bottom_right;
 }
 
 void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept

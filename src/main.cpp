@@ -45,7 +45,7 @@ int main()
          std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::base_obj_tile_addr32(gba::lcd_opt::bg_mode::mode_3));
       gba::dma3_copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::obj_palette_addr32(0));
 
-      // TODO: Automate this with Git tags?
+      // TODO: Automate the version number with Git tags?
       const auto start_obj = display_sprite_text(240 - 8 * 6, 160 - 8, 0, u8"v0.1.0");
       const auto continue_obj = display_sprite_text(80, 110, start_obj, u8"Begin game");
       const auto quick_load_obj = display_sprite_text(80, 118, continue_obj, u8"Load game");
@@ -54,8 +54,8 @@ int main()
       if (backup_data.exists()) {
          display_sprite_text(80, 126, quick_load_obj, u8"Quick load");
       }
-      // \x05 is the arrow
-      display_sprite_text(72, 110, arrow_obj_num, u8"\x05");
+      // \x04 is the arrow
+      display_sprite_text(72, 110, arrow_obj_num, u8"\x04");
 
       gba::obj arrow_obj{arrow_obj_num};
 

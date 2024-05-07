@@ -67,7 +67,7 @@ constexpr std::array<std::int8_t, 65536> sawtooth_values = []() {
 constexpr std::array<std::int8_t, 65536> square_values = []() {
    std::array<std::int8_t, 65536> to_ret;
    for (int i = 0; i < 65536; ++i) {
-      to_ret[i] = sin_values[i] >= 0 ? 127 : -128;
+      to_ret[i] = sin_values[i] >= 0 ? 127 : -127;
    }
    return to_ret;
 }();
@@ -127,10 +127,10 @@ struct instrument {
 
 instrument test_instr{
    .max_level = 127,
-   .sustain_level = 110,
+   .sustain_level = 127,
    .attack_len = 4,
-   .decay_len = 2,
-   .release_len = 1,
+   .decay_len = 0,
+   .release_len = 0,
    .type = wave_type::square};
 
 song_playback_data play_info;
@@ -263,7 +263,7 @@ void write_at(gba::bg_opt::screen_base_block loc, const char* to_write, const in
    }
 }
 
-inline constexpr char arrow = 0x05;
+inline constexpr char arrow = '\x04';
 
 int main()
 {

@@ -144,6 +144,12 @@ struct enemy {
    std::array<std::uint32_t, 128> sprite;
 };
 
+struct combatant {
+   std::uint16_t cur_hp;
+   std::uint16_t cur_mp;
+   base_stats stats;
+};
+
 struct battle {
    std::array<std::uint16_t, 8> enemy_indexes;
 };

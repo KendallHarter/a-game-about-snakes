@@ -291,6 +291,18 @@ void run_map(map_load_option opt) noexcept
       walker_pointers.push_back(&walk);
    }
 
+   const auto save_backup = [&]() noexcept {
+      backup_data.mark_as_existing();
+      backup_data.save_map_data(event_layer_no, player, walker_pointers);
+      backup_data.event_flags = current_data.event_flags;
+      backup_data.map_index = std::to_underlying(map_index);
+   };
+
+   // Save data on entry to new maps (TODO: Is this a good idea?)
+   if (std::holds_alternative<load_map>(opt)) {
+      save_backup();
+   }
+
    const auto sort_walkers_by_y
       = [&]() noexcept { std::ranges::sort(walker_pointers, std::greater<>{}, [](const auto& w) { return w->y; }); };
    const auto init_sprites = [&]() noexcept {
@@ -417,15 +429,6 @@ void run_map(map_load_option opt) noexcept
          wait_one_frame();
       };
 
-      // TODO: Move this into a separate function (lambda?)
-      // Save data whenever a non-empty event occurs
-      if (std::ssize(event) > 0) {
-         backup_data.mark_as_existing();
-         backup_data.save_map_data(event_layer_no, player, walker_pointers);
-         backup_data.event_flags = current_data.event_flags;
-         backup_data.map_index = std::to_underlying(map_index);
-      }
-
       for (int i = 0; i < std::ssize(event); ++i) {
          switch (event[i]) {
          case events::null: break;
@@ -521,8 +524,8 @@ void run_map(map_load_option opt) noexcept
             const auto start_x = 24;
             const auto start_y = 11;
             draw_text_box(text_screen_base, start_x, start_y, 6, 4);
-            // 0x05 is the arrow
-            write_at_n(u8"\x05Yes", 4, start_x + 1, start_y + 1);
+            // 0x04 is the arrow
+            write_at_n(u8"\x04Yes", 4, start_x + 1, start_y + 1);
             write_at_n(u8"No", 2, start_x + 2, start_y + 2);
             int selection = 0;
             while (true) {
@@ -539,7 +542,7 @@ void run_map(map_load_option opt) noexcept
                }
                if (start_selection != selection) {
                   write_at_n(u8" ", 1, start_x + 1, start_y + 1 + start_selection);
-                  write_at_n(u8"\x05", 1, start_x + 1, start_y + 1 + selection);
+                  write_at_n(u8"\x04", 1, start_x + 1, start_y + 1 + selection);
                }
                wait_one_frame();
             }
@@ -659,6 +662,7 @@ void run_map(map_load_option opt) noexcept
             }
 
             if (collision(collide_box, {walk->x, walk->y + 8, 8, 8})) {
+               save_backup();
                static constexpr std::pair<const obj_animation_frame*, const obj_animation_frame*> anim_to_opposite[]{
                   {animations::walk_down, animations::walk_up_idle},
                   {animations::walk_down_idle, animations::walk_up_idle},
@@ -689,6 +693,7 @@ void run_map(map_load_option opt) noexcept
             for (const auto& inter : map.event_layers[event_layer_no].interact_trigger_events) {
                if (collision(collide_box, {inter.x, inter.y, inter.width, inter.height})) {
                   // Pass player as a dummy parameter to prevent warnings
+                  save_backup();
                   event_result = handle_event(events::data[inter.event_index], &player);
                   break;
                }
@@ -701,6 +706,7 @@ void run_map(map_load_option opt) noexcept
       if (!event_occurred()) {
          for (const auto& event : map.event_layers[event_layer_no].collide_trigger_events) {
             if (collision({player.x, player.y + 8, 8, 8}, {event.x, event.y, event.width, event.height})) {
+               save_backup();
                event_result = handle_event(events::data[event.event_index], &player);
                break;
             }

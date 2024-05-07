@@ -1335,10 +1335,10 @@ inline void acknowledge_interrupts(interrupt_flag flag) noexcept
 
 inline bool in_vblank() noexcept { return *(volatile std::uint16_t*)(0x4000004) & 1; }
 
-constexpr std::uint16_t make_tile(int tile_num, int palette_num) noexcept
+constexpr std::uint16_t make_tile(int tile_num, int palette_num, obj_opt::vflip vflip, obj_opt::hflip hflip) noexcept
 {
-   GBA_ASSERT(palette_num >= 0 && palette_num < 16);
-   return tile_num | (palette_num << 12);
+   GBA_ASSERT(palette_num >= 0 && palette_num < 16 && tile_num < 1024);
+   return tile_num | (std::to_underlying(hflip) << 10) | (std::to_underlying(vflip) << 11) | (palette_num << 12);
 }
 
 consteval std::uint16_t make_gba_color(std::uint8_t r, std::uint8_t g, std::uint8_t b) noexcept

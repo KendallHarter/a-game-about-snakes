@@ -35,9 +35,10 @@ struct save_data {
    std::uint16_t player_x;
    std::uint16_t player_y;
    const obj_animation_frame* player_animation;
+   std::array<combatant, 4> player_stats = starting_player_stats;
 
    // Things still needed: event layer, map data
-   constexpr void save_map_data(
+   void save_map_data(
       std::uint8_t event_layer_num,
       const map_engine::walker& player,
       const static_vector<map_engine::walker*, max_num_walkers>& walkers) noexcept
@@ -72,9 +73,9 @@ struct save_data {
       // clang-format on
    }
 
-   constexpr void mark_as_existing() noexcept { exists_text = file_exists_string; }
+   void mark_as_existing() noexcept { exists_text = file_exists_string; }
 
-   constexpr bool exists() const noexcept { return exists_text == file_exists_string; }
+   bool exists() const noexcept { return exists_text == file_exists_string; }
 };
 
 static_assert(std::is_standard_layout_v<global_save_data>);
