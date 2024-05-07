@@ -102,8 +102,8 @@ single_target_result select_single_target(const std::array<combatant, 8>& enemie
          // If up or down was pressed we always want to move rows if applicable
          if (target_y != y) {
             // We want 1, 3, 5, 7 if on the second row; otherwise 0, 2, 4, 6
-            auto enemy_row
-               = enemies | std::views::drop(target_y == 1) | std::views::stride(2) | std::views::filter(can_target);
+            auto enemy_row = enemies | std::views::drop(static_cast<int>(target_y == 1)) | std::views::stride(2)
+                           | std::views::filter(can_target);
             if (!enemy_row.empty()) {
                // start scanning
                constexpr int x_offsets[]{0, -1, 1, -2, 2, -3, 3};
