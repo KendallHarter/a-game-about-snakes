@@ -4,7 +4,6 @@
 #include "generated/events.hpp"
 #include "generated/font.hpp"
 #include "generated/maps_by_index.hpp"
-#include "generated/message_box.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/obj_pal1.hpp"
 #include "generated/snake_walk.hpp"

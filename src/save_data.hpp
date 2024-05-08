@@ -36,8 +36,8 @@ struct save_data {
    std::uint16_t player_y;
    const obj_animation_frame* player_animation;
    std::array<combatant, 4> player_stats = starting_player_stats;
+   std::uint64_t frame_count;
 
-   // Things still needed: event layer, map data
    void save_map_data(
       std::uint8_t event_layer_num,
       const map_engine::walker& player,

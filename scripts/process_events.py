@@ -284,7 +284,7 @@ with open(header_output_file, 'w') as f:
                f.write(f"}};\n")
                enums_created.add(arg)
       f.write(f"template<> struct get_args_struct<{i[0]}> {{\n")
-      f.write(f"auto operator()(auto& i, std::span<const char8_t> event) const noexcept {{\n")
+      f.write(f"auto operator()(auto& i, [[maybe_unused]] std::span<const char8_t> event) const noexcept {{\n")
       offset = 1
       for arg_no, arg in enumerate(i[1:]):
          if type(arg) == int:

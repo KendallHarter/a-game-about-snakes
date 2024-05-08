@@ -34,16 +34,19 @@ int calc_enemy_offset(int x, int y) noexcept { return 6 - x * 2 + y; }
 
 using single_target_result = std::variant<soft_reset, b_pressed, single_target_choice>;
 
-single_target_result select_single_target(const std::array<combatant, 8>& enemies, bool can_target_dead) noexcept
+single_target_result select_single_target(
+   gba::keypad_status& keypad,
+   const std::array<combatant, 8>& enemies,
+   default_target target,
+   bool can_target_dead,
+   int default_x,
+   int default_y) noexcept
 {
    const auto start_enemy_arrow_obj = 0;
    const auto start_player_arrow_obj = 8;
-   gba::keypad_status keypad;
-   keypad.update();
-   keypad.update();
-   int x = 3;
-   int y = 0;
-   bool targetting_enemies = true;
+   int x = default_x;
+   int y = default_y;
+   bool targetting_enemies = target == default_target::enemies;
 
    const auto can_target
       = [&](const combatant& c) noexcept { return c.stats.max_hp != 0 && (can_target_dead || c.cur_hp > 0); };
@@ -57,8 +60,16 @@ single_target_result select_single_target(const std::array<combatant, 8>& enemie
       }
       return {3, 0};
    };
+   const auto find_first_valid_player = [&]() noexcept -> std::pair<int, int> {
+      for (int y = 0; y < 3; ++y) {
+         if (can_target(current_data.player_stats[y])) {
+            return {0, y};
+         }
+      }
+      return {0, 0};
+   };
 
-   std::tie(x, y) = find_first_valid_enemy();
+   std::tie(x, y) = targetting_enemies ? find_first_valid_enemy() : find_first_valid_player();
 
    while (true) {
       wait_one_frame();
@@ -107,15 +118,13 @@ single_target_result select_single_target(const std::array<combatant, 8>& enemie
             if (!enemy_row.empty()) {
                // start scanning
                constexpr int x_offsets[]{0, -1, 1, -2, 2, -3, 3};
-               x = [&]() {
-                  for (const auto& x_off : x_offsets) {
-                     const auto test_x = std::clamp(x + x_off, 0, 3);
-                     if (enemies[calc_enemy_offset(test_x, target_y)].cur_hp > 0) {
-                        return x + x_off;
-                     }
+               for (const auto& x_off : x_offsets) {
+                  const auto test_x = std::clamp(x + x_off, 0, 3);
+                  if (can_target(enemies[calc_enemy_offset(test_x, target_y)])) {
+                     x = test_x;
+                     break;
                   }
-                  return x;
-               }();
+               }
                y = target_y;
             }
          }
@@ -166,6 +175,9 @@ single_target_result select_single_target(const std::array<combatant, 8>& enemie
 
 battle_result do_battle(events::battle_names battle) noexcept
 {
+   gba::keypad_status keypad;
+   keypad.update();
+   keypad.update();
    disable_all_sprites();
 
    const auto battle_enemies = battles[static_cast<unsigned int>(battle)];
@@ -335,7 +347,7 @@ battle_result do_battle(events::battle_names battle) noexcept
    }
 
    while (true) {
-      const auto select_result = select_single_target(enemies, false);
+      const auto select_result = select_single_target(keypad, enemies, default_target::enemies, true, 3, 0);
       if (std::holds_alternative<soft_reset>(select_result)) {
          return battle_result::soft_reset;
       }
@@ -343,14 +355,40 @@ battle_result do_battle(events::battle_names battle) noexcept
          const auto [targetting_enemies, x, y] = *std::get_if<single_target_choice>(&select_result);
          if (targetting_enemies) {
             const auto enemy_no = calc_enemy_offset(x, y);
+            const auto base_loc = enemy_locs[enemy_no];
             const gba::obj enemy_obj{127 - enemy_no};
             if (enemies[enemy_no].cur_hp == 0) {
                enemies[enemy_no].cur_hp = 1;
-               enemy_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
+               enemy_obj.set_attr0(
+                  gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::rot_scale::disable));
+               enemy_obj.set_loc(base_loc.first, base_loc.second);
             }
             else {
                enemies[enemy_no].cur_hp = 0;
-               enemy_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
+               gba::rot_scale_params test{};
+               test.a = gba::float_to_fixed(1.0);
+               test.b = 0;
+               test.c = 0;
+               test.d = gba::float_to_fixed(1.0);
+               gba::set_obj_rot_scale(1, test);
+               using namespace gba::obj_opt;
+               enemy_obj.set_attr0(gba::obj_attr0_options{}.set(double_size::disable).set(rot_scale::enable));
+               enemy_obj.set_attr1(gba::obj_attr1_options{}.set(rot_scale_param::p1));
+               // Enabling rot/scale means we need to move the sprite to have it remain in the same place
+               enemy_obj.set_loc(base_loc.first - 16, base_loc.second - 16);
+               for (int i = 0; i < 16; ++i) {
+                  test.b = 0b0000'0001'0000'0000 * i * 2;
+                  // test.c = test.b;
+                  keypad.update();
+                  if (keypad.soft_reset_buttons_held()) {
+                     break;
+                  }
+                  gba::set_obj_rot_scale(1, test);
+                  wait_one_frame();
+               }
+
+               enemy_obj.set_attr0(
+                  gba::obj_attr0_options{}.set(gba::obj_opt::display::disable).set(gba::obj_opt::rot_scale::disable));
             }
          }
       }

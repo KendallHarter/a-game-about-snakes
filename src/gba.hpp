@@ -1,6 +1,7 @@
 #ifndef GBA_HPP
 #define GBA_HPP
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -1383,6 +1384,60 @@ inline void set_interrupt_handler(interrupt_func_ptr handler) noexcept
    volatile interrupt_func_ptr* interrupt_ptr = reinterpret_cast<interrupt_func_ptr*>(0x3007FFC);
    *interrupt_ptr = detail::interrupt_handler;
    detail::interrupt_impl = handler;
+}
+
+// TODO: Rewrite all of these with a fixed point class
+consteval std::uint16_t float_to_fixed(double f) noexcept
+{
+   const auto max_fraction = 0b0'0000000'11111111;
+   const auto max_integer = 0b0'1111111'00000000 >> 8;
+   const bool is_negative = f < 0.0;
+   double integral;
+   const auto fraction = std::abs(std::modf(f, &integral));
+   const auto frac_part = std::clamp(static_cast<int>(fraction * max_fraction), 0, max_fraction);
+   const auto int_part = std::clamp(static_cast<int>(std::abs(integral)), 0, max_integer);
+   const auto ret_val = (int_part << 8) | frac_part;
+   return is_negative ? ~ret_val : ret_val;
+}
+
+struct rot_scale_params {
+   union {
+      std::uint16_t a;
+      std::uint16_t dx;
+   };
+   union {
+      std::uint16_t b;
+      std::uint16_t dmx;
+   };
+   union {
+      std::uint16_t c;
+      std::uint16_t dy;
+   };
+   union {
+      std::uint16_t d;
+      std::uint16_t dmy;
+   };
+};
+
+inline void set_obj_rot_scale(int num, const rot_scale_params& params) noexcept
+{
+   GBA_ASSERT(num >= 0 && num < 32);
+   // We divide by 2 since we're using std::uint16_t
+   constexpr auto offset_per_num = 0x20 / 2;
+   volatile std::uint16_t* const param_locs[]{
+      reinterpret_cast<std::uint16_t*>(0x07000006),
+      reinterpret_cast<std::uint16_t*>(0x0700000E),
+      reinterpret_cast<std::uint16_t*>(0x07000016),
+      reinterpret_cast<std::uint16_t*>(0x0700001E),
+   };
+   const auto write_loc = [&](int i) noexcept -> volatile std::uint16_t*
+   {
+      return param_locs[i] + offset_per_num * num;
+   };
+   *write_loc(0) = params.a;
+   *write_loc(1) = params.b;
+   *write_loc(2) = params.c;
+   *write_loc(3) = params.d;
 }
 
 } // namespace gba

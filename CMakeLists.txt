@@ -324,6 +324,13 @@ endfunction()
 # Main build instructions
 ############################
 
+# Some generators (e.g., make) require the directories to exist prior to running the commands,
+# rather than creating the directories that things are output to
+# So, create all the common directories ahead of time
+foreach(dir "bitmaps" "events" "graphics" "music" "headers/generated/enemy_graphics")
+   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated/${dir}")
+endforeach()
+
 # Process battles
 add_custom_command(
    OUTPUT
@@ -424,6 +431,7 @@ add_custom_target(enemy_graphics
 )
 
 # Do main stuff
+
 process_animation(walk obj_pal0/snake)
 
 process_paletted_image(font bg_pal0)

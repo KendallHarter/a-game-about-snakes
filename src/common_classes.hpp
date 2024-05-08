@@ -154,6 +154,11 @@ struct battle {
    std::array<std::uint16_t, 8> enemy_indexes;
 };
 
+enum struct default_target {
+   enemies,
+   players
+};
+
 namespace detail {
 
 template<std::size_t>
