@@ -28,14 +28,15 @@ struct walker_save_data {
 struct save_data {
    std::array<char, 5> exists_text;
    events::flags_t event_flags;
-   std::underlying_type_t<events::map_names> map_index;
+   events::map_names map_index;
    std::uint8_t num_walkers;
    std::uint8_t event_layer_no;
    std::array<walker_save_data, max_num_walkers - 1> walker_data;
    std::uint16_t player_x;
    std::uint16_t player_y;
    const obj_animation_frame* player_animation;
-   std::array<combatant, 4> player_stats = starting_player_stats;
+   std::array<combatant, 4> player_stats;
+   std::array<std::array<char8_t, max_name_len>, 4> player_names;
    std::uint64_t frame_count;
 
    void save_map_data(
@@ -68,7 +69,7 @@ struct save_data {
       // This is _normally_ bad, but we know this is standard layout so just setting it to zero should be fine
       #pragma GCC diagnostic push
       #pragma GCC diagnostic ignored "-Wclass-memaccess"
-      std::memset(this, 0, sizeof(save_data));
+      std::memset(this, 0, sizeof(*this));
       #pragma GCC diagnostic pop
       // clang-format on
    }

@@ -451,6 +451,9 @@ process_maps(test_map test_map2)
 process_bitmap_image(title)
 process_bitmap_image(game_over)
 
+process_screen(file_select)
+process_screen(naming_screen)
+
 add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp src/battle.cpp)
 fix_gba_target(a_game_about_snakes)
 add_executable(music_tester gba_tools/music_tester.cpp)
@@ -462,7 +465,17 @@ target_include_directories(a_game_about_snakes
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes
-   walk obj_pal0 obj_pal1 obj_pal2 obj_pal3 bg_pal0 test_tileset test_map font events enemy_graphics battles game_over title)
+   walk
+   obj_pal0 obj_pal1 obj_pal2 obj_pal3
+   bg_pal0
+   test_tileset
+   test_map test_map2
+   font
+   events
+   enemy_graphics
+   battles
+   game_over title
+   file_select naming_screen)
 
 target_include_directories(music_tester
    PRIVATE

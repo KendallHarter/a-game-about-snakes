@@ -2,9 +2,14 @@
 
 #include "constants.hpp"
 
+#include "generated/bg_pal0.hpp"
+#include "generated/file_select.hpp"
+#include "generated/font.hpp"
 #include "generated/game_over.hpp"
+#include "generated/naming_screen.hpp"
 
 #include <iterator>
+#include <ranges>
 
 void disable_all_sprites() noexcept
 {
@@ -68,14 +73,15 @@ void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, 
 
 void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept
 {
+   gba::lcd.set_options(gba::lcd_options{}.set(gba::lcd_opt::forced_blank::on));
+   disable_all_sprites();
+   gba::dma3_copy(std::begin(bitmap), std::end(bitmap), gba::bg_char_tile_loc32(0));
    {
       using namespace gba::lcd_opt;
       gba::lcd.set_options(
          gba::lcd_options{}.set(bg_mode::mode_3).set(display_bg2::on).set(display_obj::on).set(forced_blank::off));
       // We don't need to worry about the scroll because mode 3 ignores it
    }
-   disable_all_sprites();
-   gba::dma3_copy(std::begin(bitmap), std::end(bitmap), gba::bg_char_tile_loc32(0));
 }
 
 void do_game_over() noexcept
@@ -89,5 +95,279 @@ void do_game_over() noexcept
    // so can just return if the soft reset keys are held
    while (!keypad.a_pressed() && !keypad.soft_reset_buttons_held()) {
       keypad.update();
+   }
+}
+
+void write_at(gba::bg_opt::screen_base_block loc, const char8_t* c, int start_x, int start_y) noexcept
+{
+   auto x = start_x;
+   auto y = start_y;
+   for (int i = 0; c[i] != u8'\0'; ++i) {
+      if (c[i] == u8'\n') {
+         x = start_x;
+         y += 1;
+      }
+      else {
+         gba::bg_screen_loc16(loc)[x + y * 32] = static_cast<char>(c[i]);
+         x += 1;
+      }
+   }
+}
+
+void write_at_n(gba::bg_opt::screen_base_block loc, const char8_t* c, int n, int start_x, int start_y) noexcept
+{
+   auto x = start_x;
+   auto y = start_y;
+   for (int i = 0; i < n; ++i) {
+      if (c[i] == u8'\n') {
+         x = start_x;
+         y += 1;
+      }
+      else {
+         gba::bg_screen_loc16(loc)[x + y * 32] = static_cast<char>(c[i]);
+         x += 1;
+      }
+   }
+}
+
+void init_font() noexcept
+{
+   gba::dma3_copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::bg_palette_addr32(0));
+   gba::dma3_copy(std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::bg_char_tile_loc32(0));
+}
+
+menu_choice do_menu(
+   gba::bg_opt::screen_base_block loc,
+   int x,
+   int y,
+   menu_back_out back_out_option,
+   std::span<const char8_t* const> options,
+   int* cursor_loc) noexcept
+{
+   // Write options to start
+   for (const auto&& [i, opt] : std::views::enumerate(options)) {
+      write_at(loc, opt, x + 1, y + i);
+   }
+   gba::keypad_status keypad;
+   keypad.update();
+   keypad.update();
+   int choice_if_not_provided = 0;
+   if (!cursor_loc) {
+      cursor_loc = &choice_if_not_provided;
+   }
+   gba::bg_screen_loc16(loc)[x + (y + *cursor_loc) * 32] = arrow_with_background;
+   while (true) {
+      keypad.update();
+      const auto start_choice = *cursor_loc;
+      if (keypad.down_pressed()) {
+         *cursor_loc += 1;
+      }
+      else if (keypad.up_pressed()) {
+         *cursor_loc -= 1;
+      }
+
+      // loop around
+      if (*cursor_loc < 0) {
+         *cursor_loc = options.size() - 1;
+      }
+      else if (*cursor_loc >= static_cast<int>(options.size())) {
+         *cursor_loc = 0;
+      }
+
+      // erase/redraw arrow if needed
+      if (*cursor_loc != start_choice) {
+         gba::bg_screen_loc16(loc)[x + (y + start_choice) * 32] = ' ';
+         gba::bg_screen_loc16(loc)[x + (y + *cursor_loc) * 32] = arrow_with_background;
+      }
+
+      if (keypad.a_pressed()) {
+         // Draw a hollow arrow at the location, which will either be used or erased
+         gba::bg_screen_loc16(loc)[x + (y + *cursor_loc) * 32] = arrow_hollow_background;
+         return menu_choice{*cursor_loc};
+      }
+      else if (keypad.b_pressed() && back_out_option == menu_back_out::allowed) {
+         return menu_choice::b_pressed;
+      }
+      else if (keypad.soft_reset_buttons_held()) {
+         return menu_choice::soft_reset_pressed;
+      }
+   }
+}
+
+menu_choice select_save_file(file_must_exist must_exist, int* cursor_loc) noexcept
+{
+   disable_all_sprites();
+   // Make this a parameter?
+   static constexpr auto loc = gba::bg_opt::screen_base_block::b58;
+
+   // Make this an external requirement?
+   {
+      using namespace gba::bg_opt;
+      gba::bg0.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(loc).set(priority::p0));
+      gba::bg0.set_scroll(0, 0);
+   }
+   {
+      using namespace gba::lcd_opt;
+      gba::lcd.set_options(gba::lcd_options{}.set(display_bg0::on).set(bg_mode::mode_0).set(forced_blank::off));
+   }
+
+   // Set the background to black
+   gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0x00, 0x00, 0x00);
+
+   copy_screen(screens::file_select, loc);
+   int cursor_loc_if_not_provided = 0;
+   if (!cursor_loc) {
+      cursor_loc = &cursor_loc_if_not_provided;
+   }
+   static constexpr std::pair<int, int> cursor_locs[]{{4, 5}, {19, 5}, {4, 13}, {19, 13}};
+   static constexpr auto calc_offset = [](int x, int y) noexcept { return x + y * 2; };
+
+   int x = *cursor_loc & 1;
+   int y = static_cast<int>(*cursor_loc > 1);
+   gba::keypad_status keypad;
+   keypad.update();
+   keypad.update();
+
+   const auto [init_draw_x, init_draw_y] = cursor_locs[calc_offset(x, y)];
+   gba::bg_screen_loc16(loc)[init_draw_x + init_draw_y * 32] = arrow_with_background;
+   while (true) {
+      keypad.update();
+
+      if (keypad.b_pressed()) {
+         break;
+      }
+      if (keypad.soft_reset_buttons_held()) {
+         return menu_choice::soft_reset_pressed;
+      }
+
+      const auto start_x = x;
+      const auto start_y = y;
+
+      if (keypad.right_pressed() || keypad.left_pressed()) {
+         x = (x == 0 ? 1 : 0);
+      }
+
+      if (keypad.up_pressed() || keypad.down_pressed()) {
+         y = (y == 0 ? 1 : 0);
+      }
+
+      if (x != start_x || y != start_y) {
+         const auto [erase_x, erase_y] = cursor_locs[calc_offset(start_x, start_y)];
+         const auto [draw_x, draw_y] = cursor_locs[calc_offset(x, y)];
+         gba::bg_screen_loc16(loc)[erase_x + erase_y * 32] = ' ';
+         gba::bg_screen_loc16(loc)[draw_x + draw_y * 32] = arrow_with_background;
+      }
+   }
+   return menu_choice::b_pressed;
+}
+
+naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noexcept
+{
+   GBA_ASSERT(max_length <= max_name_len);
+   std::array<char8_t, max_name_len> to_ret;
+   std::fill(to_ret.begin(), to_ret.end(), '\0');
+
+   static constexpr auto grid_length = 14;
+   static constexpr auto grid_height = 7;
+   static constexpr std::array<std::array<char, grid_length>, grid_height> character_mapping = {
+      {{'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'},
+       {'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '*', '+'},
+       {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n'},
+       {'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', ',', '-'},
+       {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '/', '\\', '|'},
+       {'!', '"', '#', '$', '%', '&', '\'', '(', ')', '^', '_', '`', '[', ']'},
+       {'{', '}', '~', '<', '=', '>', ':', ';', '@', '?', ' ', ' ', ' ', ' '}}};
+
+   disable_all_sprites();
+
+   static constexpr auto loc = gba::bg_opt::screen_base_block::b58;
+   {
+      using namespace gba::bg_opt;
+      gba::bg0.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(loc).set(priority::p0));
+      gba::bg0.set_scroll(0, 0);
+   }
+   {
+      using namespace gba::lcd_opt;
+      gba::lcd.set_options(gba::lcd_options{}.set(display_bg0::on).set(bg_mode::mode_0).set(forced_blank::off));
+   }
+
+   // Set the background to black
+   gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0x00, 0x00, 0x00);
+   copy_screen(screens::naming_screen, loc);
+   write_at(loc, prompt, 1, 1);
+   gba::keypad_status keypad;
+   keypad.update();
+   keypad.update();
+
+   static constexpr auto name_x = 1;
+   static constexpr auto name_y = 3;
+
+   static constexpr auto calc_offset = [](int x, int y) { return 1 + x * 2 + (6 + y * 2) * 32; };
+   static constexpr auto calc_name_offset = [](int loc) { return name_x + loc + (name_y) * 32; };
+
+   auto x = 0;
+   auto y = 0;
+   int input_loc = 0;
+
+   gba::bg_screen_loc16(loc)[calc_offset(x, y)] = arrow_with_background;
+   gba::bg_screen_loc16(loc)[calc_name_offset(0)] = '_';
+
+   while (true) {
+      keypad.update();
+
+      if (keypad.soft_reset_buttons_held()) {
+         return soft_reset_pressed{};
+      }
+      else if (keypad.start_pressed() && input_loc > 0) {
+         return to_ret;
+      }
+
+      const auto old_x = x;
+      const auto old_y = y;
+
+      if (keypad.left_pressed()) {
+         x -= 1;
+         if (x < 0) {
+            x = grid_length - 1;
+         }
+      }
+      else if (keypad.right_pressed()) {
+         x += 1;
+         if (x >= grid_length) {
+            x = 0;
+         }
+      }
+      if (keypad.up_pressed()) {
+         y -= 1;
+         if (y < 0) {
+            y = grid_height - 1;
+         }
+      }
+      else if (keypad.down_pressed()) {
+         y += 1;
+         if (y >= grid_height) {
+            y = 0;
+         }
+      }
+
+      if (old_x != x || old_y != y) {
+         gba::bg_screen_loc16(loc)[calc_offset(old_x, old_y)] = ' ';
+         gba::bg_screen_loc16(loc)[calc_offset(x, y)] = arrow_with_background;
+      }
+
+      if (keypad.a_pressed() && input_loc < max_length - 1) {
+         to_ret[input_loc] = static_cast<char8_t>(character_mapping[y][x]);
+         gba::bg_screen_loc16(loc)[calc_name_offset(input_loc)] = to_ret[input_loc];
+         input_loc += 1;
+         if (input_loc < max_length - 1) {
+            gba::bg_screen_loc16(loc)[calc_name_offset(input_loc)] = '_';
+         }
+      }
+      else if (keypad.b_pressed() && input_loc > 0) {
+         gba::bg_screen_loc16(loc)[calc_name_offset(input_loc)] = ' ';
+         to_ret[input_loc] = u8'\0';
+         input_loc -= 1;
+         gba::bg_screen_loc16(loc)[calc_name_offset(input_loc)] = '_';
+      }
    }
 }

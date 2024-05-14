@@ -28,12 +28,12 @@ layer = layers[0]
 output_tiles = []
 
 assert layer["type"] == "tilelayer"
-for tile in layer["data"]:
+for i, tile in enumerate(layer["data"]):
    if tile == 0:
       output_tiles.append(0)
    else:
       # Don't support this because the GBA doesn't support it
-      assert not (tile & FLIPPED_DIAG_FLAG)
+      assert not (tile & FLIPPED_DIAG_FLAG), f"Tile at ({i % 30}, {i // 30}) has diagonally flipped flag, which is not supported"
       tile_no = tile & ~(FLIPPED_HORZ_FLAG | FLIPPED_VERT_FLAG | FLIPPED_DIAG_FLAG | FLIPPED_HEX_FLAG)
       tile_no -= 1
       flipped_horz = bool(tile & FLIPPED_HORZ_FLAG)

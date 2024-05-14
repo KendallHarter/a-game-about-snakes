@@ -1,6 +1,7 @@
 #include "gba.hpp"
 
 #include "common.hpp"
+#include "constants.hpp"
 #include "globals.hpp"
 #include "map_and_events.hpp"
 
@@ -59,7 +60,7 @@ int main()
 
       gba::obj arrow_obj{arrow_obj_num};
 
-      // TODO: Turn this into a separate menu function or the like
+      // We can't use the menu function because the text is sprite based
       auto selection = backup_data.exists() ? 2 : 0;
       const auto max_selection = backup_data.exists() ? 2 : 1;
 
@@ -74,18 +75,46 @@ int main()
          else if (keypad.up_pressed()) {
             selection -= 1;
          }
-         selection = std::clamp(selection, 0, max_selection);
+         if (selection < 0) {
+            selection = max_selection;
+         }
+         else if (selection > max_selection) {
+            selection = 0;
+         }
          arrow_obj.set_y(110 + selection * 8);
       }
 
-      map_engine::init();
-      if (selection == 2) {
+      if (selection == 0) {
+         map_engine::init();
+         current_data.set_to_zero();
+         current_data.player_stats = starting_player_stats;
+         static constexpr const char8_t* prompts[]{
+            u8"Name a green snake", u8"Next, a yellow snake", u8"Then, a red snake", u8"Finally, a blue snake"};
+         bool soft_reset = false;
+         for (auto&& [write_to, prompt] : std::views::zip(current_data.player_names, prompts)) {
+            const auto result = do_naming_screen(prompt, max_name_len);
+            if (std::holds_alternative<soft_reset_pressed>(result)) {
+               soft_reset = true;
+               break;
+            }
+            else {
+               write_to = *std::get_if<std::array<char8_t, max_name_len>>(&result);
+            }
+         }
+         if (soft_reset) {
+            break;
+         }
+         map_engine::run_map(map_engine::load_map{120, 72, events::map_names::test_map, 0, nullptr});
+      }
+      else if (selection == 1) {
+         // TODO: Load game
+         init_font();
+         select_save_file(file_must_exist::yes, nullptr);
+      }
+      else if (selection == 2) {
+         map_engine::init();
          current_data = backup_data;
          map_engine::run_map(map_engine::load_from_save{&current_data});
       }
-      else {
-         map_engine::run_map(map_engine::load_map{120, 72, events::map_names::test_map, 0, nullptr});
-      }
-      current_data.set_to_zero();
    }
 }

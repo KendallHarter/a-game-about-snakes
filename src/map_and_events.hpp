@@ -64,7 +64,7 @@ struct load_from_save {
 
 using map_load_option = std::variant<load_map, load_from_save>;
 
-void run_map(map_load_option opt) noexcept;
+void run_map(const map_load_option& opt) noexcept;
 
 } // namespace map_engine
 

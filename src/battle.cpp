@@ -117,7 +117,7 @@ single_target_result select_single_target(
                            | std::views::filter(can_target);
             if (!enemy_row.empty()) {
                // start scanning
-               constexpr int x_offsets[]{0, -1, 1, -2, 2, -3, 3};
+               static constexpr int x_offsets[]{0, -1, 1, -2, 2, -3, 3};
                for (const auto& x_off : x_offsets) {
                   const auto test_x = std::clamp(x + x_off, 0, 3);
                   if (can_target(enemies[calc_enemy_offset(test_x, target_y)])) {
@@ -212,8 +212,8 @@ battle_result do_battle(events::battle_names battle) noexcept
       draw_text_box(gba::bg_opt::screen_base_block::b58, 0, 14, 30, 6);
    }
 
-   constexpr auto base_y = 32;
-   constexpr std::pair<std::int16_t, std::int16_t> enemy_locs[]{
+   static constexpr auto base_y = 32;
+   static constexpr std::pair<std::int16_t, std::int16_t> enemy_locs[]{
       {128, base_y},
       {128, base_y + 44},
       {88, base_y},
@@ -223,7 +223,7 @@ battle_result do_battle(events::battle_names battle) noexcept
       {8, base_y},
       {8, base_y + 44},
    };
-   constexpr std::pair<std::int16_t, std::int16_t> player_locs[]{
+   static constexpr std::pair<std::int16_t, std::int16_t> player_locs[]{
       {200, base_y}, {200, base_y + 20}, {200, base_y + 40}, {200, base_y + 60}};
 
    // Due to weirdness with sprites on the same priority layers we put these sprites at the end of
@@ -377,11 +377,11 @@ battle_result do_battle(events::battle_names battle) noexcept
                // Enabling rot/scale means we need to move the sprite to have it remain in the same place
                enemy_obj.set_loc(base_loc.first - 16, base_loc.second - 16);
                for (int i = 0; i < 16; ++i) {
-                  test.b = 0b0000'0001'0000'0000 * i * 2;
+                  test.b = 0b0000'0001'0000'0000 * i;
                   // test.c = test.b;
                   keypad.update();
                   if (keypad.soft_reset_buttons_held()) {
-                     break;
+                     return battle_result::soft_reset;
                   }
                   gba::set_obj_rot_scale(1, test);
                   wait_one_frame();
