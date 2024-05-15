@@ -9,6 +9,7 @@
 #include <span>
 #include <variant>
 
+void disable_screen() noexcept;
 void disable_all_sprites() noexcept;
 void wait_one_frame() noexcept;
 void copy_screen(const std::uint16_t (&screen)[600], gba::bg_opt::screen_base_block loc) noexcept;
@@ -17,7 +18,15 @@ void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, 
 void do_game_over() noexcept;
 void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept;
 void write_at(gba::bg_opt::screen_base_block loc, const char8_t* c, int start_x, int start_y) noexcept;
+// Displays n characters of c at the specified location; ignores \0 characters when printing
 void write_at_n(gba::bg_opt::screen_base_block loc, const char8_t* c, int n, int start_x, int start_y) noexcept;
+
+template<std::size_t N>
+void write_at(gba::bg_opt::screen_base_block loc, const char8_t (&c)[N], int start_x, int start_y) noexcept
+{
+   write_at_n(loc, c, N - 1, start_x, start_y);
+}
+
 void init_font() noexcept;
 
 enum struct menu_back_out {
@@ -62,8 +71,7 @@ enum struct file_must_exist {
 ///
 /// @pre Text graphics are loaded at bg tiles 0-127
 /// @param must_exist If the selected file must already exist
-/// @param cursor_loc A pointer to save cursor memory to/the default location, or nullptr to default to the first file
-menu_choice select_save_file(file_must_exist must_exist, int* cursor_loc) noexcept;
+menu_choice select_save_file(file_must_exist must_exist) noexcept;
 
 struct soft_reset_pressed {};
 using naming_screen_result = std::variant<soft_reset_pressed, std::array<char8_t, max_name_len>>;
@@ -73,6 +81,14 @@ using naming_screen_result = std::variant<soft_reset_pressed, std::array<char8_t
 /// @param max_length The maximum name length allowed
 /// @return Either soft_reset_pressed if soft reset was pressed or the name that was entered
 naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noexcept;
+
+/// @brief Writes an unsigned number to a buffer
+///
+/// Assumes that the number is at most buffer length digits long
+/// @param number The number to convert
+/// @param buffer The buffer to write to
+/// @param lead_char The leading character to write before any character occurs
+void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char);
 
 template<typename... T>
 struct overload_set : T... {

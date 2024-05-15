@@ -15,6 +15,11 @@ struct save_data;
 
 namespace map_engine {
 
+enum struct move_walkers {
+   yes,
+   no
+};
+
 struct camera {
    int x;
    int y;
@@ -45,7 +50,8 @@ struct walker {
       const gba::obj obj,
       const camera cam,
       const map_data& map,
-      const static_vector<walker*, max_num_walkers>& walkers) noexcept;
+      const static_vector<walker*, max_num_walkers>& walkers,
+      move_walkers should_move) noexcept;
 };
 
 void init() noexcept;

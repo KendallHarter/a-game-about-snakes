@@ -1309,6 +1309,11 @@ inline interrupt_flag operator|(interrupt_flag lhs, interrupt_flag rhs) noexcept
    return static_cast<interrupt_flag>(static_cast<std::uint16_t>(lhs) | static_cast<std::uint16_t>(rhs));
 }
 
+inline std::uint16_t operator&(interrupt_flag lhs, interrupt_flag rhs) noexcept
+{
+   return static_cast<std::uint16_t>(lhs) & static_cast<std::uint16_t>(rhs);
+}
+
 // This must be called first to enable interrupts in general
 inline void master_enable_interrupts() noexcept
 {
@@ -1332,6 +1337,12 @@ inline void acknowledge_interrupts(interrupt_flag flag) noexcept
 {
    volatile std::uint16_t* interrupt_acknowledge = reinterpret_cast<std::uint16_t*>(0x0400'0202);
    *interrupt_acknowledge = static_cast<std::uint16_t>(flag);
+}
+
+inline interrupt_flag get_occurred_interrupts() noexcept
+{
+   volatile std::uint16_t* interrupts_occurred_loc = reinterpret_cast<std::uint16_t*>(0x0400'0202);
+   return static_cast<interrupt_flag>(*interrupts_occurred_loc);
 }
 
 inline bool in_vblank() noexcept { return *(volatile std::uint16_t*)(0x4000004) & 1; }
@@ -1375,7 +1386,11 @@ namespace detail {
 
 inline interrupt_func_ptr interrupt_impl = nullptr;
 
-[[gnu::target("arm")]] inline void interrupt_handler() noexcept { interrupt_impl(); }
+[[gnu::target("arm")]] inline void interrupt_handler() noexcept
+{
+   GBA_ASSERT(interrupt_impl && "Interrupt handler not set!");
+   interrupt_impl();
+}
 
 } // namespace detail
 
@@ -1384,6 +1399,13 @@ inline void set_interrupt_handler(interrupt_func_ptr handler) noexcept
    volatile interrupt_func_ptr* interrupt_ptr = reinterpret_cast<interrupt_func_ptr*>(0x3007FFC);
    *interrupt_ptr = detail::interrupt_handler;
    detail::interrupt_impl = handler;
+}
+
+// TODO: Make this more robust instead of only allowing it to generate vblank interrupts
+inline void enable_vblank_interrupts() noexcept
+{
+   volatile std::uint16_t* lcd_interrupt_control = reinterpret_cast<std::uint16_t*>(0x0400'0004);
+   *lcd_interrupt_control = 0b0000'0000'0000'1000;
 }
 
 // TODO: Rewrite all of these with a fixed point class

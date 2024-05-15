@@ -97,83 +97,86 @@ void walker::step(
    const gba::obj obj,
    const camera cam,
    const map_data& map,
-   const static_vector<walker*, max_num_walkers>& walkers) noexcept
+   const static_vector<walker*, max_num_walkers>& walkers,
+   move_walkers should_move) noexcept
 {
-   const auto start_x_change = x_change;
-   const auto start_y_change = y_change;
-   if (x_change != 0 || y_change != 0) {
-      // Check for tile collision
-      const auto is_collision = [&](int x, int y) { return map.is_collision_tile(x / 8, (y + 8) / 8); };
-      const auto fix_loc_from_change = [](int loc, int change) noexcept {
-         return change > 0 ? (loc + change) / 8 * 8 : (loc + change + 7) / 8 * 8;
-      };
-      for (const auto& y_offset : {0, 7}) {
-         if (is_collision(x + x_change, y + y_offset) || is_collision(x + x_change + 7, y + y_offset)) {
-            x = fix_loc_from_change(x, x_change);
-            x_change = 0;
+   if (should_move == move_walkers::yes) {
+      const auto start_x_change = x_change;
+      const auto start_y_change = y_change;
+      if (x_change != 0 || y_change != 0) {
+         // Check for tile collision
+         const auto is_collision = [&](int x, int y) { return map.is_collision_tile(x / 8, (y + 8) / 8); };
+         const auto fix_loc_from_change = [](int loc, int change) noexcept {
+            return change > 0 ? (loc + change) / 8 * 8 : (loc + change + 7) / 8 * 8;
+         };
+         for (const auto& y_offset : {0, 7}) {
+            if (is_collision(x + x_change, y + y_offset) || is_collision(x + x_change + 7, y + y_offset)) {
+               x = fix_loc_from_change(x, x_change);
+               x_change = 0;
+            }
          }
-      }
-      for (const auto& x_offset : {0, 7}) {
-         if (is_collision(x + x_offset, y + y_change) || is_collision(x + x_offset, y + y_change + 7)) {
-            y = fix_loc_from_change(y, y_change);
-            y_change = 0;
+         for (const auto& x_offset : {0, 7}) {
+            if (is_collision(x + x_offset, y + y_change) || is_collision(x + x_offset, y + y_change + 7)) {
+               y = fix_loc_from_change(y, y_change);
+               y_change = 0;
+            }
+         }
+
+         // Check for walker collision
+         for (const auto& walk : walkers) {
+            if (walk == this) {
+               continue;
+            }
+            if (x_change != 0 && collision({x + x_change, y + 8, 8, 8}, {walk->x, walk->y + 8, 8, 8})) {
+               x = x_change < 0 ? walk->x + 8 : walk->x - 8;
+               x_change = 0;
+            }
+            if (y_change != 0 && collision({x, y + y_change + 8, 8, 8}, {walk->x, walk->y + 8, 8, 8})) {
+               y = y_change < 0 ? walk->y + 8 : walk->y - 8;
+               y_change = 0;
+            }
          }
       }
 
-      // Check for walker collision
-      for (const auto& walk : walkers) {
-         if (walk == this) {
-            continue;
-         }
-         if (x_change != 0 && collision({x + x_change, y + 8, 8, 8}, {walk->x, walk->y + 8, 8, 8})) {
-            x = x_change < 0 ? walk->x + 8 : walk->x - 8;
-            x_change = 0;
-         }
-         if (y_change != 0 && collision({x, y + y_change + 8, 8, 8}, {walk->x, walk->y + 8, 8, 8})) {
-            y = y_change < 0 ? walk->y + 8 : walk->y - 8;
-            y_change = 0;
+      if (x_change == 0 && y_change == 0) {
+         constexpr std::array<std::pair<const obj_animation_frame*, const obj_animation_frame*>, 4> idle_mapping{
+            {{animations::walk_left, animations::walk_left_idle},
+             {animations::walk_right, animations::walk_right_idle},
+             {animations::walk_down, animations::walk_down_idle},
+             {animations::walk_up, animations::walk_up_idle}}};
+         for (const auto& [from, to] : idle_mapping) {
+            if (handler.current_animation() == from) {
+               handler.change_animation(obj, to);
+            }
          }
       }
-   }
 
-   if (x_change == 0 && y_change == 0) {
-      constexpr std::array<std::pair<const obj_animation_frame*, const obj_animation_frame*>, 4> idle_mapping{
-         {{animations::walk_left, animations::walk_left_idle},
-          {animations::walk_right, animations::walk_right_idle},
-          {animations::walk_down, animations::walk_down_idle},
-          {animations::walk_up, animations::walk_up_idle}}};
-      for (const auto& [from, to] : idle_mapping) {
-         if (handler.current_animation() == from) {
-            handler.change_animation(obj, to);
+      if (start_y_change < 0) {
+         if (prev_x_change == 0 || prev_y_change > 0) {
+            handler.change_animation(obj, animations::walk_up);
          }
       }
-   }
+      else if (start_y_change > 0) {
+         if (prev_x_change == 0 || prev_y_change < 0) {
+            handler.change_animation(obj, animations::walk_down);
+         }
+      }
+      if (start_x_change < 0) {
+         if (prev_y_change == 0 || prev_x_change > 0) {
+            handler.change_animation(obj, animations::walk_left);
+         }
+      }
+      else if (start_x_change > 0) {
+         if (prev_y_change == 0 || prev_x_change < 0) {
+            handler.change_animation(obj, animations::walk_right);
+         }
+      }
 
-   if (start_y_change < 0) {
-      if (prev_x_change == 0 || prev_y_change > 0) {
-         handler.change_animation(obj, animations::walk_up);
-      }
+      x += x_change;
+      y += y_change;
+      prev_x_change = x_change;
+      prev_y_change = y_change;
    }
-   else if (start_y_change > 0) {
-      if (prev_x_change == 0 || prev_y_change < 0) {
-         handler.change_animation(obj, animations::walk_down);
-      }
-   }
-   if (start_x_change < 0) {
-      if (prev_y_change == 0 || prev_x_change > 0) {
-         handler.change_animation(obj, animations::walk_left);
-      }
-   }
-   else if (start_x_change > 0) {
-      if (prev_y_change == 0 || prev_x_change < 0) {
-         handler.change_animation(obj, animations::walk_right);
-      }
-   }
-
-   x += x_change;
-   y += y_change;
-   prev_x_change = x_change;
-   prev_y_change = y_change;
 
    const auto adj_x = x - cam.x;
    const auto adj_y = y - cam.y;
@@ -191,10 +194,7 @@ void walker::step(
 void init() noexcept
 {
    init_font();
-   {
-      using namespace gba::lcd_opt;
-      gba::lcd.set_options(gba::lcd_options{}.set(forced_blank::on));
-   }
+   disable_screen();
    // Copy palettes in
    gba::dma3_copy(std::begin(obj_pal0::palette), std::end(obj_pal0::palette), gba::obj_palette_addr32(0));
    gba::dma3_copy(std::begin(obj_pal1::palette), std::end(obj_pal1::palette), gba::obj_palette_addr32(1));
@@ -309,13 +309,13 @@ void run_map(const map_load_option& opt) noexcept
 
    // Update all the events to start so they appear properly
    center_camera_on(player);
-   const auto step_walkers = [&]() noexcept {
+   const auto step_walkers = [&](move_walkers should_move) noexcept {
       sort_walkers_by_y();
       for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
-         walk->step(gba::obj{i}, cam, map, walker_pointers);
+         walk->step(gba::obj{i}, cam, map, walker_pointers, should_move);
       }
    };
-   step_walkers();
+   step_walkers(move_walkers::no);
 
    // Draw both layers and scroll them
    draw_layer_tiles(cam, low_priority_screen_base, map.low_priority_tiles, map.width);
@@ -392,7 +392,7 @@ void run_map(const map_load_option& opt) noexcept
                   *change = 0;
                }
             }
-            step_walkers();
+            step_walkers(move_walkers::yes);
             update_screen();
             // Do this at the end so the facing direction is correct
             keypad.update();
@@ -408,7 +408,7 @@ void run_map(const map_load_option& opt) noexcept
          for (const auto& change : changes) {
             *change = 0;
          }
-         step_walkers();
+         step_walkers(move_walkers::yes);
          update_screen();
          wait_one_frame();
       };
@@ -435,7 +435,7 @@ void run_map(const map_load_option& opt) noexcept
             // Swap to back and remove instead of erase because order doesn't matter
             std::swap(walker_pointers.back(), *loc);
             walker_pointers.pop_back();
-            step_walkers();
+            step_walkers(move_walkers::no);
          } break;
 
          case events::move_player: {
@@ -456,7 +456,7 @@ void run_map(const map_load_option& opt) noexcept
             const auto [x_change, y_change] = events::get_args<events::teleport_self>(i, event);
             cur_walker->x += x_change;
             cur_walker->y += y_change;
-            step_walkers();
+            step_walkers(move_walkers::yes);
          } break;
 
          case events::change_direction: {
@@ -470,7 +470,7 @@ void run_map(const map_load_option& opt) noexcept
             case left: cur_walker->handler.change_animation(obj, animations::walk_left_idle); break;
             case right: cur_walker->handler.change_animation(obj, animations::walk_right_idle); break;
             }
-            step_walkers();
+            step_walkers(move_walkers::yes);
          } break;
 
          case events::set_flag: {
@@ -545,9 +545,7 @@ void run_map(const map_load_option& opt) noexcept
             for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
                walk->handler.refresh(gba::obj{i});
             }
-            // TODO: We don't really want to step walkers here (because it forces movement, etc.)
-            // But it fixes graphical glitches so we'll do it for now
-            step_walkers();
+            step_walkers(move_walkers::no);
             update_screen();
             enable_screen();
          } break;
@@ -582,8 +580,10 @@ void run_map(const map_load_option& opt) noexcept
       }
 
       if (keypad.start_pressed()) {
-         constexpr auto options = std::to_array<const char8_t*>({u8"Characters", u8"Save"});
-         constexpr auto max_len = std::ranges::max(options | std::views::transform(u8strlen));
+         static constexpr auto options = std::to_array<const char8_t*>({u8"Characters", u8"Save"});
+         static constexpr auto character_opt = 0;
+         static constexpr auto save_opt = 1;
+         static constexpr auto max_len = std::ranges::max(options | std::views::transform(u8strlen));
          draw_text_box(text_screen_base, screen_tile_width - max_len - 3, 0, max_len + 3, options.size() + 2);
          const auto choice = do_menu(
             text_screen_base,
@@ -592,14 +592,49 @@ void run_map(const map_load_option& opt) noexcept
             menu_back_out::allowed,
             options,
             &start_menu_default_choice);
-         if (choice == menu_choice::b_pressed) {
+         switch (choice) {
+         case menu_choice::b_pressed: {
             // Do nothing
-         }
-         else if (choice == menu_choice::soft_reset_pressed) {
+         } break;
+
+         case menu_choice::soft_reset_pressed: {
             return;
-         }
-         else {
-            // TODO: Things
+         } break;
+
+         // this is really ugly but I don't know a better way of doing it...
+         // clang-format off
+         #pragma GCC diagnostic push
+         #pragma GCC diagnostic ignored "-Wswitch"
+         // clang-format on
+         case menu_choice{character_opt}: {
+            ;
+         } break;
+
+         case menu_choice{save_opt}: {
+            const auto save_choice = select_save_file(file_must_exist::no);
+            if (save_choice == menu_choice::b_pressed) {
+               // Do nothing
+            }
+            else if (save_choice == menu_choice::soft_reset_pressed) {
+               return;
+            }
+            else {
+               do_save(current_data);
+               save_to_file(current_data, std::to_underlying(save_choice));
+            }
+            disable_screen();
+            init();
+            init_sprites();
+            for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
+               walk->handler.refresh(gba::obj{i});
+            }
+            step_walkers(move_walkers::no);
+            update_screen();
+            enable_screen();
+         } break;
+         // clang-format off
+         #pragma GCC diagnostic pop
+            // clang-format on
          }
          clear_screen(text_screen_base);
       }
@@ -672,7 +707,7 @@ void run_map(const map_load_option& opt) noexcept
 
                   walk->handler.change_animation(gba::obj{i * 2}, to_anim);
                   // process walkers so animations update
-                  step_walkers();
+                  step_walkers(move_walkers::yes);
                   update_screen();
                   const auto event_no = walk->base->event_index;
                   const auto cur_event = events::data[event_no];
@@ -708,7 +743,7 @@ void run_map(const map_load_option& opt) noexcept
          // I want to use std::visit and an overload set, but direct returning is important
          // so that we don't end up stack overflowing
          if (std::holds_alternative<no_event_occured>(event_result)) {
-            step_walkers();
+            step_walkers(move_walkers::yes);
             update_screen();
          }
          else if (std::holds_alternative<game_over>(event_result)) {

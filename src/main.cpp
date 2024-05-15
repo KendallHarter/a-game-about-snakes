@@ -10,6 +10,8 @@
 #include "generated/test_map.hpp"
 #include "generated/title.hpp"
 
+namespace {
+
 // Returns one-past the last sprite object used
 int display_sprite_text(int x, int y, int base_obj, const char8_t* to_display) noexcept
 {
@@ -36,9 +38,24 @@ int display_sprite_text(int x, int y, int base_obj, const char8_t* to_display) n
    return i + base_obj;
 }
 
+void interrupt_handler() noexcept
+{
+   const auto interrupts = gba::get_occurred_interrupts();
+   if (interrupts & gba::interrupt_flag::lcd_v_blank) {
+      current_data.frame_count += 1;
+      gba::acknowledge_interrupts(gba::interrupt_flag::lcd_v_blank);
+   }
+}
+
+} // end anonymous namespace
+
 int main()
 {
    gba::set_fast_mode();
+   gba::set_interrupt_handler(interrupt_handler);
+   gba::master_enable_interrupts();
+   gba::enable_vblank_interrupts();
+   gba::enable_interrupts(gba::interrupt_flag::lcd_v_blank);
    while (true) {
       display_bitmap(bitmap_title);
       // Copy font to objects for displaying options
@@ -61,7 +78,15 @@ int main()
       gba::obj arrow_obj{arrow_obj_num};
 
       // We can't use the menu function because the text is sprite based
-      auto selection = backup_data.exists() ? 2 : 0;
+      const bool save_data_exists = []() {
+         for (int i = 0; i < num_files; ++i) {
+            if (load_file_header(i).exists()) {
+               return true;
+            }
+         }
+         return false;
+      }();
+      auto selection = backup_data.exists() ? 2 : static_cast<int>(save_data_exists);
       const auto max_selection = backup_data.exists() ? 2 : 1;
 
       gba::keypad_status keypad;
@@ -85,7 +110,7 @@ int main()
       }
 
       if (selection == 0) {
-         map_engine::init();
+         init_font();
          current_data.set_to_zero();
          current_data.player_stats = starting_player_stats;
          static constexpr const char8_t* prompts[]{
@@ -101,15 +126,19 @@ int main()
                write_to = *std::get_if<std::array<char8_t, max_name_len>>(&result);
             }
          }
-         if (soft_reset) {
-            break;
+         if (!soft_reset) {
+            map_engine::init();
+            map_engine::run_map(map_engine::load_map{120, 72, events::map_names::test_map, 0, nullptr});
          }
-         map_engine::run_map(map_engine::load_map{120, 72, events::map_names::test_map, 0, nullptr});
       }
       else if (selection == 1) {
-         // TODO: Load game
          init_font();
-         select_save_file(file_must_exist::yes, nullptr);
+         const auto selection = select_save_file(file_must_exist::yes);
+         if (selection != menu_choice::b_pressed && selection != menu_choice::soft_reset_pressed) {
+            current_data = load_save_file(std::to_underlying(selection));
+            map_engine::init();
+            map_engine::run_map(map_engine::load_from_save{&current_data});
+         }
       }
       else if (selection == 2) {
          map_engine::init();

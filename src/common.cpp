@@ -1,6 +1,7 @@
 #include "common.hpp"
 
 #include "constants.hpp"
+#include "save_data.hpp"
 
 #include "generated/bg_pal0.hpp"
 #include "generated/file_select.hpp"
@@ -10,6 +11,8 @@
 
 #include <iterator>
 #include <ranges>
+
+void disable_screen() noexcept { gba::lcd.set_options(gba::lcd_options{}.set(gba::lcd_opt::forced_blank::on)); }
 
 void disable_all_sprites() noexcept
 {
@@ -123,6 +126,9 @@ void write_at_n(gba::bg_opt::screen_base_block loc, const char8_t* c, int n, int
          x = start_x;
          y += 1;
       }
+      else if (c[i] == u8'\0') {
+         continue;
+      }
       else {
          gba::bg_screen_loc16(loc)[x + y * 32] = static_cast<char>(c[i]);
          x += 1;
@@ -194,9 +200,20 @@ menu_choice do_menu(
    }
 }
 
-menu_choice select_save_file(file_must_exist must_exist, int* cursor_loc) noexcept
+menu_choice select_save_file(file_must_exist must_exist) noexcept
 {
    disable_all_sprites();
+
+   // If any file exists, load the last file used; otherwise use 0
+   const int cursor_loc = []() {
+      for (int i = 0; i < num_files; ++i) {
+         if (load_file_header(i).exists()) {
+            return load_global_data().last_save_data;
+         }
+      }
+      return static_cast<std::int8_t>(0);
+   }();
+
    // Make this a parameter?
    static constexpr auto loc = gba::bg_opt::screen_base_block::b58;
 
@@ -215,18 +232,49 @@ menu_choice select_save_file(file_must_exist must_exist, int* cursor_loc) noexce
    gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0x00, 0x00, 0x00);
 
    copy_screen(screens::file_select, loc);
-   int cursor_loc_if_not_provided = 0;
-   if (!cursor_loc) {
-      cursor_loc = &cursor_loc_if_not_provided;
-   }
    static constexpr std::pair<int, int> cursor_locs[]{{4, 5}, {19, 5}, {4, 13}, {19, 13}};
    static constexpr auto calc_offset = [](int x, int y) noexcept { return x + y * 2; };
 
-   int x = *cursor_loc & 1;
-   int y = static_cast<int>(*cursor_loc > 1);
+   int x = cursor_loc & 1;
+   int y = static_cast<int>(cursor_loc > 1);
    gba::keypad_status keypad;
    keypad.update();
    keypad.update();
+
+   // Display file statistics or no data if file doesn't exist
+   for (const auto&& [i, offsets] : std::views::enumerate(cursor_locs)) {
+      const auto file_header = load_file_header(i);
+      if (file_header.exists()) {
+         // TODO: display information
+         write_at_n(
+            loc,
+            file_header.player_one_name.data(),
+            file_header.player_one_name.size(),
+            offsets.first - 3,
+            offsets.second + 2);
+         // GBA runs at 59.7275Hz; this is equivalent to dividing by that value
+         const auto seconds = file_header.frame_count * 10000 / 597275;
+         const auto minutes = seconds / 60;
+         const auto hours = minutes / 60;
+         std::array<char8_t, 2> seconds_buf;
+         write_num_to_buffer(seconds % 60, seconds_buf, u8'0');
+         std::array<char8_t, 2> minutes_buf;
+         write_num_to_buffer(minutes % 60, minutes_buf, u8'0');
+         std::array<char8_t, 7> hours_buf;
+         write_num_to_buffer(hours, hours_buf, u8' ');
+         const auto time_x = offsets.first - 3;
+         const auto time_y = offsets.second + 4;
+         write_at_n(loc, hours_buf.data(), hours_buf.size(), time_x, time_y);
+         write_at_n(loc, u8":", 1, time_x + hours_buf.size(), time_y);
+         write_at_n(loc, minutes_buf.data(), minutes_buf.size(), time_x + hours_buf.size() + 1, time_y);
+         write_at_n(loc, u8":", 1, time_x + hours_buf.size() + minutes_buf.size() + 1, time_y);
+         write_at_n(
+            loc, seconds_buf.data(), seconds_buf.size(), time_x + hours_buf.size() + minutes_buf.size() + 2, time_y);
+      }
+      else {
+         write_at(loc, u8"(No Data)", offsets.first - 1, offsets.second + 3);
+      }
+   }
 
    const auto [init_draw_x, init_draw_y] = cursor_locs[calc_offset(x, y)];
    gba::bg_screen_loc16(loc)[init_draw_x + init_draw_y * 32] = arrow_with_background;
@@ -238,6 +286,11 @@ menu_choice select_save_file(file_must_exist must_exist, int* cursor_loc) noexce
       }
       if (keypad.soft_reset_buttons_held()) {
          return menu_choice::soft_reset_pressed;
+      }
+      if (keypad.a_pressed()) {
+         if (must_exist == file_must_exist::no || load_file_header(calc_offset(x, y)).exists()) {
+            return menu_choice{calc_offset(x, y)};
+         }
       }
 
       const auto start_x = x;
@@ -355,11 +408,11 @@ naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noe
          gba::bg_screen_loc16(loc)[calc_offset(x, y)] = arrow_with_background;
       }
 
-      if (keypad.a_pressed() && input_loc < max_length - 1) {
+      if (keypad.a_pressed() && input_loc < max_length) {
          to_ret[input_loc] = static_cast<char8_t>(character_mapping[y][x]);
          gba::bg_screen_loc16(loc)[calc_name_offset(input_loc)] = to_ret[input_loc];
          input_loc += 1;
-         if (input_loc < max_length - 1) {
+         if (input_loc < max_length) {
             gba::bg_screen_loc16(loc)[calc_name_offset(input_loc)] = '_';
          }
       }
@@ -369,5 +422,26 @@ naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noe
          input_loc -= 1;
          gba::bg_screen_loc16(loc)[calc_name_offset(input_loc)] = '_';
       }
+   }
+}
+
+void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char)
+{
+   const int num_digits = [&]() {
+      int digit_count = 0;
+      for (auto number_temp = number; number_temp > 0; number_temp /= 10) {
+         digit_count += 1;
+      }
+      return digit_count > 0 ? digit_count : 1;
+   }();
+   for (auto&& [i, digit] : std::views::enumerate(std::views::reverse(buffer))) {
+      const auto value = number % 10;
+      if (i < num_digits) {
+         digit = u8'0' + value;
+      }
+      else {
+         digit = lead_char;
+      }
+      number /= 10;
    }
 }
