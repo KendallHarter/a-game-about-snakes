@@ -6,6 +6,9 @@
 #include "generated/maps_by_index.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/obj_pal1.hpp"
+#include "generated/obj_pal2.hpp"
+#include "generated/obj_pal3.hpp"
+#include "generated/obj_pal4.hpp"
 #include "generated/snake_walk.hpp"
 #include "generated/test_tileset.hpp"
 #include "generated/walk.hpp"
@@ -139,7 +142,7 @@ void walker::step(
       }
 
       if (x_change == 0 && y_change == 0) {
-         constexpr std::array<std::pair<const obj_animation_frame*, const obj_animation_frame*>, 4> idle_mapping{
+         static constexpr std::array<std::pair<const obj_animation_frame*, const obj_animation_frame*>, 4> idle_mapping{
             {{animations::walk_left, animations::walk_left_idle},
              {animations::walk_right, animations::walk_right_idle},
              {animations::walk_down, animations::walk_down_idle},
@@ -198,6 +201,9 @@ void init() noexcept
    // Copy palettes in
    gba::dma3_copy(std::begin(obj_pal0::palette), std::end(obj_pal0::palette), gba::obj_palette_addr32(0));
    gba::dma3_copy(std::begin(obj_pal1::palette), std::end(obj_pal1::palette), gba::obj_palette_addr32(1));
+   gba::dma3_copy(std::begin(obj_pal2::palette), std::end(obj_pal2::palette), gba::obj_palette_addr32(2));
+   gba::dma3_copy(std::begin(obj_pal3::palette), std::end(obj_pal3::palette), gba::obj_palette_addr32(3));
+   gba::dma3_copy(std::begin(obj_pal4::palette), std::end(obj_pal4::palette), gba::obj_palette_addr32(4));
    // Copy map tiles in
    gba::dma3_copy(std::begin(bg_pal0::test_tileset), std::end(bg_pal0::test_tileset), gba::bg_char_tile_loc32(128));
    {
@@ -632,10 +638,14 @@ void run_map(const map_load_option& opt) noexcept
             update_screen();
             enable_screen();
          } break;
+         }
          // clang-format off
          #pragma GCC diagnostic pop
-            // clang-format on
-         }
+         // clang-format on
+
+         // Prevent spurious A presses from activating events after saving, etc.
+         // This is maybe an indicator to just have a global keypad status
+         keypad.update();
          clear_screen(text_screen_base);
       }
       else {

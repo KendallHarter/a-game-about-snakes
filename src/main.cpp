@@ -4,11 +4,13 @@
 #include "constants.hpp"
 #include "globals.hpp"
 #include "map_and_events.hpp"
+#include "music_engine.hpp"
 
 #include "generated/bg_pal0.hpp"
 #include "generated/font.hpp"
 #include "generated/test_map.hpp"
 #include "generated/title.hpp"
+#include "generated/title_song.hpp"
 
 namespace {
 
@@ -45,6 +47,10 @@ void interrupt_handler() noexcept
       current_data.frame_count += 1;
       gba::acknowledge_interrupts(gba::interrupt_flag::lcd_v_blank);
    }
+   else if (interrupts & gba::interrupt_flag::timer_1_overflow) {
+      step_interrupt_music();
+      gba::acknowledge_interrupts(gba::interrupt_flag::timer_1_overflow);
+   }
 }
 
 } // end anonymous namespace
@@ -56,6 +62,8 @@ int main()
    gba::master_enable_interrupts();
    gba::enable_vblank_interrupts();
    gba::enable_interrupts(gba::interrupt_flag::lcd_v_blank);
+   init_music_engine();
+   set_current_song(&title_song::song);
    while (true) {
       display_bitmap(bitmap_title);
       // Copy font to objects for displaying options

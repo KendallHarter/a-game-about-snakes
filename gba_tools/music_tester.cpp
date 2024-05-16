@@ -202,7 +202,7 @@ void interrupt_handler() noexcept
    }
 
    for (auto& s : music_buffer) {
-      int8_t write_value = 0;
+      std::int8_t write_value = 0;
       for (int i = 0; i < std::ssize(step_size); ++i) {
          auto& wave_loc = play_info.track_info[i].wave_loc;
          wave_loc += step_size[i];
