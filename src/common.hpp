@@ -17,6 +17,7 @@ void clear_screen(gba::bg_opt::screen_base_block loc) noexcept;
 void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, int height) noexcept;
 void do_game_over() noexcept;
 void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept;
+void write_at(gba::bg_opt::screen_base_block loc, char8_t c, int x, int y) noexcept;
 void write_at(gba::bg_opt::screen_base_block loc, const char8_t* c, int start_x, int start_y) noexcept;
 // Displays n characters of c at the specified location; ignores \0 characters when printing
 void write_at_n(gba::bg_opt::screen_base_block loc, const char8_t* c, int n, int start_x, int start_y) noexcept;
@@ -34,18 +35,30 @@ enum struct menu_back_out {
    forbidden
 };
 
-enum struct menu_choice {
-   b_pressed = -2,
-   soft_reset_pressed = -1,
-};
+namespace menu_choice {
+
+inline constexpr auto b_pressed = -2;
+inline constexpr auto soft_reset_pressed = -1;
+
+} // end namespace menu_choice
+
+/// Performs a y-aligned selection, effectively the same as do_menu but does not draw the options.
+int do_selection(
+   gba::bg_opt::screen_base_block loc,
+   int x,
+   int y,
+   menu_back_out back_out_option,
+   int num_choices,
+   int* cursor_loc,
+   int y_multiplier) noexcept;
 
 /// Does a menu at the specified location.  Does _not_ draw the text box automatically.
 ///
-/// @returns The selected menu item as a menu_choice, or b_pressed/soft_reset_pressed if appropriate
+/// @returns The selected menu item, or b_pressed/soft_reset_pressed
 /// @pre Text graphics are loaded at bg tiles 0-127
 /// @param cursor_loc A pointer to save cursor memory to/the default location, or nullptr to not save a location and
 /// have it default to zero
-menu_choice do_menu(
+int do_menu(
    gba::bg_opt::screen_base_block loc,
    int x,
    int y,
@@ -71,7 +84,7 @@ enum struct file_must_exist {
 ///
 /// @pre Text graphics are loaded at bg tiles 0-127
 /// @param must_exist If the selected file must already exist
-menu_choice select_save_file(file_must_exist must_exist) noexcept;
+int select_save_file(file_must_exist must_exist) noexcept;
 
 struct soft_reset_pressed {};
 using naming_screen_result = std::variant<soft_reset_pressed, std::array<char8_t, max_name_len>>;
@@ -82,9 +95,8 @@ using naming_screen_result = std::variant<soft_reset_pressed, std::array<char8_t
 /// @return Either soft_reset_pressed if soft reset was pressed or the name that was entered
 naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noexcept;
 
-/// @brief Writes an unsigned number to a buffer
-///
-/// Assumes that the number is at most buffer length digits long
+/// @brief Writes an unsigned number to a buffer.
+/// Assumes that the number is at most buffer length digits long.
 /// @param number The number to convert
 /// @param buffer The buffer to write to
 /// @param lead_char The leading character to write before any character occurs

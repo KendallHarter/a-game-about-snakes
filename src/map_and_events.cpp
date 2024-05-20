@@ -2,7 +2,6 @@
 
 #include "generated/bg_pal0.hpp"
 #include "generated/events.hpp"
-#include "generated/font.hpp"
 #include "generated/maps_by_index.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/obj_pal1.hpp"
@@ -92,6 +91,122 @@ bool collision(const sized_obj& lhs, const sized_obj& rhs) noexcept
 {
    return lhs.x + lhs.width > rhs.x && lhs.x < rhs.x + rhs.width && lhs.y + lhs.height > rhs.y
        && lhs.y < rhs.y + rhs.height;
+}
+
+enum struct should_soft_reset {
+   yes,
+   no
+};
+
+should_soft_reset do_character_menu(int* cursor_memory) noexcept
+{
+   gba::keypad_status keypad;
+   keypad.update();
+   keypad.update();
+   static constexpr auto height_per_char = screen_tile_height / 4;
+   static constexpr auto base_x_loc = screen_tile_width - 16;
+   const auto draw_char_status = []() {
+      for (int i = 0; i < 4; ++i) {
+         const auto base_y_loc = i * height_per_char;
+         draw_text_box(text_screen_base, base_x_loc, base_y_loc, screen_tile_width - base_x_loc, height_per_char);
+         write_at_n(
+            text_screen_base,
+            current_data.player_names[i].data(),
+            current_data.player_names[i].size(),
+            base_x_loc + 2,
+            base_y_loc + 1);
+         const auto& stats = current_data.player_stats[i];
+         std::array<char8_t, 4> buffer;
+         const std::uint16_t cur_hpmp[]{stats.cur_hp, stats.cur_mp};
+         const std::uint16_t max_hpmp[]{stats.stats.max_hp, stats.stats.max_mp};
+         write_at(text_screen_base, u8"MP:    /", base_x_loc + 1, base_y_loc + 3);
+         write_at(text_screen_base, u8"HP:    /", base_x_loc + 1, base_y_loc + 2);
+         for (const auto& [i, cur_stat, max_stat] : std::views::zip(std::views::iota(0), cur_hpmp, max_hpmp)) {
+            write_num_to_buffer(cur_stat, buffer, ' ');
+            write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 4, base_y_loc + 2 + i);
+            write_num_to_buffer(max_stat, buffer, ' ');
+            write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 9, base_y_loc + 2 + i);
+         }
+      }
+   };
+   int stat_choice = 0;
+   while (true) {
+      clear_screen(text_screen_base);
+      draw_char_status();
+      const auto choice
+         = do_selection(text_screen_base, base_x_loc + 1, 1, menu_back_out::allowed, 4, cursor_memory, height_per_char);
+      if (choice == menu_choice::b_pressed) {
+         return should_soft_reset::no;
+      }
+      else if (choice == menu_choice::soft_reset_pressed) {
+         return should_soft_reset::yes;
+      }
+      // Draw stats change screen
+      static constexpr const char8_t* stat_names[]{
+         u8"Max HP", u8"Max MP", u8"Attack", u8"Defense", u8"M. Attack", u8"M. Defense", u8"Speed", u8"Hit"};
+      static constexpr std::uint16_t base_stats::*char_stats[]{
+         &base_stats::max_hp,
+         &base_stats::max_mp,
+         &base_stats::attack,
+         &base_stats::defense,
+         &base_stats::m_attack,
+         &base_stats::m_defense,
+         &base_stats::speed,
+         &base_stats::hit};
+      static constexpr int max_choice = std::ssize(stat_names) - 1;
+      auto& cur_stats = current_data.player_stats[choice];
+      const auto draw_stats_change_screen = [&]() {
+         draw_text_box(text_screen_base, 0, 0, 15, screen_tile_height);
+         write_at_n(
+            text_screen_base, current_data.player_names[choice].data(), current_data.player_names[choice].size(), 1, 1);
+         std::array<char8_t, 4> stat_buffer;
+         for (const auto& [i, stat_name, stat_ptr] : std::views::zip(std::views::iota(0), stat_names, char_stats)) {
+            write_at(text_screen_base, stat_name, 2, 3 + i * 2);
+            write_num_to_buffer(cur_stats.stats.*stat_ptr, stat_buffer, ' ');
+            write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 4, 4 + i * 2);
+         }
+         write_at(text_screen_base, arrow_with_background, 1, 3 + stat_choice * 2);
+      };
+      // Stat selection
+      while (true) {
+         draw_stats_change_screen();
+         wait_one_frame();
+         keypad.update();
+
+         const auto old_choice = stat_choice;
+
+         if (keypad.b_pressed()) {
+            break;
+         }
+         else if (keypad.soft_reset_buttons_held()) {
+            return should_soft_reset::yes;
+         }
+         if (keypad.up_pressed()) {
+            stat_choice -= 1;
+         }
+         else if (keypad.down_pressed()) {
+            stat_choice += 1;
+         }
+         if (stat_choice < 0) {
+            stat_choice = max_choice;
+         }
+         else if (stat_choice > max_choice) {
+            stat_choice = 0;
+         }
+
+         if (old_choice != stat_choice) {
+            write_at(text_screen_base, u8' ', 1, 3 + old_choice * 2);
+            write_at(text_screen_base, arrow_with_background, 1, 3 + stat_choice * 2);
+         }
+
+         if (keypad.left_held()) {
+            cur_stats.stats.*(char_stats[stat_choice]) -= 1;
+         }
+         else if (keypad.right_held()) {
+            cur_stats.stats.*(char_stats[stat_choice]) += 1;
+         }
+      }
+   }
 }
 
 } // end anonymous namespace
@@ -280,9 +395,9 @@ void run_map(const map_load_option& opt) noexcept
    }
 
    const auto do_save = [&](save_data& save_to) noexcept {
+      save_to = current_data;
       save_to.mark_as_existing();
       save_to.save_map_data(event_layer_no, player, walker_pointers);
-      save_to.event_flags = current_data.event_flags;
       save_to.map_index = map_index;
    };
 
@@ -297,6 +412,7 @@ void run_map(const map_load_option& opt) noexcept
       = [&]() noexcept { std::ranges::sort(walker_pointers, std::greater<>{}, [](const auto& w) { return w->y; }); };
    const auto init_sprites = [&]() noexcept {
       for (const auto& [i, walk] : std::views::enumerate(walker_pointers)) {
+         (void)walk;
          const auto obj = gba::obj{i};
          obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
          obj.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
@@ -520,7 +636,7 @@ void run_map(const map_load_option& opt) noexcept
             if (selection == menu_choice::soft_reset_pressed) {
                return return_to_title{};
             }
-            else if (selection == menu_choice{1} || selection == menu_choice::b_pressed) {
+            else if (selection == 1 || selection == menu_choice::b_pressed) {
                i += offset;
             }
          } break;
@@ -575,6 +691,7 @@ void run_map(const map_load_option& opt) noexcept
    }
 
    int start_menu_default_choice = 0;
+   int char_cursor_memory = 0;
 
    while (true) {
       wait_one_frame();
@@ -590,6 +707,14 @@ void run_map(const map_load_option& opt) noexcept
          static constexpr auto character_opt = 0;
          static constexpr auto save_opt = 1;
          static constexpr auto max_len = std::ranges::max(options | std::views::transform(u8strlen));
+         // Draw money
+         static constexpr auto money_start_x = 1;
+         static constexpr auto money_start_y = screen_tile_height - 2;
+         buffer_for_unsigned_num<decltype(current_data.money)> money_buffer;
+         draw_text_box(text_screen_base, money_start_x - 1, money_start_y - 1, money_buffer.size() + 3, 3);
+         write_num_to_buffer(current_data.money, money_buffer, ' ');
+         write_at_n(text_screen_base, money_buffer.data(), money_buffer.size(), money_start_x, money_start_y);
+         write_at(text_screen_base, u8"G", money_start_x + money_buffer.size(), money_start_y);
          draw_text_box(text_screen_base, screen_tile_width - max_len - 3, 0, max_len + 3, options.size() + 2);
          const auto choice = do_menu(
             text_screen_base,
@@ -607,16 +732,13 @@ void run_map(const map_load_option& opt) noexcept
             return;
          } break;
 
-         // this is really ugly but I don't know a better way of doing it...
-         // clang-format off
-         #pragma GCC diagnostic push
-         #pragma GCC diagnostic ignored "-Wswitch"
-         // clang-format on
-         case menu_choice{character_opt}: {
-            ;
+         case character_opt: {
+            if (do_character_menu(&char_cursor_memory) == should_soft_reset::yes) {
+               return;
+            }
          } break;
 
-         case menu_choice{save_opt}: {
+         case save_opt: {
             const auto save_choice = select_save_file(file_must_exist::no);
             if (save_choice == menu_choice::b_pressed) {
                // Do nothing
@@ -626,7 +748,7 @@ void run_map(const map_load_option& opt) noexcept
             }
             else {
                do_save(current_data);
-               save_to_file(current_data, std::to_underlying(save_choice));
+               save_to_file(current_data, save_choice);
             }
             disable_screen();
             init();
@@ -639,9 +761,6 @@ void run_map(const map_load_option& opt) noexcept
             enable_screen();
          } break;
          }
-         // clang-format off
-         #pragma GCC diagnostic pop
-         // clang-format on
 
          // Prevent spurious A presses from activating events after saving, etc.
          // This is maybe an indicator to just have a global keypad status

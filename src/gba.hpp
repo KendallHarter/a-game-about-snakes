@@ -253,8 +253,8 @@ enum struct rot_scale {
 };
 
 enum struct double_size {
-   enable,
-   disable
+   disable,
+   enable
 };
 
 enum struct display {

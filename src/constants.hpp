@@ -5,6 +5,9 @@
 #include "gba.hpp"
 
 #include <array>
+#include <cmath>
+#include <concepts>
+#include <limits>
 
 inline constexpr auto screen_width = 240;
 inline constexpr auto screen_height = 160;
@@ -21,6 +24,11 @@ inline constexpr auto max_num_walkers = 32;
 
 // The size of one tile in std::uint32_t units
 inline constexpr auto tile_uint32_size = 8;
+
+// A buffer of large enough size to fit all unsigned numbers of the specified type
+template<std::unsigned_integral T>
+using buffer_for_unsigned_num
+   = std::array<char8_t, static_cast<std::size_t>(std::ceil(std::log10(std::numeric_limits<T>::max())))>;
 
 inline constexpr auto arrow_with_background = '\x04';
 inline constexpr auto arrow_hollow_background = '\x05';

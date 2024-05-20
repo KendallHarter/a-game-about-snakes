@@ -13,6 +13,7 @@ void set_current_song(const song_data* song) noexcept;
 /// @brief Steps the music engine (during an interrupt)
 void step_interrupt_music() noexcept;
 
-void toggle_audio_mute() noexcept;
+void mute_audio() noexcept;
+void unmute_audio() noexcept;
 
 #endif // MUSIC_ENGINE_HPP

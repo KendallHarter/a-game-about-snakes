@@ -101,6 +101,11 @@ void do_game_over() noexcept
    }
 }
 
+void write_at(gba::bg_opt::screen_base_block loc, char8_t c, int x, int y) noexcept
+{
+   gba::bg_screen_loc16(loc)[x + y * 32] = static_cast<char>(c);
+}
+
 void write_at(gba::bg_opt::screen_base_block loc, const char8_t* c, int start_x, int start_y) noexcept
 {
    auto x = start_x;
@@ -142,18 +147,15 @@ void init_font() noexcept
    gba::dma3_copy(std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::bg_char_tile_loc32(0));
 }
 
-menu_choice do_menu(
+int do_selection(
    gba::bg_opt::screen_base_block loc,
    int x,
    int y,
    menu_back_out back_out_option,
-   std::span<const char8_t* const> options,
-   int* cursor_loc) noexcept
+   int num_choices,
+   int* cursor_loc,
+   int y_multiplier) noexcept
 {
-   // Write options to start
-   for (const auto&& [i, opt] : std::views::enumerate(options)) {
-      write_at(loc, opt, x + 1, y + i);
-   }
    gba::keypad_status keypad;
    keypad.update();
    keypad.update();
@@ -161,8 +163,9 @@ menu_choice do_menu(
    if (!cursor_loc) {
       cursor_loc = &choice_if_not_provided;
    }
-   gba::bg_screen_loc16(loc)[x + (y + *cursor_loc) * 32] = arrow_with_background;
+   gba::bg_screen_loc16(loc)[x + y * 32 + *cursor_loc * 32 * y_multiplier] = arrow_with_background;
    while (true) {
+      wait_one_frame();
       keypad.update();
       const auto start_choice = *cursor_loc;
       if (keypad.down_pressed()) {
@@ -174,22 +177,22 @@ menu_choice do_menu(
 
       // loop around
       if (*cursor_loc < 0) {
-         *cursor_loc = options.size() - 1;
+         *cursor_loc = num_choices - 1;
       }
-      else if (*cursor_loc >= static_cast<int>(options.size())) {
+      else if (*cursor_loc >= static_cast<int>(num_choices)) {
          *cursor_loc = 0;
       }
 
       // erase/redraw arrow if needed
       if (*cursor_loc != start_choice) {
-         gba::bg_screen_loc16(loc)[x + (y + start_choice) * 32] = ' ';
-         gba::bg_screen_loc16(loc)[x + (y + *cursor_loc) * 32] = arrow_with_background;
+         gba::bg_screen_loc16(loc)[x + y * 32 + start_choice * 32 * y_multiplier] = ' ';
+         gba::bg_screen_loc16(loc)[x + y * 32 + *cursor_loc * 32 * y_multiplier] = arrow_with_background;
       }
 
       if (keypad.a_pressed()) {
          // Draw a hollow arrow at the location, which will either be used or erased
-         gba::bg_screen_loc16(loc)[x + (y + *cursor_loc) * 32] = arrow_hollow_background;
-         return menu_choice{*cursor_loc};
+         gba::bg_screen_loc16(loc)[x + y * 32 + *cursor_loc * 32 * y_multiplier] = arrow_hollow_background;
+         return *cursor_loc;
       }
       else if (keypad.b_pressed() && back_out_option == menu_back_out::allowed) {
          return menu_choice::b_pressed;
@@ -200,7 +203,22 @@ menu_choice do_menu(
    }
 }
 
-menu_choice select_save_file(file_must_exist must_exist) noexcept
+int do_menu(
+   gba::bg_opt::screen_base_block loc,
+   int x,
+   int y,
+   menu_back_out back_out_option,
+   std::span<const char8_t* const> options,
+   int* cursor_loc) noexcept
+{
+   // Write options to start
+   for (const auto&& [i, opt] : std::views::enumerate(options)) {
+      write_at(loc, opt, x + 1, y + i);
+   }
+   return do_selection(loc, x, y, back_out_option, options.size(), cursor_loc, 1);
+}
+
+int select_save_file(file_must_exist must_exist) noexcept
 {
    disable_all_sprites();
 
@@ -289,7 +307,7 @@ menu_choice select_save_file(file_must_exist must_exist) noexcept
       }
       if (keypad.a_pressed()) {
          if (must_exist == file_must_exist::no || load_file_header(calc_offset(x, y)).exists()) {
-            return menu_choice{calc_offset(x, y)};
+            return calc_offset(x, y);
          }
       }
 

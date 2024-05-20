@@ -41,6 +41,7 @@ struct save_data {
    std::array<char, 4> exists_text;
    std::uint64_t frame_count;
    std::array<std::array<char8_t, max_name_len>, 4> player_names;
+   std::uint32_t money;
    events::flags_t event_flags;
    events::map_names map_index;
    std::uint8_t num_walkers;

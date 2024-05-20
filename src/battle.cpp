@@ -71,15 +71,17 @@ single_target_result select_single_target(
 
    std::tie(x, y) = targetting_enemies ? find_first_valid_enemy() : find_first_valid_player();
 
+   const auto calc_arrow_num = [&]() {
+      return targetting_enemies ? start_enemy_arrow_obj + calc_enemy_offset(x, y) : start_player_arrow_obj + y;
+   };
+
    while (true) {
       wait_one_frame();
 
       keypad.update();
 
       // disable old arrow
-      const auto old_arrow_obj_no
-         = targetting_enemies ? start_enemy_arrow_obj + calc_enemy_offset(x, y) : start_player_arrow_obj + y;
-      const gba::obj old_arrow_obj{old_arrow_obj_no};
+      const gba::obj old_arrow_obj{calc_arrow_num()};
       old_arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
 
       if (keypad.soft_reset_buttons_held()) {
@@ -146,27 +148,26 @@ single_target_result select_single_target(
             // Switch to targetting allies instead of enemies when right is pushed and there was no change
             if (!changed && x_change == 1) {
                targetting_enemies = false;
-               y = 0;
-               x = 0;
+               std::tie(x, y) = find_first_valid_player();
             }
          }
       }
       else {
-         for (int test_y = y + y_change; test_y >= 0 && test_y <= 3; test_y += y_change) {
-            if (can_target(current_data.player_stats[test_y])) {
-               y = test_y;
-               break;
+         if (y_change != 0) {
+            for (int test_y = y + y_change; test_y >= 0 && test_y <= 3; test_y += y_change) {
+               if (can_target(current_data.player_stats[test_y])) {
+                  y = test_y;
+                  break;
+               }
             }
          }
-         if (x_change == -1) {
+         else if (x_change == -1) {
             targetting_enemies = true;
             std::tie(x, y) = find_first_valid_enemy();
          }
       }
 
-      const auto arrow_obj_no
-         = targetting_enemies ? start_enemy_arrow_obj + calc_enemy_offset(x, y) : start_player_arrow_obj + y;
-      const gba::obj arrow_obj{arrow_obj_no};
+      const gba::obj arrow_obj{calc_arrow_num()};
       arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
    }
 }
@@ -374,10 +375,8 @@ battle_result do_battle(events::battle_names battle) noexcept
                using namespace gba::obj_opt;
                enemy_obj.set_attr0(gba::obj_attr0_options{}.set(double_size::disable).set(rot_scale::enable));
                enemy_obj.set_attr1(gba::obj_attr1_options{}.set(rot_scale_param::p1));
-               // Enabling rot/scale means we need to move the sprite to have it remain in the same place
-               enemy_obj.set_loc(base_loc.first - 16, base_loc.second - 16);
                for (int i = 0; i < 16; ++i) {
-                  test.b = 0b0000'0001'0000'0000 * i;
+                  test.b = 0b0000'0000'0010'0000 * i * i;
                   // test.c = test.b;
                   keypad.update();
                   if (keypad.soft_reset_buttons_held()) {

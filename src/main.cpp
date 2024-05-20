@@ -117,12 +117,15 @@ int main()
          arrow_obj.set_y(110 + selection * 8);
       }
 
+      init_font();
       if (selection == 0) {
-         init_font();
          current_data.set_to_zero();
          current_data.player_stats = starting_player_stats;
          static constexpr const char8_t* prompts[]{
-            u8"Name a green snake", u8"Next, a yellow snake", u8"Then, a red snake", u8"Finally, a blue snake"};
+            u8"Name a green snake",
+            u8"Next, name a yellow snake",
+            u8"Then, name a red snake",
+            u8"Finally, name a blue snake"};
          bool soft_reset = false;
          for (auto&& [write_to, prompt] : std::views::zip(current_data.player_names, prompts)) {
             const auto result = do_naming_screen(prompt, max_name_len);
@@ -140,10 +143,9 @@ int main()
          }
       }
       else if (selection == 1) {
-         init_font();
          const auto selection = select_save_file(file_must_exist::yes);
          if (selection != menu_choice::b_pressed && selection != menu_choice::soft_reset_pressed) {
-            current_data = load_save_file(std::to_underlying(selection));
+            current_data = load_save_file(selection);
             map_engine::init();
             map_engine::run_map(map_engine::load_from_save{&current_data});
          }

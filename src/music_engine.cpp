@@ -59,7 +59,7 @@ constexpr std::array<std::uint16_t, 128> step_sizes = []() {
 constexpr std::array<std::int8_t, 65536> sin_values = []() {
    std::array<std::int8_t, 65536> to_ret;
    for (int i = 0; i < 65536; ++i) {
-      to_ret[i] = 127 * sin(i * 360.0 * std::numbers::pi / 180.0 / 65536.0);
+      to_ret[i] = 127 * std::sin(i * 360.0 * std::numbers::pi / 180.0 / 65536.0);
    }
    return to_ret;
 }();
@@ -83,7 +83,7 @@ constexpr instrument test_instr{
 
 song_playback_data play_info;
 
-bool mute_audio = false;
+bool audio_is_muted = false;
 
 } // end anonymous namespace
 
@@ -135,11 +135,11 @@ void step_interrupt_music() noexcept
 {
    using namespace gba::dma_opt;
 
-   // Write audio based on music
-   std::array<std::uint16_t, 4> step_size{{0, 0, 0, 0}};
-   std::array<std::int8_t, 4> volumes{{0, 0, 0, 0}};
+   if (current_song && !audio_is_muted) {
+      // Write audio based on music
+      std::array<std::uint16_t, 4> step_size{{0, 0, 0, 0}};
+      std::array<std::int8_t, 4> volumes{{0, 0, 0, 0}};
 
-   if (current_song && !mute_audio) {
       for (int i = 0; i < std::ssize(play_info.track_info); ++i) {
          auto& track_data = play_info.track_info[i];
          const auto& track = current_song->tracks[i];
@@ -223,4 +223,6 @@ void step_interrupt_music() noexcept
                             .set(enable::on));
 }
 
-void toggle_audio_mute() noexcept { mute_audio = !mute_audio; }
+void mute_audio() noexcept { audio_is_muted = true; }
+
+void unmute_audio() noexcept { audio_is_muted = false; }
