@@ -406,9 +406,11 @@ battle_result do_battle(events::battle_names battle) noexcept
    keypad.update();
    disable_all_sprites();
 
-   const auto battle_enemies = battles[static_cast<unsigned int>(battle)];
+   const auto battle_no = std::to_underlying(battle);
+   const auto& battle_enemies = battles[battle_no].enemy_indexes;
+   const auto& battle_bg = *battles[battle_no].background;
    std::array<combatant, 8> enemies;
-   std::ranges::transform(battle_enemies.enemy_indexes, enemies.begin(), [](const auto& i) noexcept {
+   std::ranges::transform(battle_enemies, enemies.begin(), [](const auto& i) noexcept {
       if (i != static_cast<std::uint16_t>(enemy_indexes::no_enemy)) {
          const auto& s = enemy_information[i].stats;
          return combatant{.cur_hp = s.max_hp, .cur_mp = s.max_mp, .stats = s};
@@ -420,29 +422,38 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    {
       using namespace gba::lcd_opt;
-      gba::lcd.set_options(gba::lcd_options{}
-                              .set(display_bg0::on)
-                              .set(display_obj::on)
-                              .set(bg_mode::mode_0)
-                              .set(forced_blank::on)
-                              .set(obj_char_mapping::one_dimensional));
+      gba::lcd.set_options(gba::lcd_options{}.set(forced_blank::on));
    }
    {
       using namespace gba::bg_opt;
       gba::dma3_copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::bg_palette_addr32(0));
       gba::dma3_copy(std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::bg_char_tile_loc32(0));
+      gba::dma3_copy(std::begin(battle_bg.palette), std::end(battle_bg.palette), gba::bg_palette_addr32(1));
       gba::bg0.set_options(
          gba::bg_options{}.set(screen_size::text_256x256).set(gba::bg_opt::screen_base_block::b58).set(priority::p0));
       gba::bg0.set_scroll(0, 0);
-      draw_text_box(gba::bg_opt::screen_base_block::b58, 0, 0, 30, 3);
+      gba::bg1.set_options(
+         gba::bg_options{}.set(screen_size::text_256x256).set(gba::bg_opt::screen_base_block::b60).set(priority::p1));
+      gba::bg1.set_scroll(0, 0);
+      // setup the background tiles
+      gba::dma3_copy(std::begin(battle_bg.graphic), std::end(battle_bg.graphic), gba::bg_char_tile_loc32(128));
+      const auto start_bg_tile = gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b60);
+      for (int y = 0; y < 14; ++y) {
+         std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 128 + y * 30);
+      }
+      std::ranges::fill(start_bg_tile + 14 * 32, start_bg_tile + 32 * 32, '\0');
+
+      // draw_text_box(gba::bg_opt::screen_base_block::b58, 0, 0, 30, 3);
       draw_text_box(gba::bg_opt::screen_base_block::b58, 0, 14, 30, 6);
    }
+
+   // set background color to black
+   *gba::bg_palette_addr16(0) = gba::make_gba_color(0x00, 0x00, 0x00);
 
    // Due to weirdness with sprites on the same priority layers we put these sprites at the end of
    // the list so the damage numbers can appear on top of them with the same priority
    // Copy in enemy sprites and palettes
-   for (const auto&& [i, loc, enemy_index] :
-        std::views::zip(std::views::iota(0), enemy_locs, battle_enemies.enemy_indexes)) {
+   for (const auto&& [i, loc, enemy_index] : std::views::zip(std::views::iota(0), enemy_locs, battle_enemies)) {
       using namespace gba::obj_opt;
       if (enemies[i].cur_hp != 0) {
          const auto& enemy_pal = enemy_information[enemy_index].palette;
@@ -522,6 +533,7 @@ battle_result do_battle(events::battle_names battle) noexcept
       using namespace gba::lcd_opt;
       gba::lcd.set_options(gba::lcd_options{}
                               .set(display_bg0::on)
+                              .set(display_bg1::on)
                               .set(display_obj::on)
                               .set(bg_mode::mode_0)
                               .set(forced_blank::off)

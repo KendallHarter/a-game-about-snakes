@@ -56,33 +56,6 @@ endif()
 # Functions and macros
 ##########################
 
-function(clone_repo name url tag)
-   execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/repos/${name}")
-   execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/repo_versions/")
-   if (EXISTS "${CMAKE_CURRENT_BINARY_DIR}/repo_versions/${name}")
-      file(READ "${CMAKE_CURRENT_BINARY_DIR}/repo_versions/${name}" version)
-      if (${version} STREQUAL ${tag})
-         return()
-      endif()
-   endif()
-   find_package(Git REQUIRED)
-   # gcmd = git command
-   function(gcmd)
-      execute_process(
-         COMMAND ${GIT_EXECUTABLE} ${ARGV}
-         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/repos/${name}"
-      )
-   endfunction()
-
-   gcmd(init)
-   gcmd(remote add origin ${url})
-   gcmd(fetch --depth 1 origin ${tag})
-   gcmd(checkout FETCH_HEAD)
-   # In case of sub-modules
-   gcmd(submodule update --init)
-   file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/repo_versions/${name}" ${tag})
-endfunction()
-
 # Command to output .gba files from compiled binaries
 function(fix_gba_target target)
    add_custom_command(TARGET "${target}" POST_BUILD
@@ -310,15 +283,31 @@ function(process_bitmap_image image_name)
    )
 endfunction()
 
-######################
-# External libraries
-######################
+function(process_paletted_image_list image_list dir_name image_name)
+   set(outputs "")
+   foreach(image ${image_list})
+      set(graphic_output "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}/${image}.hpp")
+      set(palette_output "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}/${image}_pal.hpp")
 
-# # We use fmtlib instead of std::format because it produces a smaller binary
-# clone_repo(fmtlib git@github.com:fmtlib/fmt.git 9.1.0)
-# # Disable OS support
-# set(FMT_OS OFF)
-# add_subdirectory("${CMAKE_CURRENT_BINARY_DIR}/repos/fmtlib")
+      process_paletted_image_inner(
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/${dir_name}/${image}/palette.png"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/${dir_name}/${image}/${image_name}.png"
+         "${graphic_output}"
+      )
+
+      process_palette_loc(
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/${dir_name}/${image}/palette.png"
+         "${palette_output}"
+         "${image}_palette"
+      )
+
+      LIST(APPEND outputs "${graphic_output}" "${palette_output}")
+   endforeach()
+
+   add_custom_target("${dir_name}"
+      DEPENDS ${outputs}
+   )
+endfunction()
 
 ############################
 # Main build instructions
@@ -327,7 +316,7 @@ endfunction()
 # Some generators (e.g., make) require the directories to exist prior to running the commands,
 # rather than creating the directories that things are output to
 # So, create all the common directories ahead of time
-foreach(dir "bitmaps" "events" "graphics" "music" "headers/generated/enemy_graphics")
+foreach(dir "bitmaps" "events" "graphics" "music" "headers/generated/enemy_graphics" "headers/generated/battle_screens")
    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated/${dir}")
 endforeach()
 
@@ -407,28 +396,25 @@ set_property(
    "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.yaml"
 )
 
-foreach(enemy_graphic ${enemy_graphics_list})
-   set(enemy_graphic_output "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/enemy_graphics/${enemy_graphic}.hpp")
-   set(enemy_palette_output "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/enemy_graphics/${enemy_graphic}_pal.hpp")
+process_paletted_image_list("${enemy_graphics_list}" enemy_graphics "sprite")
 
-   process_paletted_image_inner(
-      "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemy_graphics/${enemy_graphic}/palette.png"
-      "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemy_graphics/${enemy_graphic}/sprite.png"
-      "${enemy_graphic_output}"
-   )
-
-   process_palette_loc(
-      "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemy_graphics/${enemy_graphic}/palette.png"
-      "${enemy_palette_output}"
-      "${enemy_graphic}_palette"
-   )
-
-   LIST(APPEND enemy_output_list "${enemy_graphic_output}" "${enemy_palette_output}")
-endforeach()
-
-add_custom_target(enemy_graphics
-   DEPENDS ${enemy_output_list}
+# Process battle backgrounds
+execute_process(
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/get_battle_background_deps.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+   OUTPUT_VARIABLE battle_background_list
+   COMMAND_ERROR_IS_FATAL ANY
 )
+
+set_property(
+   DIRECTORY
+   APPEND
+   PROPERTY CMAKE_CONFIGURE_DEPENDS
+   "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
+)
+
+process_paletted_image_list("${battle_background_list}" battle_backgrounds "background")
 
 # Do main stuff
 
@@ -475,6 +461,7 @@ add_dependencies(a_game_about_snakes
    font
    events
    enemy_graphics
+   battle_backgrounds
    battles
    game_over title
    file_select naming_screen

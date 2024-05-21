@@ -142,6 +142,8 @@ struct enemy {
    base_stats stats;
    std::array<std::uint32_t, 8> palette;
    std::array<std::uint32_t, 128> sprite;
+   std::uint16_t exp;
+   std::uint16_t gold;
 };
 
 struct combatant {
@@ -150,8 +152,14 @@ struct combatant {
    base_stats stats;
 };
 
+struct battle_background {
+   std::array<std::uint32_t, 8> palette;
+   std::array<std::uint32_t, 3360> graphic;
+};
+
 struct battle {
    std::array<std::uint16_t, 8> enemy_indexes;
+   const battle_background* background;
 };
 
 enum struct default_target {

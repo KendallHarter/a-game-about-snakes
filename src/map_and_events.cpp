@@ -366,6 +366,7 @@ void run_map(const map_load_option& opt) noexcept
    walker player{
       player_x,
       player_y,
+      // use a dummy index; it should never be used
       0xFFFF,
       &dummy_walker_event,
       obj_animation_handler{
@@ -453,24 +454,25 @@ void run_map(const map_load_option& opt) noexcept
    step_walkers(move_walkers::no);
 
    // Draw both layers and scroll them
-   draw_layer_tiles(cam, low_priority_screen_base, map.low_priority_tiles, map.width);
-   draw_layer_tiles(cam, high_priority_screen_base, map.high_priority_tiles, map.width);
-   low_priority_bg.set_scroll(cam.x, cam.y);
-   high_priority_bg.set_scroll(cam.x, cam.y);
+   const auto reset_screen = [&]() noexcept {
+      draw_layer_tiles(cam, low_priority_screen_base, map.low_priority_tiles, map.width);
+      draw_layer_tiles(cam, high_priority_screen_base, map.high_priority_tiles, map.width);
+      low_priority_bg.set_scroll(cam.x, cam.y);
+      high_priority_bg.set_scroll(cam.x, cam.y);
+   };
+   reset_screen();
 
    // Enable the screen now
    const auto enable_screen = []() noexcept {
-      {
-         using namespace gba::lcd_opt;
-         gba::lcd.set_options(gba::lcd_options{}
-                                 .set(forced_blank::off)
-                                 .set(display_bg0::on)
-                                 .set(display_bg1::on)
-                                 .set(display_bg2::on)
-                                 .set(bg_mode::mode_0)
-                                 .set(display_obj::on)
-                                 .set(obj_char_mapping::one_dimensional));
-      }
+      using namespace gba::lcd_opt;
+      gba::lcd.set_options(gba::lcd_options{}
+                              .set(forced_blank::off)
+                              .set(display_bg0::on)
+                              .set(display_bg1::on)
+                              .set(display_bg2::on)
+                              .set(bg_mode::mode_0)
+                              .set(display_obj::on)
+                              .set(obj_char_mapping::one_dimensional));
    };
    enable_screen();
 
@@ -640,10 +642,10 @@ void run_map(const map_load_option& opt) noexcept
 
          case events::yes_no: {
             const auto [offset] = events::get_args<events::yes_no>(i, event);
-            constexpr auto start_x = 24;
-            constexpr auto start_y = 11;
+            static constexpr auto start_x = 24;
+            static constexpr auto start_y = 11;
             draw_text_box(text_screen_base, start_x, start_y, 6, 4);
-            constexpr auto yes_no_choices = std::to_array<const char8_t*>({u8"Yes", u8"No"});
+            static constexpr auto yes_no_choices = std::to_array<const char8_t*>({u8"Yes", u8"No"});
             const auto selection = do_menu(
                text_screen_base, start_x + 1, start_y + 1, menu_back_out::allowed, std::span{yes_no_choices}, nullptr);
             if (selection == menu_choice::soft_reset_pressed) {
@@ -681,7 +683,7 @@ void run_map(const map_load_option& opt) noexcept
                walk->handler.refresh(gba::obj{i});
             }
             step_walkers(move_walkers::no);
-            update_screen();
+            reset_screen();
             enable_screen();
          } break;
 
@@ -727,7 +729,7 @@ void run_map(const map_load_option& opt) noexcept
          draw_text_box(text_screen_base, money_start_x - 1, money_start_y - 1, money_buffer.size() + 3, 3);
          write_num_to_buffer(current_data.money, money_buffer, ' ');
          write_at_n(text_screen_base, money_buffer.data(), money_buffer.size(), money_start_x, money_start_y);
-         write_at(text_screen_base, u8"G", money_start_x + money_buffer.size(), money_start_y);
+         write_at(text_screen_base, u8'G', money_start_x + money_buffer.size(), money_start_y);
          draw_text_box(text_screen_base, screen_tile_width - max_len - 3, 0, max_len + 3, options.size() + 2);
          const auto choice = do_menu(
             text_screen_base,
@@ -770,7 +772,7 @@ void run_map(const map_load_option& opt) noexcept
                walk->handler.refresh(gba::obj{i});
             }
             step_walkers(move_walkers::no);
-            update_screen();
+            reset_screen();
             enable_screen();
          } break;
          }

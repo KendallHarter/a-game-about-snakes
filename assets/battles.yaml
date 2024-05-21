@@ -1,2 +1,6 @@
-test_battle: [test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy]
-test_one_enemy: [test_enemy]
+test_battle:
+  enemies: [test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy]
+  background: test_background
+test_one_enemy:
+  enemies: [test_enemy]
+  background: test_background

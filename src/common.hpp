@@ -25,7 +25,12 @@ void write_at_n(gba::bg_opt::screen_base_block loc, const char8_t* c, int n, int
 template<std::size_t N>
 void write_at(gba::bg_opt::screen_base_block loc, const char8_t (&c)[N], int start_x, int start_y) noexcept
 {
-   write_at_n(loc, c, N - 1, start_x, start_y);
+   if constexpr (N == 2) {
+      write_at(loc, c[0], start_x, start_y);
+   }
+   else {
+      write_at_n(loc, c, N - 1, start_x, start_y);
+   }
 }
 
 void init_font() noexcept;
@@ -70,7 +75,7 @@ inline constexpr int u8strlen(const char8_t* str) noexcept
 {
    int len = 0;
    while (str[len] != '\0') {
-      ++len;
+      len += 1;
    }
    return len;
 }

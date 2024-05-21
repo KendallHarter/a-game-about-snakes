@@ -10,3 +10,5 @@ test_enemy:
     m_defense: 10
     speed: 10
     hit: 10
+    exp: 10
+    gold: 10
