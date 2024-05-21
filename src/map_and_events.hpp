@@ -39,11 +39,20 @@ struct walker {
    int y_change;
    int prev_x_change;
    int prev_y_change;
+   int event_index;
    const walker_event* base;
    obj_animation_handler handler;
 
-   walker(int x, int y, const walker_event* base, obj_animation_handler handler) noexcept
-      : x{x}, y{y}, x_change{0}, y_change{0}, prev_x_change{0}, prev_y_change{0}, base{base}, handler{handler}
+   walker(int x, int y, int event_index, const walker_event* base, obj_animation_handler handler) noexcept
+      : x{x}
+      , y{y}
+      , x_change{0}
+      , y_change{0}
+      , prev_x_change{0}
+      , prev_y_change{0}
+      , event_index{event_index}
+      , base{base}
+      , handler{handler}
    {}
 
    void step(

@@ -17,6 +17,7 @@
 #include "globals.hpp"
 
 #include <iterator>
+#include <limits>
 #include <ranges>
 #include <variant>
 
@@ -172,6 +173,230 @@ single_target_result select_single_target(
    }
 }
 
+constexpr auto base_y = 32;
+constexpr std::pair<std::int16_t, std::int16_t> enemy_locs[]{
+   {128, base_y},
+   {128, base_y + 44},
+   {88, base_y},
+   {88, base_y + 44},
+   {48, base_y},
+   {48, base_y + 44},
+   {8, base_y},
+   {8, base_y + 44},
+};
+constexpr std::pair<std::int16_t, std::int16_t> player_locs[]{
+   {200, base_y}, {200, base_y + 20}, {200, base_y + 40}, {200, base_y + 60}};
+
+enum struct should_reset {
+   yes,
+   no
+};
+
+constexpr auto show_no_damage = std::numeric_limits<int>::lowest();
+constexpr auto show_miss = std::numeric_limits<int>::lowest() + 1;
+
+constexpr auto start_free_sprite_tile = 16 * 8 + std::ssize(player_locs) * 2;
+constexpr auto start_free_obj = 0;
+constexpr auto tile_arrow = start_free_sprite_tile;
+constexpr auto tile_hollow_arrow = tile_arrow + 1;
+constexpr auto tile_start_damage_nums = start_free_sprite_tile + 2;
+constexpr auto tile_start_healing_nums = tile_start_damage_nums + 10;
+constexpr auto tile_start_miss = tile_start_healing_nums + 10;
+
+should_reset show_damage_numbers(const std::array<int, 12>& damage_dealt, int start_damage_obj) noexcept
+{
+   const auto show_damage_at = [&](int base_x, int base_y, int damage, int base_obj_no) noexcept {
+      if (damage != show_miss) {
+         const bool is_healing = damage < 0;
+         const auto base_tile = is_healing ? tile_start_healing_nums : tile_start_damage_nums;
+         damage = std::abs(damage);
+         const int num_digits = [&]() {
+            if (damage < 10) {
+               return 1;
+            }
+            else if (damage < 100) {
+               return 2;
+            }
+            else if (damage < 1000) {
+               return 3;
+            }
+            else if (damage < 10000) {
+               return 4;
+            }
+            else {
+               return 5;
+            }
+         }();
+
+         static constexpr std::array<int, 5> x_offset_list{{-16, -12, -9, -5, 0}};
+
+         for (int i = 0; i < num_digits; ++i) {
+            const auto display_digit = damage % 10;
+            using namespace gba::obj_opt;
+            const gba::obj damage_obj{base_obj_no + i};
+            damage_obj.set_loc(base_x + x_offset_list[num_digits] + 7 * 5 - 7 * i, base_y);
+            damage_obj.set_tile(base_tile + display_digit);
+            damage_obj.set_attr0(gba::obj_attr0_options{}.set(shape::square).set(display::enable));
+            damage_obj.set_attr1(gba::obj_attr1_options{}.set(size::s8x8).set(vflip::disable).set(hflip::disable));
+            damage_obj.set_attr2(gba::obj_attr2_options{}.set(palette_num::p12).set(priority::p0));
+            damage /= 10;
+         }
+      }
+      else {
+         for (int i = 0; i < 3; ++i) {
+            using namespace gba::obj_opt;
+            const gba::obj damage_obj{base_obj_no + i};
+            damage_obj.set_loc(base_x + 7 * i + 7 * 2, base_y);
+            damage_obj.set_tile(tile_start_miss + i);
+            damage_obj.set_attr0(gba::obj_attr0_options{}.set(shape::square).set(display::enable));
+            damage_obj.set_attr1(gba::obj_attr1_options{}.set(size::s8x8).set(vflip::disable).set(hflip::disable));
+            damage_obj.set_attr2(gba::obj_attr2_options{}.set(palette_num::p12).set(priority::p0));
+         }
+      }
+   };
+   gba::keypad_status keypad;
+   // Bounce the numbers
+   for (int i = 0; i < 16; ++i) {
+      static constexpr std::array<std::int8_t, 16> bounce_y{
+         {0, -1, -2, -3, -4, -5, -6, -7, -7, -6, -5, -4, -3, -2, -1, 0}};
+      keypad.update();
+      if (keypad.soft_reset_buttons_held()) {
+         return should_reset::yes;
+      }
+
+      for (const auto&& [enemy_no, offset] : std::views::enumerate(enemy_locs)) {
+         if (damage_dealt[enemy_no] != show_no_damage) {
+            show_damage_at(
+               offset.first - 12,
+               offset.second + 32 - 8 + bounce_y[i],
+               damage_dealt[enemy_no],
+               start_damage_obj + enemy_no * 5);
+         }
+      }
+
+      for (const auto&& [player_no, offset] : std::views::enumerate(player_locs)) {
+         if (damage_dealt[std::ssize(enemy_locs) + player_no] != show_no_damage) {
+            show_damage_at(
+               offset.first - 22,
+               offset.second + 8 + bounce_y[i],
+               damage_dealt[8 + player_no],
+               start_damage_obj + std::ssize(enemy_locs) * 5 + player_no * 5);
+         }
+      }
+
+      wait_one_frame();
+   }
+   // Wait for the numbers for a bit
+   for (int i = 0; i < 16; ++i) {
+      keypad.update();
+      if (keypad.soft_reset_buttons_held()) {
+         return should_reset::yes;
+      }
+      wait_one_frame();
+   }
+   // Disable the numbers
+   for (int i = 0; i < 12 * 5; ++i) {
+      using namespace gba::obj_opt;
+      gba::obj{start_damage_obj + i}.set_attr0(gba::obj_attr0_options{}.set(display::disable).set(rot_scale::disable));
+   }
+   return should_reset::no;
+}
+
+void update_character_sprites() noexcept
+{
+   for (const auto& [i, player] : std::views::enumerate(current_data.player_stats)) {
+      const gba::obj player_obj{127 - std::ssize(enemy_locs) - i};
+      const auto& base_loc = player_locs[i];
+      if (player.cur_hp > 0) {
+         using namespace gba::obj_opt;
+         player_obj.set_attr0(
+            gba::obj_attr0_options{}.set(display::enable).set(double_size::disable).set(rot_scale::disable));
+         player_obj.set_loc(base_loc.first, base_loc.second);
+      }
+      else {
+         //   pa = x_scale * cos(angle)
+         //   pb = y_scale * sin(angle)
+         //   pc = x_scale * -sin(angle)
+         //   pd = y_scale * cos(angle)
+
+         static constexpr auto deg_to_rad = [](double angle) consteval { return angle * std::numbers::pi / 180.0; };
+         static constexpr gba::rot_scale_params test{
+            .a = gba::float_to_fixed(-std::cos(deg_to_rad(90))),
+            .b = gba::float_to_fixed(-std::sin(deg_to_rad(90))),
+            .c = gba::float_to_fixed(-std::sin(deg_to_rad(90))),
+            .d = gba::float_to_fixed(std::cos(deg_to_rad(90)))};
+         gba::set_obj_rot_scale(2, test);
+         using namespace gba::obj_opt;
+         player_obj.set_attr0(gba::obj_attr0_options{}.set(double_size::enable).set(rot_scale::enable));
+         player_obj.set_attr1(gba::obj_attr1_options{}.set(rot_scale_param::p2));
+         player_obj.set_loc(base_loc.first - 1, base_loc.second - 8);
+      }
+   }
+}
+
+should_reset
+   apply_damage_and_show_animations(const std::array<int, 12>& damage_dealt, std::array<combatant, 8>& enemies) noexcept
+{
+   for (auto&& [damage, enemy] : std::views::zip(damage_dealt, enemies)) {
+      if (damage != show_miss && damage != show_no_damage) {
+         enemy.cur_hp = std::clamp(enemy.cur_hp - damage, 0, static_cast<int>(enemy.stats.max_hp));
+      }
+   }
+   for (auto&& [damage, player] : std::views::zip(damage_dealt | std::views::drop(8), current_data.player_stats)) {
+      if (damage != show_miss && damage != show_no_damage) {
+         player.cur_hp = std::clamp(player.cur_hp - damage, 0, static_cast<int>(player.stats.max_hp));
+      }
+   }
+
+   // Do players before showing death animations so that they fall down at the start
+   update_character_sprites();
+
+   static_vector<int, 8> dying_enemies;
+   for (const auto& [i, damage, enemy] : std::views::zip(std::views::iota(0), damage_dealt, enemies)) {
+      if (damage > 0 && enemy.cur_hp == 0) {
+         dying_enemies.push_back(i);
+      }
+   }
+   if (!dying_enemies.empty()) {
+      gba::rot_scale_params test{};
+      test.a = gba::float_to_fixed(1.0);
+      test.b = 0;
+      test.c = 0;
+      test.d = gba::float_to_fixed(1.0);
+      gba::set_obj_rot_scale(1, test);
+      for (const auto& enemy_index : dying_enemies) {
+         using namespace gba::obj_opt;
+         const gba::obj enemy_obj{127 - enemy_index};
+         enemy_obj.set_attr0(gba::obj_attr0_options{}.set(double_size::disable).set(rot_scale::enable));
+         enemy_obj.set_attr1(gba::obj_attr1_options{}.set(rot_scale_param::p1));
+      }
+      gba::keypad_status keypad;
+      for (int i = 0; i < 16; ++i) {
+         test.b = 0b0000'0000'0010'0000 * i * i;
+         keypad.update();
+         if (keypad.soft_reset_buttons_held()) {
+            return should_reset::yes;
+         }
+         gba::set_obj_rot_scale(1, test);
+         wait_one_frame();
+      }
+   }
+
+   // show/hide enemies as appropriate
+   for (const auto& [i, enemy] : std::views::enumerate(enemies)) {
+      const gba::obj enemy_obj{127 - i};
+      if (enemy.cur_hp > 0) {
+         enemy_obj.set_attr0(
+            gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::rot_scale::disable));
+      }
+      else {
+         enemy_obj.set_attr0(
+            gba::obj_attr0_options{}.set(gba::obj_opt::display::disable).set(gba::obj_opt::rot_scale::disable));
+      }
+   }
+   return should_reset::no;
+}
+
 } // end anonymous namespace
 
 battle_result do_battle(events::battle_names battle) noexcept
@@ -213,20 +438,6 @@ battle_result do_battle(events::battle_names battle) noexcept
       draw_text_box(gba::bg_opt::screen_base_block::b58, 0, 14, 30, 6);
    }
 
-   static constexpr auto base_y = 32;
-   static constexpr std::pair<std::int16_t, std::int16_t> enemy_locs[]{
-      {128, base_y},
-      {128, base_y + 44},
-      {88, base_y},
-      {88, base_y + 44},
-      {48, base_y},
-      {48, base_y + 44},
-      {8, base_y},
-      {8, base_y + 44},
-   };
-   static constexpr std::pair<std::int16_t, std::int16_t> player_locs[]{
-      {200, base_y}, {200, base_y + 20}, {200, base_y + 40}, {200, base_y + 60}};
-
    // Due to weirdness with sprites on the same priority layers we put these sprites at the end of
    // the list so the damage numbers can appear on top of them with the same priority
    // Copy in enemy sprites and palettes
@@ -265,29 +476,31 @@ battle_result do_battle(events::battle_names battle) noexcept
    gba::dma3_copy(std::begin(obj_pal2::palette), std::end(obj_pal2::palette), gba::obj_palette_addr32(10));
    gba::dma3_copy(std::begin(obj_pal3::palette), std::end(obj_pal3::palette), gba::obj_palette_addr32(11));
 
-   const auto start_free_sprite_tile = 16 * 8 + std::ssize(player_locs) * 2;
-   const auto start_free_obj = 0;
+   update_character_sprites();
 
    // copy arrow and damage numbers into sprite tiles
    const auto arrow_tile_loc = gba::obj_tile_addr32(start_free_sprite_tile);
    const auto arrow_graphics = std::begin(bg_pal0::font) + arrow_no_background * tile_uint32_size;
+   const auto hollow_arrow_graphics = std::begin(bg_pal0::font) + arrow_hollow_no_background * tile_uint32_size;
    const auto transparent_zero_graphics = std::begin(bg_pal0::font) + damage_numbers_start * tile_uint32_size;
    std::copy(arrow_graphics, arrow_graphics + tile_uint32_size, arrow_tile_loc);
+   std::copy(hollow_arrow_graphics, hollow_arrow_graphics + tile_uint32_size, arrow_tile_loc + tile_uint32_size);
    std::copy(
       transparent_zero_graphics,
       transparent_zero_graphics + tile_uint32_size * battle_graphics_length,
-      arrow_tile_loc + tile_uint32_size);
+      arrow_tile_loc + tile_uint32_size * 2);
    std::copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::obj_palette_addr32(12));
 
    // Setup arrows to be shown (which can be disabled/enabled)
    // enemies
    const auto start_enemy_arrow_obj = start_free_obj;
    const auto start_player_arrow_obj = start_free_obj + std::ssize(enemy_locs);
+   const auto start_player_hollow_obj = start_free_obj + std::ssize(enemy_locs) + 4;
    const auto set_arrow_at_loc = [](int arrow_obj_no, int x, int y) noexcept {
       using namespace gba::obj_opt;
       const gba::obj arrow_obj{arrow_obj_no};
       arrow_obj.set_loc(x, y);
-      arrow_obj.set_tile(start_free_sprite_tile);
+      arrow_obj.set_tile(tile_arrow);
       arrow_obj.set_attr0(gba::obj_attr0_options{}.set(shape::square).set(display::disable));
       arrow_obj.set_attr1(gba::obj_attr1_options{}.set(size::s8x8).set(vflip::disable).set(hflip::disable));
       arrow_obj.set_attr2(gba::obj_attr2_options{}.set(palette_num::p12).set(priority::p0));
@@ -297,45 +510,13 @@ battle_result do_battle(events::battle_names battle) noexcept
       set_arrow_at_loc(start_enemy_arrow_obj + i, offset.first - 8, offset.second + 16 - 4);
    }
 
-   // players
+   // players, including hollow arrows for when selecting their actions
    for (const auto&& [i, offset] : std::views::enumerate(player_locs)) {
       set_arrow_at_loc(start_player_arrow_obj + i, offset.first - 8, offset.second + 8 - 4);
+      set_arrow_at_loc(start_player_hollow_obj + i, offset.first - 8, offset.second + 8 - 4);
+      const gba::obj hollow_arrow{start_player_hollow_obj + i};
+      hollow_arrow.set_tile(tile_hollow_arrow);
    }
-
-   // some damage numbers for testing
-   // enemies
-   // const auto first_damage_obj = start_free_obj + std::ssize(enemy_locs) + std::ssize(player_locs);
-   // for (const auto&& [enemy_no, offset] : std::views::enumerate(enemy_locs)) {
-   //    for (int i = 0; i < 5; ++i) {
-   //       using namespace gba::obj_opt;
-   //       const gba::obj damage_obj{first_damage_obj + i + enemy_no * 5};
-   //       damage_obj.set_loc(offset.first + 6 * i, offset.second + 32 - 8);
-   //       damage_obj.set_tile(start_free_sprite_tile + 10);
-   //       damage_obj.set_attr0(gba::obj_attr0_options{}.set(shape::square).set(display::enable));
-   //       damage_obj.set_attr1(gba::obj_attr1_options{}.set(size::s8x8).set(vflip::disable).set(hflip::disable));
-   //       damage_obj.set_attr2(gba::obj_attr2_options{}.set(palette_num::p12).set(priority::p0));
-   //    }
-   // }
-
-   // // players
-   // const auto first_player_damage_obj = first_damage_obj + std::ssize(enemy_locs) * 5;
-   // for (const auto&& [player_no, offset] : std::views::enumerate(player_locs)) {
-   //    const auto [num_tiles, tile_start] = player_no != 3 ? std::make_pair(5, start_free_sprite_tile + 1) :
-   //    std::make_pair(3, start_free_sprite_tile + 21); for (int i = 0; i < num_tiles; ++i) {
-   //       using namespace gba::obj_opt;
-   //       const gba::obj damage_obj{first_player_damage_obj + i + player_no * 5};
-   //       if (player_no == 3) {
-   //          damage_obj.set_loc(offset.first + 8 * i - 8, offset.second + 16 - 8);
-   //       }
-   //       else {
-   //          damage_obj.set_loc(offset.first + 6 * i - 12, offset.second + 16 - 8);
-   //       }
-   //       damage_obj.set_tile(tile_start + i);
-   //       damage_obj.set_attr0(gba::obj_attr0_options{}.set(shape::square).set(display::enable));
-   //       damage_obj.set_attr1(gba::obj_attr1_options{}.set(size::s8x8).set(vflip::disable).set(hflip::disable));
-   //       damage_obj.set_attr2(gba::obj_attr2_options{}.set(palette_num::p12).set(priority::p0));
-   //    }
-   // }
 
    {
       using namespace gba::lcd_opt;
@@ -347,6 +528,26 @@ battle_result do_battle(events::battle_names battle) noexcept
                               .set(obj_char_mapping::one_dimensional));
    }
 
+   const auto first_damage_obj = start_free_obj + std::ssize(enemy_locs) + std::ssize(player_locs) + 4;
+   std::array<int, 12> damage_numbers;
+   std::ranges::fill(damage_numbers, show_no_damage);
+   damage_numbers[0] = 1;
+   damage_numbers[1] = 10;
+   damage_numbers[2] = 100;
+   damage_numbers[3] = 1000;
+   damage_numbers[4] = 10000;
+   damage_numbers[5] = show_miss;
+   damage_numbers[8] = -1;
+   damage_numbers[9] = 10;
+   damage_numbers[10] = 100;
+   damage_numbers[11] = show_miss;
+   if (show_damage_numbers(damage_numbers, first_damage_obj) == should_reset::yes) {
+      return battle_result::soft_reset;
+   }
+   if (apply_damage_and_show_animations(damage_numbers, enemies) == should_reset::yes) {
+      return battle_result::soft_reset;
+   }
+
    while (true) {
       const auto select_result = select_single_target(keypad, enemies, default_target::enemies, true, 3, 0);
       if (std::holds_alternative<soft_reset>(select_result)) {
@@ -356,13 +557,11 @@ battle_result do_battle(events::battle_names battle) noexcept
          const auto [targetting_enemies, x, y] = *std::get_if<single_target_choice>(&select_result);
          if (targetting_enemies) {
             const auto enemy_no = calc_enemy_offset(x, y);
-            const auto base_loc = enemy_locs[enemy_no];
             const gba::obj enemy_obj{127 - enemy_no};
             if (enemies[enemy_no].cur_hp == 0) {
                enemies[enemy_no].cur_hp = 1;
                enemy_obj.set_attr0(
                   gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::rot_scale::disable));
-               enemy_obj.set_loc(base_loc.first, base_loc.second);
             }
             else {
                enemies[enemy_no].cur_hp = 0;

@@ -339,6 +339,15 @@ void init() noexcept
 
 void run_map(const map_load_option& opt) noexcept
 {
+   const auto dir_to_anim = [](direction dir) {
+      switch (dir) {
+      case direction::up: return animations::walk_up_idle;
+      case direction::down: return animations::walk_down_idle;
+      case direction::left: return animations::walk_left_idle;
+      case direction::right: return animations::walk_right_idle;
+      }
+      std::unreachable();
+   };
    const auto&& [player_x, player_y, map_index, event_layer_no, player_anim] = [&]() {
       if (std::holds_alternative<load_map>(opt)) {
          return *std::get_if<load_map>(&opt);
@@ -350,13 +359,14 @@ void run_map(const map_load_option& opt) noexcept
             load_from->player_y,
             events::map_names{load_from->map_index},
             load_from->event_layer_no,
-            load_from->player_animation};
+            dir_to_anim(load_from->player_dir)};
       }
    }();
    const auto& map = maps::by_index[std::to_underlying(map_index)];
    walker player{
       player_x,
       player_y,
+      0xFFFF,
       &dummy_walker_event,
       obj_animation_handler{
          gba::obj{0}, 0, player_anim ? player_anim : animations::walk_down_idle, obj_pal0::snake_walk}};
@@ -367,15 +377,17 @@ void run_map(const map_load_option& opt) noexcept
       const auto& [load_from] = *std::get_if<load_from_save>(&opt);
       for (const auto& [i, load_walker] :
            std::views::enumerate(std::views::take(load_from->walker_data, load_from->num_walkers))) {
+         const auto& event = map.event_layers[load_from->event_layer_no].walker_events[load_walker.event_index];
          event_walkers.push_back(walker{
             load_walker.x,
             load_walker.y,
-            load_walker.base_event,
+            load_walker.event_index,
+            &event,
             obj_animation_handler{
                gba::obj{1 + i},
                static_cast<std::uint16_t>(2 + 2 * i),
-               load_walker.cur_animation,
-               load_walker.base_event->graphics}});
+               dir_to_anim(load_walker.cur_direction),
+               event.graphics}});
       }
    }
    else {
@@ -383,6 +395,7 @@ void run_map(const map_load_option& opt) noexcept
          event_walkers.push_back(walker{
             event.x,
             event.y,
+            i,
             &event,
             obj_animation_handler{
                gba::obj{1 + i}, static_cast<std::uint16_t>(2 + 2 * i), event.default_anim, event.graphics}});

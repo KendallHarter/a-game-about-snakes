@@ -9,6 +9,7 @@
 #include "static_vector.hpp"
 
 #include "generated/events.hpp"
+#include "generated/walk.hpp"
 
 #include <array>
 #include <cstddef>
@@ -25,8 +26,8 @@ struct global_save_data {
 struct walker_save_data {
    std::uint16_t x;
    std::uint16_t y;
-   const obj_animation_frame* cur_animation;
-   const walker_event* base_event;
+   std::uint16_t event_index;
+   direction cur_direction;
 };
 
 struct save_data_header {
@@ -49,7 +50,7 @@ struct save_data {
    std::array<walker_save_data, max_num_walkers - 1> walker_data;
    std::uint16_t player_x;
    std::uint16_t player_y;
-   const obj_animation_frame* player_animation;
+   direction player_dir;
    std::array<combatant, 4> player_stats;
 
    void save_map_data(
@@ -57,13 +58,28 @@ struct save_data {
       const map_engine::walker& player,
       const static_vector<map_engine::walker*, max_num_walkers>& walkers) noexcept
    {
+      static constexpr auto anim_to_dir = [](const obj_animation_frame* anim) {
+         if (anim == animations::walk_up || anim == animations::walk_up_idle) {
+            return direction::up;
+         }
+         else if (anim == animations::walk_down || anim == animations::walk_down_idle) {
+            return direction::down;
+         }
+         else if (anim == animations::walk_left || anim == animations::walk_left_idle) {
+            return direction::left;
+         }
+         else if (anim == animations::walk_right || anim == animations::walk_right_idle) {
+            return direction::right;
+         }
+         std::unreachable();
+      };
       event_layer_no = event_layer_num;
       player_x = player.x;
       player_y = player.y;
-      player_animation = player.handler.current_animation();
+      player_dir = anim_to_dir(player.handler.current_animation());
       num_walkers = static_cast<decltype(num_walkers)>(walkers.size() - 1);
       int copy_dest = 0;
-      for (auto&& copy_from : walkers) {
+      for (const auto& copy_from : walkers) {
          if (copy_from == &player) {
             continue;
          }
@@ -71,8 +87,8 @@ struct save_data {
          copy_dest += 1;
          copy_to.x = copy_from->x;
          copy_to.y = copy_from->y;
-         copy_to.cur_animation = copy_from->handler.current_animation();
-         copy_to.base_event = copy_from->base;
+         copy_to.cur_direction = anim_to_dir(copy_from->handler.current_animation());
+         copy_to.event_index = copy_from->event_index;
       }
    }
 

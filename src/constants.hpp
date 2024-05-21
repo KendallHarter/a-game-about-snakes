@@ -57,11 +57,18 @@ inline constexpr auto bottom_right
 
 } // end namespace message_box
 
+enum struct direction : std::int8_t {
+   up,
+   down,
+   left,
+   right
+};
+
 inline constexpr std::array<base_stats, 4> player_base_stats{{
-   {.max_hp = 10, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
-   {.max_hp = 10, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
-   {.max_hp = 10, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
-   {.max_hp = 10, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
+   {.max_hp = 60, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
+   {.max_hp = 60, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
+   {.max_hp = 60, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
+   {.max_hp = 60, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
 }};
 
 inline constexpr std::array<combatant, 4> starting_player_stats{
