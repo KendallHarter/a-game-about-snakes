@@ -1,5 +1,4 @@
 test_enemy:
-  palette: pal0
   graphic: test_enemy
   stats:
     max_hp: 10
@@ -12,3 +11,16 @@ test_enemy:
     hit: 10
     exp: 10
     gold: 10
+pink_snake:
+  graphic: pink_snake
+  stats:
+    max_hp: 10000
+    max_mp: 65535
+    attack: 2000
+    defense: 1568
+    m_attack: 2000
+    m_defense: 1568
+    speed: 1000
+    hit: 10000
+    exp: 20000
+    gold: 20000

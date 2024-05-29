@@ -12,6 +12,7 @@
 
 #include "animation.hpp"
 #include "common.hpp"
+#include "common_classes.hpp"
 #include "constants.hpp"
 #include "gba.hpp"
 #include "globals.hpp"
@@ -47,7 +48,7 @@ single_target_result select_single_target(
    const auto start_player_arrow_obj = 8;
    int x = default_x;
    int y = default_y;
-   bool targetting_enemies = target == default_target::enemies;
+   bool targetting_enemies = target == default_target::enemy;
 
    const auto can_target
       = [&](const combatant& c) noexcept { return c.stats.max_hp != 0 && (can_target_dead || c.cur_hp > 0); };
@@ -321,10 +322,10 @@ void update_character_sprites() noexcept
 
          static constexpr auto deg_to_rad = [](double angle) consteval { return angle * std::numbers::pi / 180.0; };
          static constexpr gba::rot_scale_params test{
-            .a = gba::float_to_fixed(-std::cos(deg_to_rad(90))),
-            .b = gba::float_to_fixed(-std::sin(deg_to_rad(90))),
-            .c = gba::float_to_fixed(-std::sin(deg_to_rad(90))),
-            .d = gba::float_to_fixed(std::cos(deg_to_rad(90)))};
+            .a = gba::float_to_rot_scale_fixed(-std::cos(deg_to_rad(90))),
+            .b = gba::float_to_rot_scale_fixed(-std::sin(deg_to_rad(90))),
+            .c = gba::float_to_rot_scale_fixed(-std::sin(deg_to_rad(90))),
+            .d = gba::float_to_rot_scale_fixed(std::cos(deg_to_rad(90)))};
          gba::set_obj_rot_scale(2, test);
          using namespace gba::obj_opt;
          player_obj.set_attr0(gba::obj_attr0_options{}.set(double_size::enable).set(rot_scale::enable));
@@ -359,10 +360,10 @@ should_reset
    }
    if (!dying_enemies.empty()) {
       gba::rot_scale_params test{};
-      test.a = gba::float_to_fixed(1.0);
+      test.a = gba::float_to_rot_scale_fixed(1.0);
       test.b = 0;
       test.c = 0;
-      test.d = gba::float_to_fixed(1.0);
+      test.d = gba::float_to_rot_scale_fixed(1.0);
       gba::set_obj_rot_scale(1, test);
       for (const auto& enemy_index : dying_enemies) {
          using namespace gba::obj_opt;
@@ -561,7 +562,7 @@ battle_result do_battle(events::battle_names battle) noexcept
    }
 
    while (true) {
-      const auto select_result = select_single_target(keypad, enemies, default_target::enemies, true, 3, 0);
+      const auto select_result = select_single_target(keypad, enemies, default_target::enemy, false, 3, 0);
       if (std::holds_alternative<soft_reset>(select_result)) {
          return battle_result::soft_reset;
       }
@@ -577,11 +578,8 @@ battle_result do_battle(events::battle_names battle) noexcept
             }
             else {
                enemies[enemy_no].cur_hp = 0;
-               gba::rot_scale_params test{};
-               test.a = gba::float_to_fixed(1.0);
-               test.b = 0;
-               test.c = 0;
-               test.d = gba::float_to_fixed(1.0);
+               gba::rot_scale_params test{
+                  .a = gba::float_to_rot_scale_fixed(1.0), .b = 0, .c = 0, .d = gba::float_to_rot_scale_fixed(1.0)};
                gba::set_obj_rot_scale(1, test);
                using namespace gba::obj_opt;
                enemy_obj.set_attr0(gba::obj_attr0_options{}.set(double_size::disable).set(rot_scale::enable));

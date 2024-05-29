@@ -1409,14 +1409,14 @@ inline void enable_vblank_interrupts() noexcept
 }
 
 // TODO: Rewrite all of these with a fixed point class
-consteval std::uint16_t float_to_fixed(double f) noexcept
+consteval std::uint16_t float_to_rot_scale_fixed(double f) noexcept
 {
    const auto max_fraction = 0b0'0000000'11111111;
    const auto max_integer = 0b0'1111111'00000000 >> 8;
    const bool is_negative = f < 0.0;
    double integral;
    const auto fraction = std::abs(std::modf(f, &integral));
-   const auto frac_part = std::clamp(static_cast<int>(fraction * max_fraction), 0, max_fraction);
+   const auto frac_part = std::clamp(static_cast<int>(fraction * (max_fraction + 1)), 0, max_fraction);
    const auto int_part = std::clamp(static_cast<int>(std::abs(integral)), 0, max_integer);
    const auto ret_val = (int_part << 8) | frac_part;
    return is_negative ? ~ret_val : ret_val;

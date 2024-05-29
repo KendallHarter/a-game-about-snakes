@@ -320,6 +320,23 @@ foreach(dir "bitmaps" "events" "graphics" "music" "headers/generated/enemy_graph
    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated/${dir}")
 endforeach()
 
+# Process skills
+add_custom_command(
+   OUTPUT
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/skills.hpp"
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_skills.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/skills.hpp"
+   DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_skills.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
+)
+
+add_custom_target(skills
+   DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/skills.hpp"
+)
+
 # Process battles
 add_custom_command(
    OUTPUT
@@ -332,6 +349,7 @@ add_custom_command(
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_battles.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.yaml"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
+      skills
 )
 
 add_custom_target(battles

@@ -443,7 +443,7 @@ naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noe
    }
 }
 
-void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char)
+void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char) noexcept
 {
    const int num_digits = [&]() {
       int digit_count = 0;
@@ -462,4 +462,46 @@ void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lea
       }
       number /= 10;
    }
+}
+
+std::array<char8_t, 7> skill_mult_to_char(skill_mult multiplier) noexcept
+{
+   // Instead of converting to decimal and stuff, just do a quick lookup
+   static constexpr const char8_t* decimal_part[]{u8"", u8"125", u8"25", u8"375", u8"5", u8"625", u8"75", u8"875"};
+   // There's maybe a better way to do this?
+   static constexpr std::size_t lens[]{
+      u8strlen(decimal_part[0]),
+      u8strlen(decimal_part[1]),
+      u8strlen(decimal_part[2]),
+      u8strlen(decimal_part[3]),
+      u8strlen(decimal_part[4]),
+      u8strlen(decimal_part[5]),
+      u8strlen(decimal_part[6]),
+      u8strlen(decimal_part[7])};
+   std::array<char8_t, 7> to_ret;
+   std::ranges::fill(to_ret, u8' ');
+   int write_loc = 6;
+   const auto fraction = multiplier.fraction_part_as_abs_int();
+   if (fraction > 0) {
+      std::copy(
+         decimal_part[fraction],
+         decimal_part[fraction] + lens[fraction],
+         to_ret.data() + to_ret.size() - lens[fraction]);
+      write_loc -= lens[fraction];
+      to_ret[write_loc] = u8'.';
+      write_loc -= 1;
+   }
+   write_num_to_buffer(
+      static_cast<unsigned>(multiplier.int_part_as_abs_int()),
+      {to_ret.begin() + 1, to_ret.begin() + write_loc + 1},
+      ' ');
+   // There's probably a better way of doing this, but this works
+   if (multiplier.is_negative()) {
+      int loc = 0;
+      while (to_ret[loc] == ' ') {
+         loc += 1;
+      }
+      to_ret[loc - 1] = '-';
+   }
+   return to_ret;
 }

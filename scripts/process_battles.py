@@ -23,6 +23,7 @@ with open(output_file, 'w') as f:
    f.write(f'#define {header_guard}_HPP\n')
    f.write('#include <iterator>\n')
    f.write('#include "common_classes.hpp"\n')
+   f.write('#include "generated/skills.hpp"\n')
    for enemy in enemies.values():
       name = enemy["graphic"]
       f.write(f'#include "generated/enemy_graphics/{name}_pal.hpp"\n')
@@ -39,8 +40,8 @@ with open(output_file, 'w') as f:
       f.write('{.stats={\n')
       for stat in STAT_ORDER:
          f.write(f'.{stat} = {data["stats"][stat]},')
-      f.write(f'\n}},.palette={{std::to_array({name}::palette)}}\n')
-      f.write(f',.sprite={{std::to_array({name}::sprite)}},.exp={{{data["stats"]["exp"]}}},.gold={{{data["stats"]["gold"]}}}}}\n')
+      f.write(f'\n}},.exp={{{data["stats"]["exp"]}}},.gold={{{data["stats"]["gold"]}}},.palette={{std::to_array({name}::palette)}}\n')
+      f.write(f',.sprite={{std::to_array({name}::sprite)}}}},\n')
    f.write('};\n')
    f.write('enum struct enemy_indexes : std::uint16_t {\n')
    for i, name in enemies_enum_data:

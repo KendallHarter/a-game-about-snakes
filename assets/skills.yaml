@@ -1,0 +1,10 @@
+attack:
+  atk_mult: 1
+  def_mult: 1
+  hit_mult: 1
+  cost: 0
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: single
+  dead_targetting: cannot_target

@@ -3,6 +3,7 @@
 
 #include "gba.hpp"
 
+#include "common_classes.hpp"
 #include "constants.hpp"
 
 #include <array>
@@ -105,7 +106,16 @@ naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noe
 /// @param number The number to convert
 /// @param buffer The buffer to write to
 /// @param lead_char The leading character to write before any character occurs
-void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char);
+void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char) noexcept;
+
+/// @brief Writes a space led number to an array and returns it
+///
+/// The max length is seven:
+///    1 from -
+///    2 from the max integer, 15
+///    1 from .
+///    3 from the longest decimal, .125
+std::array<char8_t, 7> skill_mult_to_char(skill_mult multiplier) noexcept;
 
 template<typename... T>
 struct overload_set : T... {

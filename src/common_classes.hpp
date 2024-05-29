@@ -2,8 +2,11 @@
 #define COMMON_CLASSES_HPP
 
 #include <array>
+#include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 // Represents a single frame of an animation
 struct obj_animation_frame {
@@ -127,6 +130,15 @@ struct map_data {
    }
 };
 
+enum struct stat : std::int8_t {
+   attack,
+   defense,
+   m_attack,
+   m_defense,
+   speed,
+   hit
+};
+
 struct base_stats {
    std::uint16_t max_hp;
    std::uint16_t max_mp;
@@ -136,14 +148,27 @@ struct base_stats {
    std::uint16_t m_defense;
    std::uint16_t speed;
    std::uint16_t hit;
+
+   constexpr std::uint16_t get_stat(stat to_get) noexcept
+   {
+      switch (to_get) {
+      case stat::attack: return attack;
+      case stat::defense: return defense;
+      case stat::m_attack: return m_attack;
+      case stat::m_defense: return m_defense;
+      case stat::speed: return speed;
+      case stat::hit: return hit;
+      }
+      std::unreachable();
+   }
 };
 
 struct enemy {
    base_stats stats;
-   std::array<std::uint32_t, 8> palette;
-   std::array<std::uint32_t, 128> sprite;
    std::uint16_t exp;
    std::uint16_t gold;
+   std::array<std::uint32_t, 8> palette;
+   std::array<std::uint32_t, 128> sprite;
 };
 
 struct combatant {
@@ -162,9 +187,106 @@ struct battle {
    const battle_background* background;
 };
 
-enum struct default_target {
-   enemies,
-   players
+enum struct default_target : std::int8_t {
+   enemy,
+   ally
+};
+
+enum struct dead_targetting : std::int8_t {
+   can_target,
+   cannot_target,
+   can_only_target
+};
+
+enum struct target_type : std::int8_t {
+   single,
+   party,
+   all
+};
+
+// TODO: Make this work with larger types?
+//       Move this to its own header?
+template<std::size_t IntegerBits, std::size_t FractionBits>
+   requires(IntegerBits + FractionBits == 7)
+struct fixed_point {
+   template<std::floating_point T>
+   explicit consteval fixed_point(const T& float_val) noexcept
+   {
+      const auto is_negative = float_val < 0;
+      double integral;
+      const auto fraction = std::abs(std::modf(float_val, &integral));
+      integral = std::abs(integral);
+      assert(integral <= max_integer);
+      const auto frac_part = static_cast<int>(fraction * (max_fraction + 1));
+      value = (static_cast<int>(integral) << FractionBits) | frac_part;
+      if (is_negative) {
+         value |= 0b1000'0000;
+      }
+   }
+
+   explicit constexpr fixed_point(std::uint8_t val) noexcept : value{static_cast<std::uint8_t>(val << FractionBits)}
+   {
+      assert(val <= max_integer);
+   }
+
+   explicit consteval operator double() noexcept { return to_double(); }
+
+   consteval double to_double() noexcept
+   {
+      const auto fraction = value & max_fraction;
+      const auto integer = (value & max_integer) >> FractionBits;
+      const auto is_negative = value & 0b1000'0000;
+      const auto base_val = integer + static_cast<double>(fraction) / std::pow(2, FractionBits);
+
+      return is_negative ? -base_val : base_val;
+   }
+
+   constexpr int fraction_part_as_abs_int() noexcept { return value & max_fraction; }
+
+   constexpr int int_part_as_abs_int() noexcept { return (value & (max_integer << FractionBits)) >> FractionBits; }
+
+   constexpr bool is_negative() noexcept { return value & 0b1000'0000; }
+
+   // These functions are kinda messy but should work for the only thing I think
+   // I'm using them for
+
+   constexpr friend std::int32_t operator*(std::uint16_t lhs, fixed_point rhs) noexcept
+   {
+      const auto is_negative = rhs.value & 0b1000'0000;
+      const auto base_val = static_cast<unsigned>(lhs * (rhs.value & 0b0111'1111)) >> FractionBits;
+      return is_negative ? -base_val : base_val;
+   }
+
+   constexpr friend std::int32_t operator*(fixed_point lhs, std::uint16_t rhs) noexcept { return rhs * lhs; }
+
+   static constexpr auto max_fraction = (1 << FractionBits) - 1;
+   static constexpr auto max_integer = (0x7F ^ max_fraction) >> FractionBits;
+
+   // public so this can be standard layout
+   std::uint8_t value;
+};
+
+using skill_mult = fixed_point<4, 3>;
+
+struct skill {
+   skill_mult attack_multiplier;
+   skill_mult defense_multiplier;
+   skill_mult hit_multiplier;
+   std::uint8_t mp_cost;
+   stat attack_stat;
+   stat defense_stat;
+   std::uint8_t default_targetting_and_dead_targetting;
+   target_type targetting_type;
+
+   constexpr default_target default_targetting() noexcept
+   {
+      return static_cast<default_target>(default_targetting_and_dead_targetting & 0b0000'0001);
+   }
+
+   constexpr dead_targetting dead_targetting_type() noexcept
+   {
+      return static_cast<dead_targetting>((default_targetting_and_dead_targetting & 0b0000'0110) >> 1);
+   }
 };
 
 namespace detail {
