@@ -55,6 +55,7 @@ struct save_data {
    std::array<combatant, 4> player_stats;
    std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_skills;
    std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_magic;
+   std::array<int, 4> player_exp;
 
    void save_map_data(
       std::uint8_t event_layer_num,

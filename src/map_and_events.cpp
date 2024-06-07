@@ -29,10 +29,12 @@ namespace {
 constexpr auto text_screen_base = gba::bg_opt::screen_base_block::b58;
 constexpr auto low_priority_screen_base = gba::bg_opt::screen_base_block::b60;
 constexpr auto high_priority_screen_base = gba::bg_opt::screen_base_block::b62;
+constexpr auto high_priority_text_screen_base = gba::bg_opt::screen_base_block::b56;
 
 constexpr auto text_bg = gba::bg0;
 constexpr auto low_priority_bg = gba::bg1;
 constexpr auto high_priority_bg = gba::bg2;
+constexpr auto high_priority_text_bg = gba::bg3;
 
 constexpr auto text_x = 1;
 constexpr auto text_y = 16;
@@ -132,13 +134,14 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
    int stat_choice = 0;
    while (true) {
       clear_screen(text_screen_base);
+      clear_screen(high_priority_text_screen_base);
       draw_char_status();
-      const auto choice
+      const auto player_choice
          = do_selection(text_screen_base, base_x_loc + 1, 1, menu_back_out::allowed, 4, cursor_memory, height_per_char);
-      if (choice == menu_choice::b_pressed) {
+      if (player_choice == menu_choice::b_pressed) {
          return should_soft_reset::no;
       }
-      else if (choice == menu_choice::soft_reset_pressed) {
+      else if (player_choice == menu_choice::soft_reset_pressed) {
          return should_soft_reset::yes;
       }
       // Draw stats change screen
@@ -163,16 +166,24 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
          &base_stats::accuracy,
          &base_stats::speed};
       static constexpr int max_choice = std::ssize(stat_names) - 1;
-      auto& cur_stats = current_data.player_stats[choice];
+      auto& cur_stats = current_data.player_stats[player_choice];
+      auto& cur_exp = current_data.player_exp[player_choice];
+      draw_text_box(text_screen_base, 0, 0, 15, screen_tile_height);
+      draw_text_box(high_priority_text_screen_base, 8, 0, 7, 4);
+      write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
+      write_at(high_priority_text_screen_base, u8"EXP", 9, 1);
+      for (const auto& [i, stat_name] : std::views::enumerate(stat_names)) {
+         write_at(text_screen_base, stat_name, 2, 1 + i * 2);
+      }
       const auto draw_stats_change_screen = [&]() {
-         draw_text_box(text_screen_base, 0, 0, 15, screen_tile_height);
-         std::array<char8_t, 4> stat_buffer;
-         for (const auto& [i, stat_name, stat_ptr] : std::views::zip(std::views::iota(0), stat_names, char_stats)) {
-            write_at(text_screen_base, stat_name, 2, 1 + i * 2);
+         for (const auto& [i, stat_ptr] : std::views::enumerate(char_stats)) {
+            std::array<char8_t, 4> stat_buffer;
             write_num_to_buffer(cur_stats.stats.*stat_ptr, stat_buffer, ' ');
             write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 4, 2 + i * 2);
          }
-         write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
+         std::array<char8_t, 5> exp_buffer;
+         write_num_to_buffer(cur_exp, exp_buffer, ' ');
+         write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 2);
       };
       // Stat selection
       while (true) {
@@ -206,11 +217,19 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
             write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
          }
 
-         if (keypad.left_held()) {
-            cur_stats.stats.*(char_stats[stat_choice]) -= 1;
+         if ((keypad.left_held() && keypad.r_held()) || keypad.left_pressed()) {
+            const auto min_stat = player_base_stats[player_choice].*(char_stats[stat_choice]);
+            auto& cur_stat = cur_stats.stats.*(char_stats[stat_choice]);
+            if (cur_stat > min_stat) {
+               cur_stats.stats.*(char_stats[stat_choice]) -= 1;
+               current_data.player_exp[player_choice] += 1;
+            }
          }
-         else if (keypad.right_held()) {
-            cur_stats.stats.*(char_stats[stat_choice]) += 1;
+         else if ((keypad.right_held() && keypad.r_held()) || keypad.right_pressed()) {
+            if (current_data.player_exp[player_choice] > 0) {
+               cur_stats.stats.*(char_stats[stat_choice]) += 1;
+               current_data.player_exp[player_choice] -= 1;
+            }
          }
       }
    }
@@ -330,13 +349,16 @@ void init() noexcept
    gba::dma3_copy(std::begin(bg_pal0::test_tileset), std::end(bg_pal0::test_tileset), gba::bg_char_tile_loc32(128));
    {
       using namespace gba::bg_opt;
-      text_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p0));
+      text_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p1));
       low_priority_bg.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(low_priority_screen_base).set(priority::p2));
+         gba::bg_options{}.set(screen_size::text_256x256).set(low_priority_screen_base).set(priority::p3));
       high_priority_bg.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(high_priority_screen_base).set(priority::p1));
+         gba::bg_options{}.set(screen_size::text_256x256).set(high_priority_screen_base).set(priority::p2));
+      high_priority_text_bg.set_options(
+         gba::bg_options{}.set(screen_size::text_256x256).set(high_priority_text_screen_base).set(priority::p0));
    }
    clear_screen(text_screen_base);
+   clear_screen(high_priority_text_screen_base);
    disable_all_sprites();
    // Make sure scroll locations haven't been messed with
    low_priority_bg.set_scroll(0, 0);
@@ -477,6 +499,7 @@ void run_map(const map_load_option& opt) noexcept
                               .set(display_bg0::on)
                               .set(display_bg1::on)
                               .set(display_bg2::on)
+                              .set(display_bg3::on)
                               .set(bg_mode::mode_0)
                               .set(display_obj::on)
                               .set(obj_char_mapping::one_dimensional));

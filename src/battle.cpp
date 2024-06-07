@@ -19,6 +19,7 @@
 
 #include <iterator>
 #include <limits>
+#include <numeric>
 #include <ranges>
 #include <variant>
 
@@ -398,14 +399,26 @@ should_reset
    return should_reset::no;
 }
 
+constexpr auto background_screen_base = gba::bg_opt::screen_base_block::b58;
+constexpr auto text_screen_base = gba::bg_opt::screen_base_block::b60;
+constexpr auto background_bg = gba::bg0;
+constexpr auto text_bg = gba::bg1;
+
 } // end anonymous namespace
 
 battle_result do_battle(events::battle_names battle) noexcept
 {
+   {
+      using namespace gba::lcd_opt;
+      gba::lcd.set_options(gba::lcd_options{}.set(forced_blank::on));
+   }
+
    gba::keypad_status keypad;
    keypad.update();
    keypad.update();
    disable_all_sprites();
+
+   clear_screen(text_screen_base);
 
    const auto battle_no = std::to_underlying(battle);
    const auto& battle_enemies = battles[battle_no].enemy_indexes;
@@ -420,32 +433,25 @@ battle_result do_battle(events::battle_names battle) noexcept
          return combatant{.cur_hp = 0, .cur_mp = 0, .stats = {}};
       }
    });
-
-   {
-      using namespace gba::lcd_opt;
-      gba::lcd.set_options(gba::lcd_options{}.set(forced_blank::on));
-   }
    {
       using namespace gba::bg_opt;
       gba::dma3_copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::bg_palette_addr32(0));
       gba::dma3_copy(std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::bg_char_tile_loc32(0));
       gba::dma3_copy(std::begin(battle_bg.palette), std::end(battle_bg.palette), gba::bg_palette_addr32(1));
-      gba::bg0.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(gba::bg_opt::screen_base_block::b58).set(priority::p0));
-      gba::bg0.set_scroll(0, 0);
-      gba::bg1.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(gba::bg_opt::screen_base_block::b60).set(priority::p1));
-      gba::bg1.set_scroll(0, 0);
+      background_bg.set_options(
+         gba::bg_options{}.set(screen_size::text_256x256).set(background_screen_base).set(priority::p1));
+      background_bg.set_scroll(0, 0);
+      text_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p0));
+      text_bg.set_scroll(0, 0);
       // setup the background tiles
       gba::dma3_copy(std::begin(battle_bg.graphic), std::end(battle_bg.graphic), gba::bg_char_tile_loc32(128));
-      const auto start_bg_tile = gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b60);
+      const auto start_bg_tile = gba::bg_screen_loc16(background_screen_base);
       for (int y = 0; y < 14; ++y) {
          std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 128 + y * 30);
       }
       std::ranges::fill(start_bg_tile + 14 * 32, start_bg_tile + 32 * 32, '\0');
 
-      // draw_text_box(gba::bg_opt::screen_base_block::b58, 0, 0, 30, 3);
-      draw_text_box(gba::bg_opt::screen_base_block::b58, 0, 14, 30, 6);
+      draw_text_box(text_screen_base, 0, 14, 30, 6);
    }
 
    // set background color to black
@@ -603,6 +609,58 @@ battle_result do_battle(events::battle_names battle) noexcept
       else if (std::holds_alternative<b_pressed>(select_result)) {
          break;
       }
+   }
+
+   // returns true if should reset
+   const auto wait_for_a_press = [&]() noexcept -> bool {
+      while (true) {
+         keypad.update();
+         if (keypad.a_pressed()) {
+            return false;
+         }
+         if (keypad.soft_reset_buttons_held()) {
+            return true;
+         }
+      }
+   };
+
+   static constexpr auto valid_enemy
+      = [](const auto index) noexcept { return index != static_cast<std::uint16_t>(enemy_indexes::no_enemy); };
+   const int exp_total = *std::ranges::fold_left_first(
+      battle_enemies | std::views::filter(valid_enemy)
+         | std::views::transform([](auto i) noexcept { return enemy_information[i].exp; }),
+      std::plus<>{});
+   const int gold_total = *std::ranges::fold_left_first(
+      battle_enemies | std::views::filter(valid_enemy)
+         | std::views::transform([](auto i) noexcept { return enemy_information[i].gold; }),
+      std::plus<>{});
+
+   // Max potential EXP/gold per enemy is 65535
+   // times that by 8 for 524280 so we need 6 characters
+
+   const int totals[]{exp_total, gold_total};
+   static constexpr const char8_t* earn_names[]{u8"EXP", u8"gold"};
+   for (const auto& [amount, name] : std::views::zip(totals, earn_names)) {
+      draw_text_box(text_screen_base, 0, 0, screen_tile_width, 3);
+      write_at(text_screen_base, u8"Obtained", 1, 1);
+
+      std::array<char8_t, 6> text_buffer;
+      write_num_to_buffer(amount, text_buffer, '\0');
+      write_at_n(text_screen_base, text_buffer.data(), text_buffer.size(), 10, 1);
+
+      const auto text_len
+         = std::ranges::distance(text_buffer | std::views::filter([](const auto c) { return c != '\0'; }));
+
+      write_at(text_screen_base, name, 11 + text_len, 1);
+
+      if (wait_for_a_press()) {
+         return battle_result::soft_reset;
+      }
+   }
+
+   current_data.money += gold_total;
+   for (auto& player_exp : current_data.player_exp) {
+      player_exp += exp_total;
    }
 
    return battle_result::win;
