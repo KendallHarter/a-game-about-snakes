@@ -25,6 +25,9 @@ inline constexpr auto max_num_walkers = 32;
 // The size of one tile in std::uint32_t units
 inline constexpr auto tile_uint32_size = 8;
 
+// Maximum number of skills/magic for each character
+inline constexpr auto max_skills_per_char = 32;
+
 // A buffer of large enough size to fit all unsigned numbers of the specified type
 template<std::unsigned_integral T>
 using buffer_for_unsigned_num
@@ -65,10 +68,42 @@ enum struct direction : std::int8_t {
 };
 
 inline constexpr std::array<base_stats, 4> player_base_stats{{
-   {.max_hp = 60, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
-   {.max_hp = 60, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
-   {.max_hp = 60, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
-   {.max_hp = 60, .max_mp = 10, .attack = 10, .defense = 10, .m_attack = 10, .m_defense = 10, .speed = 10, .hit = 10},
+   {.max_hp = 60,
+    .max_mp = 10,
+    .attack = 10,
+    .defense = 10,
+    .m_attack = 10,
+    .m_defense = 10,
+    .evasion = 10,
+    .accuracy = 10,
+    .speed = 10},
+   {.max_hp = 60,
+    .max_mp = 10,
+    .attack = 10,
+    .defense = 10,
+    .m_attack = 10,
+    .m_defense = 10,
+    .evasion = 10,
+    .accuracy = 10,
+    .speed = 10},
+   {.max_hp = 60,
+    .max_mp = 10,
+    .attack = 10,
+    .defense = 10,
+    .m_attack = 10,
+    .m_defense = 10,
+    .evasion = 10,
+    .accuracy = 10,
+    .speed = 10},
+   {.max_hp = 60,
+    .max_mp = 10,
+    .attack = 10,
+    .defense = 10,
+    .m_attack = 10,
+    .m_defense = 10,
+    .evasion = 10,
+    .accuracy = 10,
+    .speed = 10},
 }};
 
 inline constexpr std::array<combatant, 4> starting_player_stats{

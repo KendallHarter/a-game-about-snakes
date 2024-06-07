@@ -135,8 +135,9 @@ enum struct stat : std::int8_t {
    defense,
    m_attack,
    m_defense,
-   speed,
-   hit
+   evasion,
+   accuracy,
+   speed
 };
 
 struct base_stats {
@@ -146,8 +147,9 @@ struct base_stats {
    std::uint16_t defense;
    std::uint16_t m_attack;
    std::uint16_t m_defense;
+   std::uint16_t evasion;
+   std::uint16_t accuracy;
    std::uint16_t speed;
-   std::uint16_t hit;
 
    constexpr std::uint16_t get_stat(stat to_get) noexcept
    {
@@ -156,8 +158,9 @@ struct base_stats {
       case stat::defense: return defense;
       case stat::m_attack: return m_attack;
       case stat::m_defense: return m_defense;
+      case stat::evasion: return evasion;
+      case stat::accuracy: return accuracy;
       case stat::speed: return speed;
-      case stat::hit: return hit;
       }
       std::unreachable();
    }
@@ -201,7 +204,8 @@ enum struct dead_targetting : std::int8_t {
 enum struct target_type : std::int8_t {
    single,
    party,
-   all
+   all,
+   self
 };
 
 // TODO: Make this work with larger types?
@@ -234,7 +238,7 @@ struct fixed_point {
    consteval double to_double() noexcept
    {
       const auto fraction = value & max_fraction;
-      const auto integer = (value & max_integer) >> FractionBits;
+      const auto integer = (value & (max_integer << FractionBits)) >> FractionBits;
       const auto is_negative = value & 0b1000'0000;
       const auto base_val = integer + static_cast<double>(fraction) / std::pow(2, FractionBits);
 
@@ -275,18 +279,20 @@ struct skill {
    std::uint8_t mp_cost;
    stat attack_stat;
    stat defense_stat;
-   std::uint8_t default_targetting_and_dead_targetting;
+   std::uint8_t default_targetting_and_dead_targetting_and_rank;
    target_type targetting_type;
 
    constexpr default_target default_targetting() noexcept
    {
-      return static_cast<default_target>(default_targetting_and_dead_targetting & 0b0000'0001);
+      return static_cast<default_target>(default_targetting_and_dead_targetting_and_rank & 0b0000'0001);
    }
 
    constexpr dead_targetting dead_targetting_type() noexcept
    {
-      return static_cast<dead_targetting>((default_targetting_and_dead_targetting & 0b0000'0110) >> 1);
+      return static_cast<dead_targetting>((default_targetting_and_dead_targetting_and_rank & 0b0000'0110) >> 1);
    }
+
+   constexpr int rank() noexcept { return (default_targetting_and_dead_targetting_and_rank & 0b1111'1000) >> 3; }
 };
 
 namespace detail {

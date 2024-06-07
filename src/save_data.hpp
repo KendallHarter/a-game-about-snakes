@@ -9,6 +9,7 @@
 #include "static_vector.hpp"
 
 #include "generated/events.hpp"
+#include "generated/skills.hpp"
 #include "generated/walk.hpp"
 
 #include <array>
@@ -52,6 +53,8 @@ struct save_data {
    std::uint16_t player_y;
    direction player_dir;
    std::array<combatant, 4> player_stats;
+   std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_skills;
+   std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_magic;
 
    void save_map_data(
       std::uint8_t event_layer_num,

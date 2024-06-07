@@ -548,7 +548,7 @@ battle_result do_battle(events::battle_names battle) noexcept
    damage_numbers[1] = 10;
    damage_numbers[2] = 100;
    damage_numbers[3] = 1000;
-   damage_numbers[4] = 10000;
+   damage_numbers[4] = 99999;
    damage_numbers[5] = show_miss;
    damage_numbers[8] = -1;
    damage_numbers[9] = 10;

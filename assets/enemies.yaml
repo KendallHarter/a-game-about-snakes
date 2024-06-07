@@ -7,8 +7,9 @@ test_enemy:
     defense: 10
     m_attack: 10
     m_defense: 10
+    evasion: 10
+    accuracy: 10
     speed: 10
-    hit: 10
     exp: 10
     gold: 10
 pink_snake:
@@ -20,7 +21,8 @@ pink_snake:
     defense: 1568
     m_attack: 2000
     m_defense: 1568
+    evasion: 1000
+    accuracy: 10000
     speed: 1000
-    hit: 10000
     exp: 20000
     gold: 20000

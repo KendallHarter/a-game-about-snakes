@@ -143,29 +143,36 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
       }
       // Draw stats change screen
       static constexpr const char8_t* stat_names[]{
-         u8"Max HP", u8"Max MP", u8"Attack", u8"Defense", u8"M. Attack", u8"M. Defense", u8"Speed", u8"Hit"};
-      static constexpr std::uint16_t base_stats::*char_stats[]{
+         u8"Max HP",
+         u8"Max MP",
+         u8"Attack",
+         u8"Defense",
+         u8"M. Attack",
+         u8"M. Defense",
+         u8"Accuracy",
+         u8"Evade",
+         u8"Speed"};
+      static constexpr std::uint16_t base_stats::* char_stats[]{
          &base_stats::max_hp,
          &base_stats::max_mp,
          &base_stats::attack,
          &base_stats::defense,
          &base_stats::m_attack,
          &base_stats::m_defense,
-         &base_stats::speed,
-         &base_stats::hit};
+         &base_stats::evasion,
+         &base_stats::accuracy,
+         &base_stats::speed};
       static constexpr int max_choice = std::ssize(stat_names) - 1;
       auto& cur_stats = current_data.player_stats[choice];
       const auto draw_stats_change_screen = [&]() {
          draw_text_box(text_screen_base, 0, 0, 15, screen_tile_height);
-         write_at_n(
-            text_screen_base, current_data.player_names[choice].data(), current_data.player_names[choice].size(), 1, 1);
          std::array<char8_t, 4> stat_buffer;
          for (const auto& [i, stat_name, stat_ptr] : std::views::zip(std::views::iota(0), stat_names, char_stats)) {
-            write_at(text_screen_base, stat_name, 2, 3 + i * 2);
+            write_at(text_screen_base, stat_name, 2, 1 + i * 2);
             write_num_to_buffer(cur_stats.stats.*stat_ptr, stat_buffer, ' ');
-            write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 4, 4 + i * 2);
+            write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 4, 2 + i * 2);
          }
-         write_at(text_screen_base, arrow_with_background, 1, 3 + stat_choice * 2);
+         write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
       };
       // Stat selection
       while (true) {
@@ -195,8 +202,8 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
          }
 
          if (old_choice != stat_choice) {
-            write_at(text_screen_base, u8' ', 1, 3 + old_choice * 2);
-            write_at(text_screen_base, arrow_with_background, 1, 3 + stat_choice * 2);
+            write_at(text_screen_base, u8' ', 1, 1 + old_choice * 2);
+            write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
          }
 
          if (keypad.left_held()) {

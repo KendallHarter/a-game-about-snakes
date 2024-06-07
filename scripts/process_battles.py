@@ -14,7 +14,7 @@ with open(f'{assets_dir}/enemies.yaml') as f:
 with open(f'{assets_dir}/battles.yaml') as f:
    battles = yaml.safe_load(f)
 
-STAT_ORDER = ('max_hp', 'max_mp', 'attack', 'defense', 'm_attack', 'm_defense', 'speed', 'hit')
+STAT_ORDER = ('max_hp', 'max_mp', 'attack', 'defense', 'm_attack', 'm_defense', 'evasion', 'accuracy', 'speed')
 
 with open(output_file, 'w') as f:
    output_name = os.path.splitext(os.path.basename(output_file))[0]
