@@ -8,11 +8,11 @@ test:
 test2:
   - Hey watch what I can do
   - "{battle}(test_battle)"
-  - Hey this one should be different
-  - "{battle}(test_one_enemy)"
-  - Also this
-  - "{erase_self}"
-  - P. spooky huh
+  # - Hey this one should be different
+  # - "{battle}(test_one_enemy)"
+  # - Also this
+  # - "{erase_self}"
+  # - P. spooky huh
 test3:
   - I can make you move with my magic powers
   - "{change_map}(test_map2, 120, 72, 0)"

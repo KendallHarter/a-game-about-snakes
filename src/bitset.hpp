@@ -15,27 +15,27 @@ public:
 
    constexpr void set(std::size_t bit_no) noexcept
    {
-      const auto loc = bit_no / 8;
-      const auto shift_no = bit_no - loc * 8;
+      const auto loc = bit_no / 32;
+      const auto shift_no = bit_no - loc * 32;
       data_[loc] |= 1 << shift_no;
    }
 
    constexpr void clear(std::size_t bit_no) noexcept
    {
-      const auto loc = bit_no / 8;
-      const auto shift_no = bit_no - loc * 8;
+      const auto loc = bit_no / 32;
+      const auto shift_no = bit_no - loc * 32;
       data_[loc] &= ~(1 << shift_no);
    }
 
    constexpr bool is_set(std::size_t bit_no) noexcept
    {
-      const auto loc = bit_no / 8;
-      const auto shift_no = bit_no - loc * 8;
+      const auto loc = bit_no / 32;
+      const auto shift_no = bit_no - loc * 32;
       return data_[loc] & (1 << shift_no);
    }
 
-   constexpr std::uint8_t* data() noexcept { return &data_[0]; }
-   constexpr const std::uint8_t* data() const noexcept { return &data_[0]; }
+   constexpr std::uint32_t* data() noexcept { return &data_[0]; }
+   constexpr const std::uint32_t* data() const noexcept { return &data_[0]; }
 
    constexpr std::size_t size() const noexcept { return N; }
 
@@ -46,7 +46,7 @@ private:
 
 public:
    // This needs to be public to guarantee standard layout
-   std::array<std::uint8_t, num_bytes_> data_;
+   std::array<std::uint32_t, static_cast<std::size_t>(std::ceil(num_bytes_ / 4.0))> data_;
 };
 
 #endif // BITSET_HPP

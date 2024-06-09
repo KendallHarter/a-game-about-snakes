@@ -157,7 +157,9 @@ single_target_result select_single_target(
       }
       else {
          if (y_change != 0) {
-            for (int test_y = y + y_change; test_y >= 0 && test_y <= 3; test_y += y_change) {
+            // This allows looping around with up/down from the top/bottom
+            const auto start_y = (y + y_change) & 0b11;
+            for (int test_y = start_y; test_y >= 0 && test_y <= 3; test_y += y_change) {
                if (can_target(current_data.player_stats[test_y])) {
                   y = test_y;
                   break;
@@ -626,10 +628,11 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    static constexpr auto valid_enemy
       = [](const auto index) noexcept { return index != static_cast<std::uint16_t>(enemy_indexes::no_enemy); };
-   const int exp_total = *std::ranges::fold_left_first(
+   const int exp_total_raw = *std::ranges::fold_left_first(
       battle_enemies | std::views::filter(valid_enemy)
          | std::views::transform([](auto i) noexcept { return enemy_information[i].exp; }),
       std::plus<>{});
+   const int exp_total = std::min(exp_total_raw, max_exp);
    const int gold_total = *std::ranges::fold_left_first(
       battle_enemies | std::views::filter(valid_enemy)
          | std::views::transform([](auto i) noexcept { return enemy_information[i].gold; }),
@@ -637,6 +640,7 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    // Max potential EXP/gold per enemy is 65535
    // times that by 8 for 524280 so we need 6 characters
+   // ...although it'll be truncated to 99999 so we only need 5; oh well, keep 6 just in case
 
    const int totals[]{exp_total, gold_total};
    static constexpr const char8_t* earn_names[]{u8"EXP", u8"gold"};
@@ -658,9 +662,14 @@ battle_result do_battle(events::battle_names battle) noexcept
       }
    }
 
+   // current_data.money = std::add_sat(current_data.money, gold_total);
+   const auto old_gold = current_data.money;
    current_data.money += gold_total;
+   if (current_data.money < old_gold) {
+      current_data.money = std::numeric_limits<decltype(current_data.money)>::max();
+   }
    for (auto& player_exp : current_data.player_exp) {
-      player_exp += exp_total;
+      player_exp = std::min(player_exp + exp_total, max_exp);
    }
 
    return battle_result::win;

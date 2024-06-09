@@ -28,6 +28,10 @@ inline constexpr auto tile_uint32_size = 8;
 // Maximum number of skills/magic for each character
 inline constexpr auto max_skills_per_char = 32;
 
+inline constexpr auto max_exp = 99999;
+
+inline constexpr auto max_stat = 9999;
+
 // A buffer of large enough size to fit all unsigned numbers of the specified type
 template<std::unsigned_integral T>
 using buffer_for_unsigned_num

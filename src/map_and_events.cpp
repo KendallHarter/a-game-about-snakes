@@ -107,7 +107,18 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
    keypad.update();
    static constexpr auto height_per_char = screen_tile_height / 4;
    static constexpr auto base_x_loc = screen_tile_width - 16;
-   const auto draw_char_status = []() {
+   static constexpr auto draw_hp_mp = [](const combatant& stats, int y_loc) {
+      std::array<char8_t, 4> buffer;
+      const std::uint16_t cur_hpmp[]{stats.cur_hp, stats.cur_mp};
+      const std::uint16_t max_hpmp[]{stats.stats.max_hp, stats.stats.max_mp};
+      for (const auto& [i, cur_stat, max_stat] : std::views::zip(std::views::iota(0), cur_hpmp, max_hpmp)) {
+         write_num_to_buffer(cur_stat, buffer, ' ');
+         write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 4, y_loc + i);
+         write_num_to_buffer(max_stat, buffer, ' ');
+         write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 9, y_loc + i);
+      }
+   };
+   static constexpr auto draw_char_status = []() {
       for (int i = 0; i < 4; ++i) {
          const auto base_y_loc = i * height_per_char;
          draw_text_box(text_screen_base, base_x_loc, base_y_loc, screen_tile_width - base_x_loc, height_per_char);
@@ -118,21 +129,13 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
             base_x_loc + 2,
             base_y_loc + 1);
          const auto& stats = current_data.player_stats[i];
-         std::array<char8_t, 4> buffer;
-         const std::uint16_t cur_hpmp[]{stats.cur_hp, stats.cur_mp};
-         const std::uint16_t max_hpmp[]{stats.stats.max_hp, stats.stats.max_mp};
          write_at(text_screen_base, u8"MP:    /", base_x_loc + 1, base_y_loc + 3);
          write_at(text_screen_base, u8"HP:    /", base_x_loc + 1, base_y_loc + 2);
-         for (const auto& [i, cur_stat, max_stat] : std::views::zip(std::views::iota(0), cur_hpmp, max_hpmp)) {
-            write_num_to_buffer(cur_stat, buffer, ' ');
-            write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 4, base_y_loc + 2 + i);
-            write_num_to_buffer(max_stat, buffer, ' ');
-            write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 9, base_y_loc + 2 + i);
-         }
+         draw_hp_mp(stats, base_y_loc + 2);
       }
    };
-   int stat_choice = 0;
    while (true) {
+      int stat_choice = 0;
       clear_screen(text_screen_base);
       clear_screen(high_priority_text_screen_base);
       draw_char_status();
@@ -144,39 +147,33 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
       else if (player_choice == menu_choice::soft_reset_pressed) {
          return should_soft_reset::yes;
       }
-      // Draw stats change screen
-      static constexpr const char8_t* stat_names[]{
-         u8"Max HP",
-         u8"Max MP",
-         u8"Attack",
-         u8"Defense",
-         u8"M. Attack",
-         u8"M. Defense",
-         u8"Accuracy",
-         u8"Evade",
-         u8"Speed"};
-      static constexpr std::uint16_t base_stats::* char_stats[]{
-         &base_stats::max_hp,
-         &base_stats::max_mp,
-         &base_stats::attack,
-         &base_stats::defense,
-         &base_stats::m_attack,
-         &base_stats::m_defense,
-         &base_stats::evasion,
-         &base_stats::accuracy,
-         &base_stats::speed};
-      static constexpr int max_choice = std::ssize(stat_names) - 1;
+      // Three tuple of: stat name, stat pointer, stat EXP cost
+      static constexpr std::tuple<const char8_t*, std::uint16_t base_stats::*, std::int8_t> stat_info[]{
+         {u8"Max HP", &base_stats::max_hp, 1},
+         {u8"Max MP", &base_stats::max_mp, 5},
+         {u8"Attack", &base_stats::attack, 5},
+         {u8"Defense", &base_stats::defense, 5},
+         {u8"M. Attack", &base_stats::m_attack, 5},
+         {u8"M. Defense", &base_stats::m_defense, 5},
+         {u8"Evade", &base_stats::evasion, 5},
+         {u8"Accuracy", &base_stats::accuracy, 2},
+         {u8"Speed", &base_stats::speed, 50}};
+      static constexpr int max_choice = std::ssize(stat_info) - 1;
       auto& cur_stats = current_data.player_stats[player_choice];
       auto& cur_exp = current_data.player_exp[player_choice];
+
       draw_text_box(text_screen_base, 0, 0, 15, screen_tile_height);
-      draw_text_box(high_priority_text_screen_base, 8, 0, 7, 4);
       write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
-      write_at(high_priority_text_screen_base, u8"EXP", 9, 1);
-      for (const auto& [i, stat_name] : std::views::enumerate(stat_names)) {
+      for (const auto& [i, stat_name] : std::views::enumerate(std::views::elements<0>(stat_info))) {
          write_at(text_screen_base, stat_name, 2, 1 + i * 2);
       }
+      draw_text_box(high_priority_text_screen_base, 8, 0, 7, 6);
+
+      write_at(high_priority_text_screen_base, u8"EXP", 9, 1);
+      write_at(high_priority_text_screen_base, u8"Cost", 9, 3);
+
       const auto draw_stats_change_screen = [&]() {
-         for (const auto& [i, stat_ptr] : std::views::enumerate(char_stats)) {
+         for (const auto& [i, stat_ptr] : std::views::enumerate(std::views::elements<1>(stat_info))) {
             std::array<char8_t, 4> stat_buffer;
             write_num_to_buffer(cur_stats.stats.*stat_ptr, stat_buffer, ' ');
             write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 4, 2 + i * 2);
@@ -184,8 +181,17 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
          std::array<char8_t, 5> exp_buffer;
          write_num_to_buffer(cur_exp, exp_buffer, ' ');
          write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 2);
+         const auto cur_cost = std::get<2>(stat_info[stat_choice]);
+         write_num_to_buffer(cur_cost, exp_buffer, ' ');
+         write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 4);
       };
+
       // Stat selection
+      // Make the repeat keys more globally available?
+      static constexpr auto initial_countdown_base = 15;
+      static constexpr auto after_countdown_base = 4;
+      int initial_countdown = initial_countdown_base;
+      int after_countdown = after_countdown_base;
       while (true) {
          draw_stats_change_screen();
          wait_one_frame();
@@ -212,23 +218,55 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
             stat_choice = 0;
          }
 
+         if (keypad.left_held() || keypad.right_held()) {
+            if (initial_countdown > 0) {
+               initial_countdown -= 1;
+            }
+            else {
+               if (after_countdown == 0) {
+                  after_countdown = after_countdown_base;
+               }
+               else {
+                  after_countdown -= 1;
+               }
+            }
+         }
+         else {
+            initial_countdown = initial_countdown_base;
+            after_countdown = after_countdown_base;
+         }
+
          if (old_choice != stat_choice) {
             write_at(text_screen_base, u8' ', 1, 1 + old_choice * 2);
             write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
          }
 
-         if ((keypad.left_held() && keypad.r_held()) || keypad.left_pressed()) {
-            const auto min_stat = player_base_stats[player_choice].*(char_stats[stat_choice]);
-            auto& cur_stat = cur_stats.stats.*(char_stats[stat_choice]);
+         const auto stat_ptr = std::get<1>(stat_info[stat_choice]);
+         const auto stat_cost = std::get<2>(stat_info[stat_choice]);
+         if (
+            (keypad.left_held() && keypad.r_held()) || keypad.left_pressed()
+            || (keypad.left_held() && after_countdown == 0)) {
+            const auto min_stat = player_base_stats[player_choice].*stat_ptr;
+            auto& cur_stat = cur_stats.stats.*stat_ptr;
             if (cur_stat > min_stat) {
-               cur_stats.stats.*(char_stats[stat_choice]) -= 1;
-               current_data.player_exp[player_choice] += 1;
+               cur_stats.stats.*stat_ptr -= 1;
+               current_data.player_exp[player_choice] += stat_cost;
+               if (cur_stats.cur_hp > cur_stats.stats.max_hp) {
+                  cur_stats.cur_hp = cur_stats.stats.max_hp;
+               }
+               if (cur_stats.cur_mp > cur_stats.stats.max_mp) {
+                  cur_stats.cur_mp = cur_stats.stats.max_mp;
+               }
+               draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
             }
          }
-         else if ((keypad.right_held() && keypad.r_held()) || keypad.right_pressed()) {
-            if (current_data.player_exp[player_choice] > 0) {
-               cur_stats.stats.*(char_stats[stat_choice]) += 1;
-               current_data.player_exp[player_choice] -= 1;
+         else if (
+            (keypad.right_held() && keypad.r_held()) || keypad.right_pressed()
+            || (keypad.right_held() && after_countdown == 0)) {
+            if (current_data.player_exp[player_choice] >= stat_cost && cur_stats.stats.*stat_ptr != max_stat) {
+               cur_stats.stats.*stat_ptr += 1;
+               current_data.player_exp[player_choice] -= stat_cost;
+               draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
             }
          }
       }
@@ -520,9 +558,6 @@ void run_map(const map_load_option& opt) noexcept
    keypad.update();
    keypad.update();
 
-   // TODO: Make this return a tuple for transitioning to different maps
-   //       Should probably be (map_index, dest_x, dest_y)
-   //       Maybe need to make it a variant instead because of stuff like game over from a battle and such
    // Structs to be part of the variant for what can happen
    struct no_event_occured {};
    struct game_over {};
