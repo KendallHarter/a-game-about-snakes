@@ -443,7 +443,7 @@ naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noe
    }
 }
 
-void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char) noexcept
+std::span<const char8_t> write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char) noexcept
 {
    const int num_digits = [&]() {
       int digit_count = 0;
@@ -462,6 +462,8 @@ void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lea
       }
       number /= 10;
    }
+   const auto offset = std::min(static_cast<int>(std::ssize(buffer)), num_digits);
+   return {buffer.end() - offset, buffer.end()};
 }
 
 std::array<char8_t, 7> skill_mult_to_char(skill_mult multiplier) noexcept

@@ -1,5 +1,6 @@
 test_enemy:
   graphic: test_enemy
+  name: Test
   stats:
     max_hp: 10
     max_mp: 10
@@ -14,6 +15,7 @@ test_enemy:
     gold: 10
 pink_snake:
   graphic: pink_snake
+  name: Pink Snake
   stats:
     max_hp: 10000
     max_mp: 65535

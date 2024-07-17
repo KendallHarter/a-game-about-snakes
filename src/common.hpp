@@ -106,7 +106,7 @@ naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noe
 /// @param number The number to convert
 /// @param buffer The buffer to write to
 /// @param lead_char The leading character to write before any character occurs
-void write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char) noexcept;
+std::span<const char8_t> write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char) noexcept;
 
 /// @brief Writes a space led number to an array and returns it
 ///

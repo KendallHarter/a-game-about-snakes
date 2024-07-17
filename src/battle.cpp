@@ -25,6 +25,30 @@
 
 namespace {
 
+constexpr auto background_screen_base = gba::bg_opt::screen_base_block::b58;
+constexpr auto text_screen_base = gba::bg_opt::screen_base_block::b60;
+constexpr auto background_bg = gba::bg0;
+constexpr auto text_bg = gba::bg1;
+
+enum struct should_reset {
+   yes,
+   no
+};
+
+// returns true if should reset
+should_reset wait_for_a_press(gba::keypad_status& keypad)
+{
+   while (true) {
+      keypad.update();
+      if (keypad.a_pressed()) {
+         return should_reset::no;
+      }
+      if (keypad.soft_reset_buttons_held()) {
+         return should_reset::yes;
+      }
+   }
+};
+
 struct soft_reset {};
 struct b_pressed {};
 struct single_target_choice {
@@ -32,16 +56,17 @@ struct single_target_choice {
    int x;
    int y;
 };
+struct no_valid_targets {};
 
 int calc_enemy_offset(int x, int y) noexcept { return 6 - x * 2 + y; }
 
-using single_target_result = std::variant<soft_reset, b_pressed, single_target_choice>;
+using single_target_result = std::variant<soft_reset, b_pressed, single_target_choice, no_valid_targets>;
 
 single_target_result select_single_target(
    gba::keypad_status& keypad,
    const std::array<combatant, 8>& enemies,
    default_target target,
-   bool can_target_dead,
+   dead_targetting dead_target_option,
    int default_x,
    int default_y) noexcept
 {
@@ -51,8 +76,21 @@ single_target_result select_single_target(
    int y = default_y;
    bool targetting_enemies = target == default_target::enemy;
 
-   const auto can_target
-      = [&](const combatant& c) noexcept { return c.stats.max_hp != 0 && (can_target_dead || c.cur_hp > 0); };
+   const auto can_target = [&](const combatant& c) noexcept {
+      if (c.stats.max_hp == 0) {
+         return false;
+      }
+      else if (dead_target_option == dead_targetting::can_only_target && c.cur_hp == 0) {
+         return true;
+      }
+      else if (dead_target_option == dead_targetting::cannot_target && c.cur_hp > 0) {
+         return true;
+      }
+      else if (dead_target_option == dead_targetting::can_target) {
+         return true;
+      }
+      return false;
+   };
    const auto find_first_valid_enemy = [&]() noexcept -> std::pair<int, int> {
       for (int x = 3; x >= 0; --x) {
          for (int y = 0; y < 2; ++y) {
@@ -61,7 +99,7 @@ single_target_result select_single_target(
             }
          }
       }
-      return {3, 0};
+      return {-1, 0};
    };
    const auto find_first_valid_player = [&]() noexcept -> std::pair<int, int> {
       for (int y = 0; y < 3; ++y) {
@@ -69,10 +107,13 @@ single_target_result select_single_target(
             return {0, y};
          }
       }
-      return {0, 0};
+      return {-1, 0};
    };
 
    std::tie(x, y) = targetting_enemies ? find_first_valid_enemy() : find_first_valid_player();
+   if (x == -1) {
+      return no_valid_targets{};
+   }
 
    const auto calc_arrow_num = [&]() {
       return targetting_enemies ? start_enemy_arrow_obj + calc_enemy_offset(x, y) : start_player_arrow_obj + y;
@@ -114,7 +155,8 @@ single_target_result select_single_target(
       }
 
       if (targetting_enemies) {
-         const int target_y = std::clamp(y + y_change, 0, 1);
+         // This is to support up/down wrapping
+         const int target_y = (y + y_change) & 1;
          // If up or down was pressed we always want to move rows if applicable
          if (target_y != y) {
             // We want 1, 3, 5, 7 if on the second row; otherwise 0, 2, 4, 6
@@ -152,6 +194,10 @@ single_target_result select_single_target(
             if (!changed && x_change == 1) {
                targetting_enemies = false;
                std::tie(x, y) = find_first_valid_player();
+               // Just in case
+               if (x == -1) {
+                  return no_valid_targets{};
+               }
             }
          }
       }
@@ -169,6 +215,10 @@ single_target_result select_single_target(
          else if (x_change == -1) {
             targetting_enemies = true;
             std::tie(x, y) = find_first_valid_enemy();
+            // Just in case
+            if (x == -1) {
+               return no_valid_targets{};
+            }
          }
       }
 
@@ -178,6 +228,7 @@ single_target_result select_single_target(
 }
 
 constexpr auto base_y = 32;
+constexpr auto player_x = 195;
 constexpr std::pair<std::int16_t, std::int16_t> enemy_locs[]{
    {128, base_y},
    {128, base_y + 44},
@@ -189,12 +240,7 @@ constexpr std::pair<std::int16_t, std::int16_t> enemy_locs[]{
    {8, base_y + 44},
 };
 constexpr std::pair<std::int16_t, std::int16_t> player_locs[]{
-   {200, base_y}, {200, base_y + 20}, {200, base_y + 40}, {200, base_y + 60}};
-
-enum struct should_reset {
-   yes,
-   no
-};
+   {player_x, base_y}, {player_x, base_y + 20}, {player_x, base_y + 40}, {player_x, base_y + 60}};
 
 constexpr auto show_no_damage = std::numeric_limits<int>::lowest();
 constexpr auto show_miss = std::numeric_limits<int>::lowest() + 1;
@@ -362,11 +408,8 @@ should_reset
       }
    }
    if (!dying_enemies.empty()) {
-      gba::rot_scale_params test{};
-      test.a = gba::float_to_rot_scale_fixed(1.0);
-      test.b = 0;
-      test.c = 0;
-      test.d = gba::float_to_rot_scale_fixed(1.0);
+      gba::rot_scale_params test{
+         .a = gba::float_to_rot_scale_fixed(1.0), .b = 0, .c = 0, .d = gba::float_to_rot_scale_fixed(1.0)};
       gba::set_obj_rot_scale(1, test);
       for (const auto& enemy_index : dying_enemies) {
          using namespace gba::obj_opt;
@@ -400,11 +443,6 @@ should_reset
    }
    return should_reset::no;
 }
-
-constexpr auto background_screen_base = gba::bg_opt::screen_base_block::b58;
-constexpr auto text_screen_base = gba::bg_opt::screen_base_block::b60;
-constexpr auto background_bg = gba::bg0;
-constexpr auto text_bg = gba::bg1;
 
 } // end anonymous namespace
 
@@ -570,7 +608,8 @@ battle_result do_battle(events::battle_names battle) noexcept
    }
 
    while (true) {
-      const auto select_result = select_single_target(keypad, enemies, default_target::enemy, false, 3, 0);
+      const auto select_result
+         = select_single_target(keypad, enemies, default_target::enemy, dead_targetting::cannot_target, 3, 0);
       if (std::holds_alternative<soft_reset>(select_result)) {
          return battle_result::soft_reset;
       }
@@ -611,20 +650,10 @@ battle_result do_battle(events::battle_names battle) noexcept
       else if (std::holds_alternative<b_pressed>(select_result)) {
          break;
       }
-   }
-
-   // returns true if should reset
-   const auto wait_for_a_press = [&]() noexcept -> bool {
-      while (true) {
-         keypad.update();
-         if (keypad.a_pressed()) {
-            return false;
-         }
-         if (keypad.soft_reset_buttons_held()) {
-            return true;
-         }
+      else if (std::holds_alternative<no_valid_targets>(select_result)) {
+         // TODO: Show a message
       }
-   };
+   }
 
    static constexpr auto valid_enemy
       = [](const auto index) noexcept { return index != static_cast<std::uint16_t>(enemy_indexes::no_enemy); };
@@ -633,6 +662,7 @@ battle_result do_battle(events::battle_names battle) noexcept
          | std::views::transform([](auto i) noexcept { return enemy_information[i].exp; }),
       std::plus<>{});
    const int exp_total = std::min(exp_total_raw, max_exp);
+
    const int gold_total = *std::ranges::fold_left_first(
       battle_enemies | std::views::filter(valid_enemy)
          | std::views::transform([](auto i) noexcept { return enemy_information[i].gold; }),
@@ -640,7 +670,6 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    // Max potential EXP/gold per enemy is 65535
    // times that by 8 for 524280 so we need 6 characters
-   // ...although it'll be truncated to 99999 so we only need 5; oh well, keep 6 just in case
 
    const int totals[]{exp_total, gold_total};
    static constexpr const char8_t* earn_names[]{u8"EXP", u8"gold"};
@@ -653,11 +682,11 @@ battle_result do_battle(events::battle_names battle) noexcept
       write_at_n(text_screen_base, text_buffer.data(), text_buffer.size(), 10, 1);
 
       const auto text_len
-         = std::ranges::distance(text_buffer | std::views::filter([](const auto c) { return c != '\0'; }));
+         = std::ranges::distance(text_buffer | std::views::drop_while([](const auto c) { return c == '\0'; }));
 
       write_at(text_screen_base, name, 11 + text_len, 1);
 
-      if (wait_for_a_press()) {
+      if (wait_for_a_press(keypad) == should_reset::yes) {
          return battle_result::soft_reset;
       }
    }

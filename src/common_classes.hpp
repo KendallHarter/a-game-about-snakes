@@ -167,6 +167,7 @@ struct base_stats {
 };
 
 struct enemy {
+   const char8_t* name;
    base_stats stats;
    std::uint16_t exp;
    std::uint16_t gold;

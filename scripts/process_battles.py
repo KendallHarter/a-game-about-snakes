@@ -37,7 +37,7 @@ with open(output_file, 'w') as f:
    f.write('constexpr enemy enemy_information[]{\n')
    for i, (name, data) in enumerate(enemies.items()):
       enemies_enum_data.append((i, name))
-      f.write('{.stats={\n')
+      f.write(f'{{.name=u8"{data["name"]}", .stats={{\n')
       for stat in STAT_ORDER:
          f.write(f'.{stat} = {data["stats"][stat]},')
       f.write(f'\n}},.exp={{{data["stats"]["exp"]}}},.gold={{{data["stats"]["gold"]}}},.palette={{std::to_array({name}::palette)}}\n')
