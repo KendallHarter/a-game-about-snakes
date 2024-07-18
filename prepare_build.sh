@@ -70,7 +70,7 @@ if ! [ -f "./tools/bin/cmake" ]; then
    # For some reason, running CMake after building it in the same shell breaks
    # So instead, start the script from the beginning
    popd
-   $(dirname $(realpath "$0"))
+   "$(dirname $(realpath "$0"))"
    exit $?
 fi
 
@@ -92,7 +92,7 @@ if ! [ -f "./tools/bin/aseprite" ]; then
    popd
 fi
 
-if ! [ -f "./tools/bin/musescore" ]; then
+if ! [ -f "./tools/bin/mscore" ]; then
    mkdir -p tools/musescore
    pushd tools/musescore
    clone_repo https://github.com/musescore/MuseScore.git "${MUSESCORE_TAG}"
