@@ -7,7 +7,7 @@ ASEPRITE_TAG="v1.3-rc6"
 MUSESCORE_TAG="v4.1.1"
 
 # Move to base repository
-cd $(dirname $(realpath "$0"))
+cd "$(dirname $(realpath "$0"))"
 base_dir=$(pwd)
 
 # Make tools directory
