@@ -70,7 +70,7 @@ if ! [ -f "./tools/bin/cmake" ]; then
    # For some reason, running CMake after building it in the same shell breaks
    # So instead, start the script from the beginning
    popd
-   "$0"
+   $(dirname $(realpath "$0"))
    exit $?
 fi
 
