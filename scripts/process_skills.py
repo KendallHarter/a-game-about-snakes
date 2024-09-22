@@ -22,6 +22,7 @@ with open(output_file, 'w') as f:
    f.write(f'#ifndef {header_guard}_HPP\n')
    f.write(f'#define {header_guard}_HPP\n')
    f.write(f'#include "common_classes.hpp"\n')
+   f.write(f'#include "constants.hpp"\n')
    f.write('enum struct skill_indexes : std::uint8_t {\n')
    for i, name in enumerate(skills.keys()):
       f.write(f'{name} = {i},\n')
@@ -36,9 +37,22 @@ with open(output_file, 'w') as f:
          sys.exit(f'Unknown default_target {skill["default_target"]} in skill {name}')
       if skill['target_type'] not in VALID_TARGET_TYPE:
          sys.exit(f'Unknown target_type {skill["target_type"]} in skill {name}')
-      # Assume 4, 3 signed fixed point for multipliers
-      # speed_mult is 5 bits; 2, 3 unsigned fixed point though
-      for int_bits, frac_bits, mult_name in {(4, 3, 'atk_mult'), (4, 3, 'def_mult'), (4, 3, 'hit_mult'), (2, 3, 'speed_mult')}:
+      MULTIPLIERS = {
+         (4, 3, 'atk_mult'),
+         (4, 3, 'def_mult'),
+         (4, 4, 'hit_mult'),
+         (4, 4, 'evade_mult'),
+         (2, 3, 'speed_mult'),
+         (3, 5, 'min_random_mult'),
+         (3, 5, 'max_random_mult'),
+      }
+      RANDOM_MULTS = {
+         ('min_random_mult', 'default_min_random_damage_mult'),
+         ('max_random_mult', 'default_max_random_damage_mult'),
+      }
+      for int_bits, frac_bits, mult_name in MULTIPLIERS:
+         if mult_name not in skill:
+            continue
          mult = abs(skill[mult_name])
          max_int = (1 << int_bits) - 1
          max_frac = (1 << frac_bits) - 1
@@ -46,18 +60,28 @@ with open(output_file, 'w') as f:
          frac_val = (mult - int_val) * (1 << frac_bits)
          assert int_val <= max_int, f'Skill {name} has invalid {mult_name} integer value of {int_val} (should be 0 <= val <= {max_int})'
          assert frac_val <= max_frac and int(frac_val) == frac_val, f'Skill {name} has invalid {mult_name} fraction with {mult}'
+      for mult_name, mult_default in RANDOM_MULTS:
+         if mult_name not in skill:
+            skill[mult_name] = mult_default
+         else:
+            skill[mult_name] = f'damage_mult{{{skill["min_random_mult"]}}}'
+
       f.write(f'''{{
-         .attack_multiplier = skill_mult{{{skill["atk_mult"]}}},
-         .defense_multiplier = skill_mult{{{skill["def_mult"]}}},
-         .hit_multiplier = skill_mult{{{skill["hit_mult"]}}},
-         .mp_cost = {skill["cost"]},
-         .attack_stat = stat::{skill["atk_stat"]},
-         .defense_stat = stat::{skill["def_stat"]},
-         .default_targetting_and_dead_targetting_and_rank
+         .attack_multiplier = attack_defense_mult{{{skill["atk_mult"]}}},
+         .defense_multiplier = attack_defense_mult{{{skill["def_mult"]}}},
+         .hit_multiplier = hit_evade_mult{{{skill["hit_mult"]}}},
+         .evade_multiplier = hit_evade_mult{{{skill["hit_mult"]}}},
+         .min_random_multiplier = {{{skill["min_random_mult"]}}},
+         .max_random_multiplier = {{{skill["max_random_mult"]}}},
+         .attack_defense_stat
+            = static_cast<std::uint8_t>(stat::{skill["atk_stat"]})
+            | static_cast<std::uint8_t>(stat::{skill["def_stat"]}) << 3,
+         .default_targetting_and_dead_targetting_and_speed_mult
             = static_cast<std::uint8_t>(default_target::{skill["default_target"]})
             | (static_cast<std::uint8_t>(dead_targetting::{skill["dead_targetting"]}) << 1)
             | (static_cast<std::uint8_t>({skill["speed_mult"]} * 8) << 3),
          .targetting_type = target_type::{skill["target_type"]},
+         .mp_cost = {skill["cost"]},
       }},''')
    f.write('};\n')
    f.write('#endif\n')

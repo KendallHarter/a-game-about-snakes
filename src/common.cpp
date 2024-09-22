@@ -466,7 +466,7 @@ std::span<const char8_t> write_num_to_buffer(unsigned number, std::span<char8_t>
    return {buffer.end() - offset, buffer.end()};
 }
 
-std::array<char8_t, 7> skill_mult_to_char(skill_mult multiplier) noexcept
+std::array<char8_t, 7> attack_defense_mult_to_char(attack_defense_mult multiplier) noexcept
 {
    // Instead of converting to decimal and stuff, just do a quick lookup
    static constexpr const char8_t* decimal_part[]{u8"", u8"125", u8"25", u8"375", u8"5", u8"625", u8"75", u8"875"};
@@ -505,5 +505,14 @@ std::array<char8_t, 7> skill_mult_to_char(skill_mult multiplier) noexcept
       }
       to_ret[loc - 1] = '-';
    }
+   return to_ret;
+}
+
+std::array<char8_t, 5> speed_mult_to_char(speed_mult multiplier) noexcept
+{
+   // Since the fraction number matches, we can just reuse the attack_defense_mult function
+   const auto raw_str = attack_defense_mult_to_char({attack_defense_mult::from_raw, multiplier.value_});
+   std::array<char8_t, 5> to_ret;
+   std::ranges::copy(raw_str | std::views::drop(2), to_ret.begin());
    return to_ret;
 }

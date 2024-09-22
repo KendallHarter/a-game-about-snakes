@@ -71,6 +71,10 @@ enum struct direction : std::int8_t {
    right
 };
 
+// The default minimum and maximum multipliers that a skill uses when not specified
+inline constexpr damage_mult default_min_random_damage_mult{0.875};
+inline constexpr damage_mult default_max_random_damage_mult{1.125};
+
 inline constexpr std::array<base_stats, 4> player_base_stats{{
    {.max_hp = 60,
     .max_mp = 10,

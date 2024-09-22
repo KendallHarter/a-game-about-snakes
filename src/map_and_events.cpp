@@ -95,7 +95,7 @@ bool collision(const sized_obj& lhs, const sized_obj& rhs) noexcept
        && lhs.y < rhs.y + rhs.height;
 }
 
-enum struct should_soft_reset {
+enum struct [[nodiscard]] should_soft_reset {
    yes,
    no
 };

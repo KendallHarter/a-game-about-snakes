@@ -24,14 +24,26 @@ void write_at(gba::bg_opt::screen_base_block loc, const char8_t* c, int start_x,
 void write_at_n(gba::bg_opt::screen_base_block loc, const char8_t* c, int n, int start_x, int start_y) noexcept;
 
 template<std::size_t N>
-void write_at(gba::bg_opt::screen_base_block loc, const char8_t (&c)[N], int start_x, int start_y) noexcept
+void write_at(gba::bg_opt::screen_base_block loc, std::span<const char8_t, N> c, int start_x, int start_y)
 {
-   if constexpr (N == 2) {
+   if constexpr (N == 1) {
       write_at(loc, c[0], start_x, start_y);
    }
    else {
-      write_at_n(loc, c, N - 1, start_x, start_y);
+      write_at_n(loc, c.data(), c.size(), start_x, start_y);
    }
+}
+
+template<std::size_t N>
+void write_at(gba::bg_opt::screen_base_block loc, const char8_t (&c)[N], int start_x, int start_y) noexcept
+{
+   write_at(loc, std::span<const char8_t, N - 1>{c}, start_x, start_y);
+}
+
+template<std::size_t N>
+void write_at(gba::bg_opt::screen_base_block loc, const std::array<char8_t, N>& c, int start_x, int start_y) noexcept
+{
+   write_at(loc, std::span<const char8_t, N>{c}, start_x, start_y);
 }
 
 void init_font() noexcept;
@@ -108,14 +120,22 @@ naming_screen_result do_naming_screen(const char8_t* prompt, int max_length) noe
 /// @param lead_char The leading character to write before any character occurs
 std::span<const char8_t> write_num_to_buffer(unsigned number, std::span<char8_t> buffer, char8_t lead_char) noexcept;
 
-/// @brief Writes a space led number to an array and returns it
+/// @brief Writes a space led attack_defense_mult to an array and returns it
 ///
 /// The max length is seven:
 ///    1 from -
 ///    2 from the max integer, 15
 ///    1 from .
 ///    3 from the longest decimal, .125
-std::array<char8_t, 7> skill_mult_to_char(skill_mult multiplier) noexcept;
+std::array<char8_t, 7> attack_defense_mult_to_char(attack_defense_mult multiplier) noexcept;
+
+/// @brief Writes a space led speed_mult to an array and returns it
+///
+/// The max length is 5
+///    1 from the max integer 3
+///    1 from .
+///    3 from the longest decimal, .125
+std::array<char8_t, 5> speed_mult_to_char(speed_mult multiplier) noexcept;
 
 template<typename... T>
 struct overload_set : T... {

@@ -3,6 +3,7 @@ attack:
   def_mult: 1
   hit_mult: 1
   speed_mult: 1
+  hit_mult: 1
   cost: 0
   atk_stat: attack
   def_stat: defense

@@ -5,9 +5,9 @@ test_enemy:
     max_hp: 10
     max_mp: 10
     attack: 10
-    defense: 10
+    defense: 1
     m_attack: 10
-    m_defense: 10
+    m_defense: 1
     evasion: 10
     accuracy: 10
     speed: 10
