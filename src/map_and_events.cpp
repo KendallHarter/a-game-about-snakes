@@ -497,7 +497,7 @@ void run_map(const map_load_option& opt) noexcept
          const auto obj = gba::obj{i};
          obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable).set(gba::obj_opt::shape::vertical));
          obj.set_attr1(gba::obj_attr1_options{}.set(gba::obj_opt::size::v8x16));
-         obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::priority::p2));
+         obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::priority::p3));
       }
    };
    init_sprites();

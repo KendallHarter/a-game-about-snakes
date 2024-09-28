@@ -13,7 +13,7 @@ with open(f'{assets_dir}/skills.yaml') as f:
 
 VALID_STATS = {'attack', 'defense', 'm_attack', 'm_defense', 'speed', 'hit'}
 VALID_DEFAULT_TARGETS = {'enemy', 'ally'}
-VALID_TARGET_TYPE = {'single', 'party', 'all'}
+VALID_TARGET_TYPE = {'single', 'party', 'self', 'all'}
 VALID_DEAD_TARGETTING = {'can_target', 'cannot_target', 'can_only_target'}
 
 with open(output_file, 'w') as f:
@@ -52,7 +52,10 @@ with open(output_file, 'w') as f:
       }
       for int_bits, frac_bits, mult_name in MULTIPLIERS:
          if mult_name not in skill:
-            continue
+            if mult_name == 'min_random_mult' or mult_name == 'max_random_mult':
+               continue
+            else:
+               sys.exit(f'Missing multiplier {mult_name} in skill {name}')
          mult = abs(skill[mult_name])
          max_int = (1 << int_bits) - 1
          max_frac = (1 << frac_bits) - 1

@@ -1386,6 +1386,7 @@ namespace detail {
 
 inline interrupt_func_ptr interrupt_impl = nullptr;
 
+// There is an interrupt attribute, but lacking it seems fine while having it caused crashes...?
 [[gnu::target("arm")]] inline void interrupt_handler() noexcept
 {
    GBA_ASSERT(interrupt_impl && "Interrupt handler not set!");

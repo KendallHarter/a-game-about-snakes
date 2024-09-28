@@ -4,7 +4,7 @@
 NINJA_TAG="v1.11.1"
 CMAKE_TAG="v3.28.0-rc4"
 ASEPRITE_TAG="v1.3-rc6"
-MUSESCORE_TAG="v4.1.1"
+MUSESCORE_TAG="v4.3.2"
 
 # Move to base repository
 cd "$(dirname $(realpath "$0"))"
@@ -96,8 +96,11 @@ if ! [ -f "./tools/bin/mscore" ]; then
    mkdir -p tools/musescore
    pushd tools/musescore
    clone_repo https://github.com/musescore/MuseScore.git "${MUSESCORE_TAG}"
-   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=Release \
-      -DMUE_BUILD_UNIT_TESTS=FALSE -G Ninja
+   # Set this one to RelWithDebInfo because it doesn't support files made with newer versions
+   # but DOES NOT print that information when built in Release mode
+   cmake -Bbuild -DCMAKE_INSTALL_PREFIX="${base_dir}/tools/" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DMUE_BUILD_UNIT_TESTS=FALSE -DMUE_BUILD_CRASHPAD_CLIENT=FALSE \
+      -G Ninja
    cmake --build build --target install
    if ! [ "$?" == "0" ]; then
       echo 1>&2

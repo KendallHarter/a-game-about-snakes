@@ -211,6 +211,7 @@ enum struct target_type : std::int8_t {
 
 // TODO: Make this work with larger types?
 //       Move this to its own header?
+//       This could maybe be merged with unsigned_fixed_point?
 template<std::size_t IntegerBits, std::size_t FractionBits>
    requires(IntegerBits + FractionBits == 7)
 struct fixed_point {
@@ -275,6 +276,28 @@ struct fixed_point {
       return rhs * lhs;
    }
 
+   template<std::integral T>
+   friend constexpr auto operator<=>(const fixed_point& lhs, const T& rhs) noexcept
+   {
+      if (lhs.is_negative()) {
+         return -(lhs.value_ & 0x7F) <=> rhs << FractionBits;
+      }
+      else {
+         return lhs.value_ <=> rhs << FractionBits;
+      }
+   }
+
+   template<std::integral T>
+   friend constexpr auto operator==(const fixed_point& lhs, const T& rhs) noexcept
+   {
+      if (lhs.is_negative()) {
+         return -(lhs.value_ & 0x7F) == rhs << FractionBits;
+      }
+      else {
+         return lhs.value == rhs << FractionBits;
+      }
+   }
+
    static constexpr auto max_fraction = (1 << FractionBits) - 1;
    static constexpr auto max_integer = (0x7F ^ max_fraction) >> FractionBits;
 
@@ -328,9 +351,6 @@ struct unsigned_fixed_point {
 
    constexpr bool is_negative() const noexcept { return false; }
 
-   static constexpr auto max_fraction = (1 << FractionBits) - 1;
-   static constexpr auto max_integer = (1 << IntegerBits) - 1;
-
    template<std::unsigned_integral T>
    constexpr friend std::int32_t operator*(T lhs, unsigned_fixed_point rhs) noexcept
    {
@@ -342,6 +362,21 @@ struct unsigned_fixed_point {
    {
       return rhs * lhs;
    }
+
+   template<std::integral T>
+   friend constexpr auto operator<=>(const unsigned_fixed_point& lhs, const T& rhs) noexcept
+   {
+      return lhs.value_ <=> rhs << FractionBits;
+   }
+
+   template<std::integral T>
+   friend constexpr auto operator==(const unsigned_fixed_point& lhs, const T& rhs) noexcept
+   {
+      return lhs.value == rhs << FractionBits;
+   }
+
+   static constexpr auto max_fraction = (1 << FractionBits) - 1;
+   static constexpr auto max_integer = (1 << IntegerBits) - 1;
 
    std::uint8_t value_;
 };

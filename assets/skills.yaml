@@ -2,11 +2,47 @@ attack:
   atk_mult: 1
   def_mult: 1
   hit_mult: 1
+  evade_mult: 1
   speed_mult: 1
-  hit_mult: 1
   cost: 0
   atk_stat: attack
   def_stat: defense
   default_target: enemy
   target_type: single
   dead_targetting: cannot_target
+attack_all:
+  atk_mult: 1
+  def_mult: 1
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  cost: 0
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: party
+  dead_targetting: cannot_target
+attack_self:
+  atk_mult: 1
+  def_mult: 1
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  cost: 0
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: self
+  dead_targetting: cannot_target
+revive_all:
+  atk_mult: 1
+  def_mult: 0
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  cost: 0
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: all
+  dead_targetting: can_only_target
