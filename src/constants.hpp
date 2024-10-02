@@ -75,49 +75,21 @@ enum struct direction : std::int8_t {
 inline constexpr damage_mult default_min_random_damage_mult{0.875};
 inline constexpr damage_mult default_max_random_damage_mult{1.125};
 
-inline constexpr std::array<base_stats, 4> player_base_stats{{
-   {.max_hp = 60,
-    .max_mp = 10,
-    .attack = 10,
-    .defense = 10,
-    .m_attack = 10,
-    .m_defense = 10,
-    .evasion = 10,
-    .accuracy = 10,
-    .speed = 10},
-   {.max_hp = 60,
-    .max_mp = 10,
-    .attack = 10,
-    .defense = 10,
-    .m_attack = 10,
-    .m_defense = 10,
-    .evasion = 10,
-    .accuracy = 10,
-    .speed = 10},
-   {.max_hp = 60,
-    .max_mp = 10,
-    .attack = 10,
-    .defense = 10,
-    .m_attack = 10,
-    .m_defense = 10,
-    .evasion = 10,
-    .accuracy = 10,
-    .speed = 10},
-   {.max_hp = 60,
-    .max_mp = 10,
-    .attack = 10,
-    .defense = 10,
-    .m_attack = 10,
-    .m_defense = 10,
-    .evasion = 10,
-    .accuracy = 10,
-    .speed = 10},
-}};
+inline constexpr base_stats player_base_stats{
+   .max_hp = 60,
+   .max_mp = 10,
+   .attack = 10,
+   .defense = 5,
+   .m_attack = 10,
+   .m_defense = 5,
+   .evasion = 10,
+   .accuracy = 10,
+   .speed = 10};
 
 inline constexpr std::array<combatant, 4> starting_player_stats{
-   {{.cur_hp = player_base_stats[0].max_hp, .cur_mp = player_base_stats[0].max_mp, .stats = player_base_stats[0]},
-    {.cur_hp = player_base_stats[1].max_hp, .cur_mp = player_base_stats[0].max_mp, .stats = player_base_stats[1]},
-    {.cur_hp = player_base_stats[2].max_hp, .cur_mp = player_base_stats[0].max_mp, .stats = player_base_stats[2]},
-    {.cur_hp = player_base_stats[3].max_hp, .cur_mp = player_base_stats[0].max_mp, .stats = player_base_stats[3]}}};
+   {{.cur_hp = player_base_stats.max_hp, .cur_mp = player_base_stats.max_mp, .stats = player_base_stats},
+    {.cur_hp = player_base_stats.max_hp, .cur_mp = player_base_stats.max_mp, .stats = player_base_stats},
+    {.cur_hp = player_base_stats.max_hp, .cur_mp = player_base_stats.max_mp, .stats = player_base_stats},
+    {.cur_hp = player_base_stats.max_hp, .cur_mp = player_base_stats.max_mp, .stats = player_base_stats}}};
 
 #endif // CONSTANTS_HPP

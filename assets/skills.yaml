@@ -1,4 +1,5 @@
 attack:
+  name: Attack
   atk_mult: 1
   def_mult: 1
   hit_mult: 1
@@ -11,6 +12,7 @@ attack:
   target_type: single
   dead_targetting: cannot_target
 attack_all:
+  name: Attack All
   atk_mult: 1
   def_mult: 1
   hit_mult: 1
@@ -23,6 +25,7 @@ attack_all:
   target_type: party
   dead_targetting: cannot_target
 attack_self:
+  name: Attack Self
   atk_mult: 1
   def_mult: 1
   hit_mult: 1
@@ -35,7 +38,8 @@ attack_self:
   target_type: self
   dead_targetting: cannot_target
 revive_all:
-  atk_mult: 1
+  name: Revive All
+  atk_mult: -1
   def_mult: 0
   hit_mult: 1
   evade_mult: 1

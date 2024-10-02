@@ -246,7 +246,7 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
          if (
             (keypad.left_held() && keypad.r_held()) || keypad.left_pressed()
             || (keypad.left_held() && after_countdown == 0)) {
-            const auto min_stat = player_base_stats[player_choice].*stat_ptr;
+            const auto min_stat = player_base_stats.*stat_ptr;
             auto& cur_stat = cur_stats.stats.*stat_ptr;
             if (cur_stat > min_stat) {
                cur_stats.stats.*stat_ptr -= 1;

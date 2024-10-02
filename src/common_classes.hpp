@@ -397,6 +397,7 @@ struct skill {
    std::uint8_t default_targetting_and_dead_targetting_and_speed_mult;
    target_type targetting_type;
    std::uint16_t mp_cost;
+   const char8_t* name;
 
    constexpr stat attack_stat() const noexcept { return static_cast<stat>(attack_defense_stat & 0b0000'0111); }
 

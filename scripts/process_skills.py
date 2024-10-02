@@ -67,13 +67,13 @@ with open(output_file, 'w') as f:
          if mult_name not in skill:
             skill[mult_name] = mult_default
          else:
-            skill[mult_name] = f'damage_mult{{{skill["min_random_mult"]}}}'
+            skill[mult_name] = f'damage_mult{{static_cast<double>({skill["mult_name"]})}}'
 
       f.write(f'''{{
-         .attack_multiplier = attack_defense_mult{{{skill["atk_mult"]}}},
-         .defense_multiplier = attack_defense_mult{{{skill["def_mult"]}}},
-         .hit_multiplier = hit_evade_mult{{{skill["hit_mult"]}}},
-         .evade_multiplier = hit_evade_mult{{{skill["hit_mult"]}}},
+         .attack_multiplier = attack_defense_mult{{static_cast<double>({skill["atk_mult"]})}},
+         .defense_multiplier = attack_defense_mult{{static_cast<double>({skill["def_mult"]})}},
+         .hit_multiplier = hit_evade_mult{{static_cast<double>({skill["hit_mult"]})}},
+         .evade_multiplier = hit_evade_mult{{static_cast<double>({skill["hit_mult"]})}},
          .min_random_multiplier = {{{skill["min_random_mult"]}}},
          .max_random_multiplier = {{{skill["max_random_mult"]}}},
          .attack_defense_stat
@@ -85,6 +85,7 @@ with open(output_file, 'w') as f:
             | (static_cast<std::uint8_t>({skill["speed_mult"]} * 8) << 3),
          .targetting_type = target_type::{skill["target_type"]},
          .mp_cost = {skill["cost"]},
+         .name = u8"{skill["name"]}",
       }},''')
    f.write('};\n')
    f.write('#endif\n')
