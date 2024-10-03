@@ -1,6 +1,7 @@
 #include "common.hpp"
 
 #include "constants.hpp"
+#include "globals.hpp"
 #include "save_data.hpp"
 
 #include "generated/bg_pal0.hpp"
@@ -24,7 +25,11 @@ void disable_all_sprites() noexcept
 
 void wait_one_frame() noexcept
 {
-   while (gba::in_vblank()) {}
+   // advance the PRNG here to have more randomness
+   // can't do it during VBlank interrupts because it's too computationally heavy
+   while (gba::in_vblank()) {
+      global_prng.discard(1);
+   }
    while (!gba::in_vblank()) {}
 }
 

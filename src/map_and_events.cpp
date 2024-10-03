@@ -112,8 +112,8 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
       const std::uint16_t cur_hpmp[]{stats.cur_hp, stats.cur_mp};
       const std::uint16_t max_hpmp[]{stats.stats.max_hp, stats.stats.max_mp};
       for (const auto& [i, cur_stat, max_stat] : std::views::zip(std::views::iota(0), cur_hpmp, max_hpmp)) {
-         write_num_to_buffer(cur_stat, buffer, ' ');
-         write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 4, y_loc + i);
+         // write_num_to_buffer(cur_stat, buffer, ' ');
+         // write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 4, y_loc + i);
          write_num_to_buffer(max_stat, buffer, ' ');
          write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 9, y_loc + i);
       }
@@ -129,8 +129,8 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
             base_x_loc + 2,
             base_y_loc + 1);
          const auto& stats = current_data.player_stats[i];
-         write_at(text_screen_base, u8"MP:    /", base_x_loc + 1, base_y_loc + 3);
-         write_at(text_screen_base, u8"HP:    /", base_x_loc + 1, base_y_loc + 2);
+         write_at(text_screen_base, u8"MP:", base_x_loc + 6, base_y_loc + 3);
+         write_at(text_screen_base, u8"HP:", base_x_loc + 6, base_y_loc + 2);
          draw_hp_mp(stats, base_y_loc + 2);
       }
    };
@@ -251,12 +251,14 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
             if (cur_stat > min_stat) {
                cur_stats.stats.*stat_ptr -= 1;
                current_data.player_exp[player_choice] += stat_cost;
-               if (cur_stats.cur_hp > cur_stats.stats.max_hp) {
-                  cur_stats.cur_hp = cur_stats.stats.max_hp;
-               }
-               if (cur_stats.cur_mp > cur_stats.stats.max_mp) {
-                  cur_stats.cur_mp = cur_stats.stats.max_mp;
-               }
+               cur_stats.cur_hp = cur_stats.stats.max_hp;
+               cur_stats.cur_mp = cur_stats.stats.max_mp;
+               // if (cur_stats.cur_hp > cur_stats.stats.max_hp) {
+               //    cur_stats.cur_hp = cur_stats.stats.max_hp;
+               // }
+               // if (cur_stats.cur_mp > cur_stats.stats.max_mp) {
+               //    cur_stats.cur_mp = cur_stats.stats.max_mp;
+               // }
                draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
             }
          }
@@ -734,6 +736,10 @@ void run_map(const map_load_option& opt) noexcept
          case events::battle: {
             const auto [battle_no] = events::get_args<events::battle>(i, event);
 
+            for (auto& p : current_data.player_stats) {
+               p.cur_hp = p.stats.max_hp;
+               p.cur_mp = p.stats.max_mp;
+            }
             const auto result = do_battle(battle_no);
             switch (result) {
             case battle_result::win: break;

@@ -145,10 +145,11 @@ void step_interrupt_music() noexcept
          const auto& track = current_song->tracks[i];
          const auto& cur_note = track->notes[track_data.current_note];
          track_data.current_len += 1;
-// Calculate volume
-// We shouldn't need the decay or release sections but commenting them out causes audio corruption???
-// GBA audio is painful
-// clang-format off
+         // Calculate volume
+         // We shouldn't need the decay or release sections but commenting them out causes audio corruption???
+         // GBA audio is painful
+         // clang-format off
+
          #pragma GCC diagnostic push
          #pragma GCC diagnostic ignored "-Wdiv-by-zero"
          // clang-format on
@@ -162,15 +163,15 @@ void step_interrupt_music() noexcept
          }
          else if (track_data.current_len < test_instr.attack_len + test_instr.decay_len) {
             // decay
-            // const auto decay_progress = track_data.current_len - test_instr.attack_len;
-            // const auto decay_amount = test_instr.max_level - test_instr.sustain_level;
-            // volumes[i] = test_instr.max_level - (decay_amount * decay_progress) / test_instr.decay_len;
+            const auto decay_progress = track_data.current_len - test_instr.attack_len;
+            const auto decay_amount = test_instr.max_level - test_instr.sustain_level;
+            volumes[i] = test_instr.max_level - (decay_amount * decay_progress) / test_instr.decay_len;
          }
          else if (track_data.current_len > cur_note.length - test_instr.release_len) {
             // release
-            // const auto release_progress = track_data.current_len - (cur_note.length - test_instr.release_len);
-            // volumes[i]
-            //    = test_instr.sustain_level - (release_progress * test_instr.sustain_level) / test_instr.release_len;
+            const auto release_progress = track_data.current_len - (cur_note.length - test_instr.release_len);
+            volumes[i]
+               = test_instr.sustain_level - (release_progress * test_instr.sustain_level) / test_instr.release_len;
          }
          else {
             // Otherwise we're at sustain

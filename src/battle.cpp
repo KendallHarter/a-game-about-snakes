@@ -53,15 +53,14 @@ constexpr auto tile_start_miss = tile_start_healing_nums + 10;
 
 constexpr auto background_screen_base = gba::bg_opt::screen_base_block::b58;
 constexpr auto text_screen_base = gba::bg_opt::screen_base_block::b60;
+constexpr auto turn_screen_base = gba::bg_opt::screen_base_block::b62;
+constexpr auto enemy_stats_screen_base = gba::bg_opt::screen_base_block::b56;
 constexpr auto background_bg = gba::bg0;
 constexpr auto text_bg = gba::bg1;
+constexpr auto turn_bg = gba::bg2;
+constexpr auto enemy_stats_bg = gba::bg3;
 constexpr auto start_enemy_arrow_obj = 0;
 constexpr auto start_player_arrow_obj = 8;
-
-enum struct [[nodiscard]] should_reset {
-   yes,
-   no
-};
 
 should_reset wait_for_a_press(gba::keypad_status& keypad)
 {
@@ -150,8 +149,8 @@ void display_player_name_in_top_textbox(int player_index) noexcept
 
 single_target_result select_single_target(
    gba::keypad_status& keypad,
-   const std::array<combatant, 8>& enemies,
-   const std::array<std::uint16_t, 8>& enemy_indexes,
+   const std::array<combatant, std::ssize(enemy_locs)>& enemies,
+   const std::array<std::uint16_t, std::ssize(enemy_locs)>& enemy_indexes,
    default_target target,
    dead_targetting dead_target_option,
    int default_x,
@@ -314,7 +313,7 @@ single_target_result select_single_target(
 
 party_target_result select_party_target(
    gba::keypad_status& keypad,
-   const std::array<combatant, 8>& enemies,
+   const std::array<combatant, std::ssize(enemy_locs)>& enemies,
    default_target target,
    dead_targetting dead_target_option) noexcept
 {
@@ -520,10 +519,11 @@ void update_character_sprites() noexcept
    }
 }
 
-should_reset
-   apply_damage_and_show_animations(const std::array<int, 12>& damage_dealt, std::array<combatant, 8>& enemies) noexcept
+should_reset apply_damage_and_show_animations(
+   const std::array<int, std::ssize(enemy_locs) + std::ssize(player_locs)>& damage_dealt,
+   std::array<combatant, std::ssize(enemy_locs)>& enemies) noexcept
 {
-   static_vector<int, 8> revived_enemies;
+   static_vector<int, std::ssize(enemy_locs)> revived_enemies;
    for (auto&& [i, damage, enemy] : std::views::zip(std::views::iota(0), damage_dealt, enemies)) {
       if (damage != show_miss && damage != show_no_damage) {
          const auto start_hp = enemy.cur_hp;
@@ -533,7 +533,8 @@ should_reset
          }
       }
    }
-   for (auto&& [damage, player] : std::views::zip(damage_dealt | std::views::drop(8), current_data.player_stats)) {
+   for (auto&& [damage, player] :
+        std::views::zip(damage_dealt | std::views::drop(std::ssize(enemy_locs)), current_data.player_stats)) {
       if (damage != show_miss && damage != show_no_damage) {
          player.cur_hp = std::clamp(player.cur_hp - damage, 0, static_cast<int>(player.stats.max_hp));
       }
@@ -542,7 +543,7 @@ should_reset
    // Do players before showing death animations so that they fall down at the start
    update_character_sprites();
 
-   static_vector<int, 8> dying_enemies;
+   static_vector<int, std::ssize(enemy_locs)> dying_enemies;
    for (const auto& [i, damage, enemy] : std::views::zip(std::views::iota(0), damage_dealt, enemies)) {
       if (damage > 0 && enemy.cur_hp == 0) {
          dying_enemies.push_back(i);
@@ -621,14 +622,25 @@ void update_hp_mp_displays() noexcept
 
 int calc_damage(const combatant& attacker, const combatant& defender, const skill& attack_used) noexcept
 {
+   const auto hit_stat = attacker.stats.accuracy * attack_used.hit_multiplier;
+   const auto evade_stat = defender.stats.evasion * attack_used.evade_multiplier;
+   // If evade stat is <= 0 it always hits so ignore this check
+   if (evade_stat > 0) {
+      const auto hit_per_10k = hit_stat * 10000 / evade_stat;
+      const auto random_number = std::uniform_int_distribution<int>{0, 9999}(global_prng);
+      if (random_number >= hit_per_10k) {
+         return show_miss;
+      }
+   }
+
    const auto attack_stat = attacker.stats.get_stat(attack_used.attack_stat());
    const auto defense_stat = defender.stats.get_stat(attack_used.defense_stat());
    const auto base_damage = attack_stat * attack_used.attack_multiplier - defense_stat * attack_used.defense_multiplier;
-   if (attack_used.attack_multiplier > 0 && base_damage < 0) {
-      return 0;
+   if (attack_used.attack_multiplier > 0 && base_damage < 1) {
+      return 1;
    }
-   else if (attack_used.attack_multiplier < 0 && base_damage > 0) {
-      return 0;
+   else if (attack_used.attack_multiplier < 0 && base_damage > -1) {
+      return -1;
    }
    const auto unsigned_base_damage = static_cast<unsigned>(std::abs(base_damage));
    auto dist = std::uniform_int_distribution<std::uint8_t>{
@@ -656,7 +668,7 @@ battle_result do_battle(events::battle_names battle) noexcept
    const auto battle_no = std::to_underlying(battle);
    const auto& battle_enemies = battles[battle_no].enemy_indexes;
    const auto& battle_bg = *battles[battle_no].background;
-   std::array<combatant, 8> enemies;
+   std::array<combatant, std::ssize(enemy_locs)> enemies;
    std::ranges::transform(battle_enemies, enemies.begin(), [](const auto& i) noexcept {
       if (i != static_cast<std::uint16_t>(enemy_indexes::no_enemy)) {
          const auto& s = enemy_information[i].stats;
@@ -666,16 +678,22 @@ battle_result do_battle(events::battle_names battle) noexcept
          return combatant{.cur_hp = 0, .cur_mp = 0, .stats = {}};
       }
    });
+
    {
       using namespace gba::bg_opt;
       gba::dma3_copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::bg_palette_addr32(0));
       gba::dma3_copy(std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::bg_char_tile_loc32(0));
       gba::dma3_copy(std::begin(battle_bg.palette), std::end(battle_bg.palette), gba::bg_palette_addr32(1));
       background_bg.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(background_screen_base).set(priority::p1));
+         gba::bg_options{}.set(screen_size::text_256x256).set(background_screen_base).set(priority::p2));
       background_bg.set_scroll(0, 0);
-      text_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p0));
+      text_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p1));
       text_bg.set_scroll(0, 0);
+      turn_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(turn_screen_base).set(priority::p1));
+      turn_bg.set_scroll(0, 0);
+      enemy_stats_bg.set_options(
+         gba::bg_options{}.set(screen_size::text_256x256).set(enemy_stats_screen_base).set(priority::p0));
+      enemy_stats_bg.set_scroll(0, 0);
       // setup the background tiles
       gba::dma3_copy(std::begin(battle_bg.graphic), std::end(battle_bg.graphic), gba::bg_char_tile_loc32(128));
       const auto start_bg_tile = gba::bg_screen_loc16(background_screen_base);
@@ -683,6 +701,10 @@ battle_result do_battle(events::battle_names battle) noexcept
          std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 128 + y * 30);
       }
       std::ranges::fill(start_bg_tile + 14 * 32, start_bg_tile + 32 * 32, '\0');
+      // clear other backgrounds
+      clear_screen(text_screen_base);
+      clear_screen(turn_screen_base);
+      clear_screen(enemy_stats_screen_base);
    }
 
    // set background color to black
@@ -774,6 +796,8 @@ battle_result do_battle(events::battle_names battle) noexcept
       gba::lcd.set_options(gba::lcd_options{}
                               .set(display_bg0::on)
                               .set(display_bg1::on)
+                              .set(display_bg2::on)
+                              .set(display_bg3::off)
                               .set(display_obj::on)
                               .set(bg_mode::mode_0)
                               .set(forced_blank::off)
@@ -781,6 +805,8 @@ battle_result do_battle(events::battle_names battle) noexcept
    }
 
    std::array<int, 4> base_battle_memory_cursors{{{}}};
+
+   draw_text_box(turn_screen_base, screen_tile_width - 3, 0, 3, 14);
 
    update_hp_mp_displays();
 
@@ -820,7 +846,7 @@ battle_result do_battle(events::battle_names battle) noexcept
             std::unreachable();
          }();
 
-         // TODO: Targetting memory, some way to condense this?
+         // TODO: Targetting memory
          if (skill_used.targetting_type == target_type::single) {
             const auto select_result = select_single_target(
                keypad,
@@ -958,13 +984,19 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    const auto enemy_turn = [&](int current_enemy_turn) noexcept -> turn_result {
       const auto& skill_to_use = skills[std::to_underlying(skill_indexes::attack)];
-      auto random_targets = current_data.player_stats | std::views::filter([&](const combatant& c) noexcept {
+      auto random_targets = current_data.player_stats | std::views::enumerate
+                          | std::views::filter([&](const auto& index_combatant) noexcept {
+                               const auto& [i, c] = index_combatant;
+                               (void)i;
                                return can_target(c, skill_to_use.dead_targetting_type());
                             });
       const auto random_target_index
          = std::uniform_int_distribution<int>{0, std::ranges::distance(random_targets) - 1}(global_prng);
+      const auto target_index = std::get<0>(*std::ranges::next(random_targets.begin(), random_target_index));
       const auto enemy_obj = gba::obj{127 - current_enemy_turn};
-      display_top_text_in_box({skill_to_use.name, u8strlen(skill_to_use.name)});
+      if (skill_to_use.name) {
+         display_top_text_in_box({skill_to_use.name, static_cast<std::size_t>(u8strlen(skill_to_use.name))});
+      }
       for (const auto pal : {15, current_enemy_turn, 15}) {
          enemy_obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::palette_num{pal}));
          for (int i = 0; i < 6; ++i) {
@@ -978,7 +1010,7 @@ battle_result do_battle(events::battle_names battle) noexcept
       enemy_obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::palette_num{current_enemy_turn}));
       clear_top_textbox();
       return user_skill_and_target{
-         enemies[current_enemy_turn], skill_to_use, single_target_choice{std::ssize(enemy_locs) + random_target_index}};
+         enemies[current_enemy_turn], skill_to_use, single_target_choice{std::ssize(enemy_locs) + target_index}};
    };
 
    const auto handle_turn = [&](int index) noexcept -> turn_result {
@@ -1046,49 +1078,85 @@ battle_result do_battle(events::battle_names battle) noexcept
       return should_reset::no;
    };
 
+   const auto can_act = [&](int index) noexcept {
+      const auto& c
+         = index < std::ssize(enemies) ? enemies[index] : current_data.player_stats[index - std::ssize(enemies)];
+      return c.cur_hp > 0;
+   };
+
+   std::array<std::tuple<unsigned, unsigned>, std::ssize(enemy_locs) + std::ssize(player_locs)> counter_and_speed;
+   for (auto&& [i, c] : std::views::enumerate(enemies)) {
+      auto dist = std::uniform_int_distribution<std::uint8_t>{
+         min_starting_speed_mult.raw_value(), max_starting_speed_mult.raw_value()};
+      counter_and_speed[i]
+         = {c.stats.speed * starting_speed_mult{starting_speed_mult::from_raw, dist(global_prng)}, c.stats.speed};
+   }
+   for (auto&& [i, c] : std::views::enumerate(current_data.player_stats)) {
+      auto dist = std::uniform_int_distribution<std::uint8_t>{
+         min_starting_speed_mult.raw_value(), max_starting_speed_mult.raw_value()};
+      counter_and_speed[std::ssize(enemies) + i]
+         = {c.stats.speed * starting_speed_mult{starting_speed_mult::from_raw, dist(global_prng)}, c.stats.speed};
+   }
+
    while (true) {
       static constexpr auto add_hp = [](int hp, const combatant& c) noexcept { return hp + c.cur_hp; };
-      if (std::ranges::fold_left(current_data.player_stats, 0, add_hp) == 0) {
-         display_top_text_in_box(u8"Defeated...");
-         if (wait_for_a_press(keypad) == should_reset::yes) {
-            return battle_result::soft_reset;
-         }
-         return battle_result::lose;
-      }
-      else if (std::ranges::fold_left(enemies, 0, add_hp) == 0) {
-         break;
-      }
 
-      for (auto index : {0, std::ssize(enemy_locs)}) {
-         const auto result = handle_turn(index);
-         if (std::holds_alternative<soft_reset>(result)) {
-            return battle_result::soft_reset;
-         }
-         else if (const auto* info = std::get_if<user_skill_and_target>(&result)) {
-            if (handle_skill_usage(*info) == should_reset::yes) {
-               return battle_result::soft_reset;
+      for (auto&& [index, info] : std::views::enumerate(counter_and_speed)) {
+         auto&& [counter, speed] = info;
+         counter += speed;
+         if (counter >= speed_mod) {
+            counter %= speed_mod;
+            if (can_act(index)) {
+               const auto result = handle_turn(index);
+               if (std::holds_alternative<soft_reset>(result)) {
+                  return battle_result::soft_reset;
+               }
+               else if (const auto* info = std::get_if<user_skill_and_target>(&result)) {
+                  // disable all arrows and erase textbox
+                  clear_top_textbox();
+                  for (int i = 0; i < std::ssize(enemy_locs) + std::ssize(player_locs); ++i) {
+                     const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
+                     arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
+                  }
+
+                  const auto& [user, skill, target] = *info;
+                  (void)target;
+                  speed = user.stats.speed * skill.speed_multiplier();
+
+                  if (handle_skill_usage(*info) == should_reset::yes) {
+                     return battle_result::soft_reset;
+                  }
+               }
+
+               if (std::ranges::fold_left(current_data.player_stats, 0, add_hp) == 0) {
+                  display_top_text_in_box(u8"Defeated...");
+                  if (wait_for_a_press(keypad) == should_reset::yes) {
+                     return battle_result::soft_reset;
+                  }
+                  return battle_result::lose;
+               }
+               else if (std::ranges::fold_left(enemies, 0, add_hp) == 0) {
+                  goto won;
+               }
             }
          }
       }
-
-      // disable all arrows and erase textbox
-      clear_top_textbox();
-      for (int i = 0; i < std::ssize(enemy_locs) + std::ssize(player_locs); ++i) {
-         const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
-         arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
-      }
    }
+
+won:
    static constexpr auto valid_enemy
       = [](const auto index) noexcept { return index != static_cast<std::uint16_t>(enemy_indexes::no_enemy); };
-   const int exp_total_raw = *std::ranges::fold_left_first(
+   const int exp_total_raw = std::ranges::fold_left(
       battle_enemies | std::views::filter(valid_enemy)
          | std::views::transform([](auto i) noexcept { return enemy_information[i].exp; }),
+      0,
       std::plus<>{});
    const int exp_total = std::min(exp_total_raw, max_exp);
 
-   const int gold_total = *std::ranges::fold_left_first(
+   const int gold_total = std::ranges::fold_left(
       battle_enemies | std::views::filter(valid_enemy)
          | std::views::transform([](auto i) noexcept { return enemy_information[i].gold; }),
+      0,
       std::plus<>{});
 
    // Max potential EXP/gold per enemy is 65535

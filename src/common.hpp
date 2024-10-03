@@ -10,6 +10,11 @@
 #include <span>
 #include <variant>
 
+enum struct [[nodiscard]] should_reset {
+   yes,
+   no
+};
+
 void disable_screen() noexcept;
 void disable_all_sprites() noexcept;
 void wait_one_frame() noexcept;

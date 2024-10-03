@@ -32,6 +32,13 @@ inline constexpr auto max_exp = 99999;
 
 inline constexpr auto max_stat = 9999;
 
+// The minimum/maximum variance for starting speed values
+using starting_speed_mult = unsigned_fixed_point<1, 7>;
+inline constexpr starting_speed_mult min_starting_speed_mult{0.5};
+inline constexpr starting_speed_mult max_starting_speed_mult{1.5};
+inline constexpr unsigned speed_mod
+   = 1 << static_cast<unsigned>(std::ceil(std::log2(static_cast<unsigned>(max_stat) * max_starting_speed_mult)));
+
 // A buffer of large enough size to fit all unsigned numbers of the specified type
 template<std::unsigned_integral T>
 using buffer_for_unsigned_num
@@ -76,7 +83,7 @@ inline constexpr damage_mult default_min_random_damage_mult{0.875};
 inline constexpr damage_mult default_max_random_damage_mult{1.125};
 
 inline constexpr base_stats player_base_stats{
-   .max_hp = 60,
+   .max_hp = 30,
    .max_mp = 10,
    .attack = 10,
    .defense = 5,

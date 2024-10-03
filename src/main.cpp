@@ -45,11 +45,9 @@ void interrupt_handler() noexcept
    const auto interrupts = gba::get_occurred_interrupts();
    if (interrupts & gba::interrupt_flag::lcd_v_blank) {
       current_data.frame_count += 1;
-      // Advance PRNG
-      global_prng();
       gba::acknowledge_interrupts(gba::interrupt_flag::lcd_v_blank);
    }
-   else if (interrupts & gba::interrupt_flag::timer_1_overflow) {
+   if (interrupts & gba::interrupt_flag::timer_1_overflow) {
       step_interrupt_music();
       gba::acknowledge_interrupts(gba::interrupt_flag::timer_1_overflow);
    }

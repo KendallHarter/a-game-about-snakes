@@ -69,6 +69,11 @@ with open(output_file, 'w') as f:
          else:
             skill[mult_name] = f'damage_mult{{static_cast<double>({skill["mult_name"]})}}'
 
+      if "name" in skill:
+         skill_name = f'u8"{skill["name"]}"'
+      else:
+         skill_name = 'nullptr'
+
       f.write(f'''{{
          .attack_multiplier = attack_defense_mult{{static_cast<double>({skill["atk_mult"]})}},
          .defense_multiplier = attack_defense_mult{{static_cast<double>({skill["def_mult"]})}},
@@ -85,7 +90,7 @@ with open(output_file, 'w') as f:
             | (static_cast<std::uint8_t>({skill["speed_mult"]} * 8) << 3),
          .targetting_type = target_type::{skill["target_type"]},
          .mp_cost = {skill["cost"]},
-         .name = u8"{skill["name"]}",
+         .name = {skill_name},
       }},''')
    f.write('};\n')
    f.write('#endif\n')

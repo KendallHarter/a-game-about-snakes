@@ -460,7 +460,7 @@ process_bitmap_image(game_over)
 process_screen(file_select)
 process_screen(naming_screen)
 
-add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp src/battle.cpp src/save_data.cpp src/music_engine.cpp)
+add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp src/battle.cpp src/save_data.cpp src/music_engine.cpp src/display_stats.cpp)
 fix_gba_target(a_game_about_snakes)
 add_executable(music_tester gba_tools/music_tester.cpp)
 fix_gba_target(music_tester)

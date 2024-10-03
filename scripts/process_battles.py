@@ -22,6 +22,7 @@ with open(output_file, 'w') as f:
    f.write(f'#ifndef {header_guard}_HPP\n')
    f.write(f'#define {header_guard}_HPP\n')
    f.write('#include <iterator>\n')
+   f.write('#include <array>\n')
    f.write('#include "common_classes.hpp"\n')
    f.write('#include "generated/skills.hpp"\n')
    for enemy in enemies.values():
@@ -78,5 +79,6 @@ with open(output_file, 'w') as f:
    f.write('enum struct battle_indexes : std::uint16_t {\n')
    for i, name in battles_enum_data:
       f.write(f'{name} = {i},\n')
+   f.write('num_battles\n')
    f.write('};\n')
    f.write("#endif\n")

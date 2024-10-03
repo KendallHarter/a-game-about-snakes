@@ -131,6 +131,8 @@ struct map_data {
 };
 
 enum struct stat : std::int8_t {
+   max_hp,
+   max_mp,
    attack,
    defense,
    m_attack,
@@ -154,6 +156,8 @@ struct base_stats {
    constexpr std::uint16_t get_stat(stat to_get) const noexcept
    {
       switch (to_get) {
+      case stat::max_hp: return max_hp;
+      case stat::max_mp: return max_mp;
       case stat::attack: return attack;
       case stat::defense: return defense;
       case stat::m_attack: return m_attack;

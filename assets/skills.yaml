@@ -1,5 +1,4 @@
 attack:
-  name: Attack
   atk_mult: 1
   def_mult: 1
   hit_mult: 1
