@@ -38,6 +38,7 @@ with open(output_file, 'w') as f:
    f.write('constexpr enemy enemy_information[]{\n')
    for i, (name, data) in enumerate(enemies.items()):
       enemies_enum_data.append((i, name))
+      assert len(data["name"]) <= 24
       f.write(f'{{.name=u8"{data["name"]}", .stats={{\n')
       for stat in STAT_ORDER:
          f.write(f'.{stat} = {data["stats"][stat]},')

@@ -147,4 +147,11 @@ struct overload_set : T... {
    using T::operator()...;
 };
 
+template<typename T>
+struct on_scope_exit {
+   ~on_scope_exit() { func(); }
+
+   [[no_unique_address]] T func;
+};
+
 #endif // COMMON_HPP

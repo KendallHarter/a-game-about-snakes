@@ -26,7 +26,7 @@
 namespace {
 
 constexpr auto base_y = 32;
-constexpr auto player_x = 195;
+constexpr auto player_x = 180;
 constexpr std::pair<std::int16_t, std::int16_t> enemy_locs[]{
    {128, base_y},
    {128, base_y + 44},
@@ -303,7 +303,14 @@ single_target_result select_single_target(
       // also display the name in the top bar
       if (targetting_enemies) {
          const auto name = enemy_information[enemy_indexes[calc_enemy_offset(x, y)]].name;
-         display_top_text_in_box({name, static_cast<std::size_t>(u8strlen(name))});
+         const auto len = static_cast<std::size_t>(u8strlen(name));
+         std::array<char8_t, screen_tile_width - 2> buffer{{'M', '1', ':', ' '}};
+         // This sets the number in the buffer to the correct value
+         buffer[1] += calc_enemy_offset(x, y);
+         for (std::size_t i = 0; i < len; ++i) {
+            buffer[4 + i] = name[i];
+         }
+         display_top_text_in_box({buffer.data(), len + 4});
       }
       else {
          display_player_name_in_top_textbox(y);
@@ -649,6 +656,41 @@ int calc_damage(const combatant& attacker, const combatant& defender, const skil
    return base_damage < 0 ? -unsigned_damage : unsigned_damage;
 }
 
+bool can_act(int index, const std::array<combatant, std::ssize(enemy_locs)>& enemies) noexcept
+{
+   const auto& c
+      = index < std::ssize(enemies) ? enemies[index] : current_data.player_stats[index - std::ssize(enemies)];
+   return c.cur_hp > 0;
+}
+
+using speed_info = std::array<std::tuple<unsigned, unsigned>, std::ssize(enemy_locs) + std::ssize(player_locs)>;
+
+// TODO: Better way to represent this 9?
+// Take the speed_info by value since a copy would end up being made anyways
+std::array<int, 9>
+   produce_turn_prediction(speed_info info, const std::array<combatant, std::ssize(enemy_locs)>& enemies) noexcept
+{
+   std::array<int, 9> to_ret;
+   std::size_t write_index = 0;
+   while (true) {
+      // This code is copy/pasted basically, is there a way to combine it with the actual turn calculation?
+      for (auto&& [index, info] : std::views::enumerate(info)) {
+         auto&& [counter, speed] = info;
+         counter += speed;
+         if (counter >= speed_mod) {
+            counter %= speed_mod;
+            if (can_act(index, enemies)) {
+               to_ret[write_index] = index;
+               write_index += 1;
+               if (write_index == to_ret.size()) {
+                  return to_ret;
+               }
+            }
+         }
+      }
+   }
+}
+
 } // end anonymous namespace
 
 battle_result do_battle(events::battle_names battle) noexcept
@@ -695,10 +737,10 @@ battle_result do_battle(events::battle_names battle) noexcept
          gba::bg_options{}.set(screen_size::text_256x256).set(enemy_stats_screen_base).set(priority::p0));
       enemy_stats_bg.set_scroll(0, 0);
       // setup the background tiles
-      gba::dma3_copy(std::begin(battle_bg.graphic), std::end(battle_bg.graphic), gba::bg_char_tile_loc32(128));
+      gba::dma3_copy(std::begin(battle_bg.graphic), std::end(battle_bg.graphic), gba::bg_char_tile_loc32(129));
       const auto start_bg_tile = gba::bg_screen_loc16(background_screen_base);
       for (int y = 0; y < 14; ++y) {
-         std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 128 + y * 30);
+         std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 129 + y * 30);
       }
       std::ranges::fill(start_bg_tile + 14 * 32, start_bg_tile + 32 * 32, '\0');
       // clear other backgrounds
@@ -743,11 +785,17 @@ battle_result do_battle(events::battle_names battle) noexcept
          player_obj, static_cast<std::uint16_t>(16 * 8 + i * 2), animations::walk_left_idle, obj_pal0::snake_walk};
       (void)dummy;
    }
+   // Set 128th tile to be the snake head
+   const auto start_head = &obj_pal0::snake_walk[animations::walk_left_idle[0].graphic_offset];
+   gba::dma3_copy(start_head, start_head + 8, gba::bg_char_tile_loc32(128));
+
    // TODO: Dynamic player palettes?
-   gba::dma3_copy(std::begin(obj_pal0::palette), std::end(obj_pal0::palette), gba::obj_palette_addr32(8));
-   gba::dma3_copy(std::begin(obj_pal1::palette), std::end(obj_pal1::palette), gba::obj_palette_addr32(9));
-   gba::dma3_copy(std::begin(obj_pal2::palette), std::end(obj_pal2::palette), gba::obj_palette_addr32(10));
-   gba::dma3_copy(std::begin(obj_pal3::palette), std::end(obj_pal3::palette), gba::obj_palette_addr32(11));
+   for (const auto& pal_func : {gba::obj_palette_addr32, gba::bg_palette_addr32}) {
+      gba::dma3_copy(std::begin(obj_pal0::palette), std::end(obj_pal0::palette), pal_func(8));
+      gba::dma3_copy(std::begin(obj_pal1::palette), std::end(obj_pal1::palette), pal_func(9));
+      gba::dma3_copy(std::begin(obj_pal2::palette), std::end(obj_pal2::palette), pal_func(10));
+      gba::dma3_copy(std::begin(obj_pal3::palette), std::end(obj_pal3::palette), pal_func(11));
+   }
 
    update_character_sprites();
 
@@ -796,7 +844,7 @@ battle_result do_battle(events::battle_names battle) noexcept
       gba::lcd.set_options(gba::lcd_options{}
                               .set(display_bg0::on)
                               .set(display_bg1::on)
-                              .set(display_bg2::on)
+                              .set(display_bg2::off)
                               .set(display_bg3::off)
                               .set(display_obj::on)
                               .set(bg_mode::mode_0)
@@ -806,13 +854,16 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    std::array<int, 4> base_battle_memory_cursors{{{}}};
 
-   draw_text_box(turn_screen_base, screen_tile_width - 3, 0, 3, 14);
+   draw_text_box(turn_screen_base, screen_tile_width - 4, 3, 4, 11);
 
    update_hp_mp_displays();
 
    static constexpr auto first_damage_obj = start_free_obj + std::ssize(enemy_locs) + std::ssize(player_locs) + 4;
 
-   const auto player_turn = [&](int current_player_menu) noexcept -> turn_result {
+   speed_info counter_and_speed;
+
+   // take the speed_info by value since we'd end up making a copy of it anyways
+   const auto player_turn = [&](int current_player_menu, const speed_info& speeds) noexcept -> turn_result {
       static constexpr const char8_t* menu_opt[]{u8"Attack", u8"Magic", u8"Skill", u8"Item"};
       enum struct choice {
          attack_choice,
@@ -820,6 +871,26 @@ battle_result do_battle(events::battle_names battle) noexcept
          skill_choice,
          item_choice
       };
+
+      const auto turn_prediction = produce_turn_prediction(speeds, enemies);
+      for (const auto& [i, turn_index] : std::views::enumerate(turn_prediction)) {
+         if (turn_index < std::ssize(enemy_locs)) {
+            std::array<char8_t, 2> turn_text;
+            write_num_to_buffer(1 + turn_index, turn_text, u8'M');
+            write_at(turn_screen_base, turn_text, screen_tile_width - 3, 4 + i);
+         }
+         else {
+            const auto write_loc = screen_tile_width - 3 + 32 * (4 + i);
+            gba::bg_screen_loc16(turn_screen_base)[write_loc] = ' ';
+            gba::bg_screen_loc16(turn_screen_base)[write_loc + 1]
+               = gba::make_tile(128, turn_index, gba::obj_opt::vflip::disable, gba::obj_opt::hflip::enable);
+         }
+      }
+
+      // Turn on turn prediction layer and then turn it off when the turn is over
+      gba::lcd.set_options(gba::preserve, gba::lcd_options{}.set(gba::lcd_opt::display_bg2::on));
+      auto dummy = on_scope_exit{
+         []() { gba::lcd.set_options(gba::preserve, gba::lcd_options{}.set(gba::lcd_opt::display_bg2::off)); }};
 
       while (true) {
          draw_text_box(text_screen_base, screen_tile_width - 1 - 8, 14, 9, 6);
@@ -1013,8 +1084,8 @@ battle_result do_battle(events::battle_names battle) noexcept
          enemies[current_enemy_turn], skill_to_use, single_target_choice{std::ssize(enemy_locs) + target_index}};
    };
 
-   const auto handle_turn = [&](int index) noexcept -> turn_result {
-      return index < std::ssize(enemy_locs) ? enemy_turn(index) : player_turn(index - std::ssize(enemy_locs));
+   const auto handle_turn = [&](int index, const speed_info& speeds) noexcept -> turn_result {
+      return index < std::ssize(enemy_locs) ? enemy_turn(index) : player_turn(index - std::ssize(enemy_locs), speeds);
    };
 
    const auto handle_skill_usage = [&](const user_skill_and_target& info) noexcept -> should_reset {
@@ -1078,13 +1149,6 @@ battle_result do_battle(events::battle_names battle) noexcept
       return should_reset::no;
    };
 
-   const auto can_act = [&](int index) noexcept {
-      const auto& c
-         = index < std::ssize(enemies) ? enemies[index] : current_data.player_stats[index - std::ssize(enemies)];
-      return c.cur_hp > 0;
-   };
-
-   std::array<std::tuple<unsigned, unsigned>, std::ssize(enemy_locs) + std::ssize(player_locs)> counter_and_speed;
    for (auto&& [i, c] : std::views::enumerate(enemies)) {
       auto dist = std::uniform_int_distribution<std::uint8_t>{
          min_starting_speed_mult.raw_value(), max_starting_speed_mult.raw_value()};
@@ -1106,8 +1170,8 @@ battle_result do_battle(events::battle_names battle) noexcept
          counter += speed;
          if (counter >= speed_mod) {
             counter %= speed_mod;
-            if (can_act(index)) {
-               const auto result = handle_turn(index);
+            if (can_act(index, enemies)) {
+               const auto result = handle_turn(index, counter_and_speed);
                if (std::holds_alternative<soft_reset>(result)) {
                   return battle_result::soft_reset;
                }
