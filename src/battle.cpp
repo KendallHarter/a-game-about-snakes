@@ -667,14 +667,15 @@ using speed_info = std::array<std::tuple<unsigned, unsigned>, std::ssize(enemy_l
 
 // TODO: Better way to represent this 9?
 // Take the speed_info by value since a copy would end up being made anyways
-std::array<int, 9>
-   produce_turn_prediction(speed_info info, const std::array<combatant, std::ssize(enemy_locs)>& enemies) noexcept
+std::array<int, 9> produce_turn_prediction(
+   speed_info info, const std::array<combatant, std::ssize(enemy_locs)>& enemies, int start_loc) noexcept
 {
    std::array<int, 9> to_ret;
-   std::size_t write_index = 0;
+   to_ret[0] = start_loc;
+   std::size_t write_index = 1;
+   // This code is copy/pasted basically, is there a way to combine it with the actual turn calculation?
    while (true) {
-      // This code is copy/pasted basically, is there a way to combine it with the actual turn calculation?
-      for (auto&& [index, info] : std::views::enumerate(info)) {
+      for (auto&& [index, info] : std::views::enumerate(info) | std::views::drop(start_loc + 1)) {
          auto&& [counter, speed] = info;
          counter += speed;
          if (counter >= speed_mod) {
@@ -688,6 +689,7 @@ std::array<int, 9>
             }
          }
       }
+      start_loc = -1;
    }
 }
 
@@ -864,15 +866,8 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    // take the speed_info by value since we'd end up making a copy of it anyways
    const auto player_turn = [&](int current_player_menu, const speed_info& speeds) noexcept -> turn_result {
-      static constexpr const char8_t* menu_opt[]{u8"Attack", u8"Magic", u8"Skill", u8"Item"};
-      enum struct choice {
-         attack_choice,
-         magic_choice,
-         skill_choice,
-         item_choice
-      };
-
-      const auto turn_prediction = produce_turn_prediction(speeds, enemies);
+      const auto turn_prediction
+         = produce_turn_prediction(speeds, enemies, current_player_menu + std::ssize(enemy_locs));
       for (const auto& [i, turn_index] : std::views::enumerate(turn_prediction)) {
          if (turn_index < std::ssize(enemy_locs)) {
             std::array<char8_t, 2> turn_text;
@@ -893,6 +888,14 @@ battle_result do_battle(events::battle_names battle) noexcept
          []() { gba::lcd.set_options(gba::preserve, gba::lcd_options{}.set(gba::lcd_opt::display_bg2::off)); }};
 
       while (true) {
+         static constexpr const char8_t* menu_opt[]{u8"Attack", u8"Magic", u8"Skill", u8"Item"};
+         enum struct choice {
+            attack_choice,
+            magic_choice,
+            skill_choice,
+            item_choice
+         };
+
          draw_text_box(text_screen_base, screen_tile_width - 1 - 8, 14, 9, 6);
          const gba::obj hollow_arrow{start_player_hollow_obj + current_player_menu};
          hollow_arrow.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
