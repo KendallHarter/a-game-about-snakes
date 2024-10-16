@@ -125,7 +125,7 @@ def process_ai(full_ai: str, f):
 
    commands_to_write = []
 
-   # Writes the current command to to_write, returning the length written
+   # Writes the current command to commands_to_write, returning the length written
    def write_command(command: command_res, write_data=True) -> int:
       def append(data):
          if write_data:
@@ -151,7 +151,7 @@ def process_ai(full_ai: str, f):
 
          case 'show_text', text:
             append(('show_text', text))
-            return 1 + len(text)
+            return 1 + 1 + len(text)
 
          case 'if_percent', percent, commands:
             true_len = sum(write_command(x, False) for x in commands)
@@ -204,6 +204,7 @@ def process_ai(full_ai: str, f):
          return None
       rest, _ = result
       rest, text = expect(rest, 'quoted_text')
+      rest, _ = expect(rest, 'semi_colon_re')
       # Remove the quotes on either side
       return (rest, ('show_text', text[1:-1]))
 
@@ -286,27 +287,32 @@ def process_ai(full_ai: str, f):
       _, *all_arg_info = AI_COMMAND_LIST[index]
       raw_ai.append(index)
       for arg_info, arg in zip(all_arg_info, command[1:]):
-         match arg_info:
-            case 1:
-               assert 0 <= arg <= 0xFF
-               raw_ai.append(arg)
+         if arg_info == 1 and type(arg) is str:
+            raw_ai.append(len(arg))
+            for c in arg:
+               raw_ai.append(ord(c))
+         else:
+            match arg_info:
+               case 1:
+                  assert 0 <= arg <= 0xFF
+                  raw_ai.append(arg)
 
-            case 2:
-               assert 0 <= arg <= 0xFFFF
-               raw_ai.append(arg & 0xFF)
-               raw_ai.append((arg >> 8) & 0xFF)
-
-            case 'skill':
-               assert arg in skill_names
-               if SKILL_SIZE == 1:
-                  raw_ai.append(skill_names.index(arg))
-               elif SKILL_SIZE == 2:
+               case 2:
+                  assert 0 <= arg <= 0xFFFF
                   raw_ai.append(arg & 0xFF)
                   raw_ai.append((arg >> 8) & 0xFF)
 
-            case 'stat':
-               assert arg in STATS
-               raw_ai.append(STATS.index(arg))
+               case 'skill':
+                  assert arg in skill_names
+                  if SKILL_SIZE == 1:
+                     raw_ai.append(skill_names.index(arg))
+                  elif SKILL_SIZE == 2:
+                     raw_ai.append(arg & 0xFF)
+                     raw_ai.append((arg >> 8) & 0xFF)
+
+               case 'stat':
+                  assert arg in STATS
+                  raw_ai.append(STATS.index(arg))
 
    for val in raw_ai:
       f.write(f"{val},")

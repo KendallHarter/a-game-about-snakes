@@ -1043,7 +1043,18 @@ battle_result do_battle(events::battle_names battle) noexcept
                return {};
             },
             [&](const display_text& t) -> std::optional<turn_result> {
-               // TODO: Display text
+               display_top_text_in_box(t.text);
+               while (true) {
+                  keypad.update();
+                  if (keypad.a_pressed() || keypad.r_held()) {
+                     break;
+                  }
+                  if (keypad.soft_reset_buttons_held()) {
+                     return soft_reset{};
+                  }
+                  wait_one_frame();
+               }
+               clear_top_textbox();
                return {};
             },
             [&](const user_skill_and_target& info) -> std::optional<turn_result> {

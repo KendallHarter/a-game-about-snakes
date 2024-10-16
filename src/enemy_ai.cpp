@@ -105,7 +105,7 @@ enemy_ai_result do_enemy_ai(
          case target_type::single:
             if (params.target_index != -1) {
                return {
-                  i,
+                  i + 1,
                   user_skill_and_target{enemies[enemy_index], skill_to_use, single_target_choice{params.target_index}}};
             }
             break;
@@ -114,7 +114,7 @@ enemy_ai_result do_enemy_ai(
             if (params.target_index != -1) {
                const auto targetting_enemies = params.target_index < std::ssize(enemies);
                return {
-                  i,
+                  i + 1,
                   user_skill_and_target{enemies[enemy_index], skill_to_use, party_target_choice{targetting_enemies}}};
             }
             break;
@@ -124,21 +124,21 @@ enemy_ai_result do_enemy_ai(
             auto valid_enemies = enemies | std::views::filter(filt);
             auto valid_players = current_data.player_stats | std::views::filter(filt);
             if (!valid_enemies.empty() || !valid_players.empty()) {
-               return {i, user_skill_and_target{enemies[enemy_index], skill_to_use, all_target_choice{}}};
+               return {i + 1, user_skill_and_target{enemies[enemy_index], skill_to_use, all_target_choice{}}};
             }
          } break;
 
          case target_type::self:
-            return {i, user_skill_and_target{enemies[enemy_index], skill_to_use, self_target_choice{enemy_index}}};
+            return {i + 1, user_skill_and_target{enemies[enemy_index], skill_to_use, self_target_choice{enemy_index}}};
             break;
          }
       } break;
 
       case ai_commands::show_text: {
          const auto [text_length] = get_ai_args<ai_commands::show_text>(i, ai);
-         const auto text_to_show = ai.subspan(0, text_length);
+         const auto text_to_show = ai.subspan(i + 1, text_length);
          i += text_length;
-         return {i, display_text{text_to_show}};
+         return {i + 1, display_text{text_to_show}};
       } break;
 
       case ai_commands::if_rand_percent_else: {
