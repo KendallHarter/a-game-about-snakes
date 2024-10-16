@@ -13,6 +13,14 @@ test_enemy:
     speed: 10
     exp: 10
     gold: 10
+  ai: >
+    set_target random_player attack;
+    if_else_percent 20 {
+      use_skill attack_all;
+    }
+    else {
+      use_skill attack;
+    }
 pink_snake:
   graphic: pink_snake
   name: Pink Snake
@@ -28,3 +36,6 @@ pink_snake:
     speed: 1000
     exp: 20000
     gold: 20000
+  ai: >
+    set_target random_player attack;
+    use_skill attack;

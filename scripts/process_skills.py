@@ -11,7 +11,7 @@ output_file = sys.argv[2]
 with open(f'{assets_dir}/skills.yaml') as f:
    skills = yaml.safe_load(f)
 
-VALID_STATS = {'attack', 'defense', 'm_attack', 'm_defense', 'speed', 'hit'}
+VALID_STATS = {'cur_hp', 'cur_mp', 'max_hp', 'max_mp', 'attack', 'defense', 'm_attack', 'm_defense', 'speed', 'hit'}
 VALID_DEFAULT_TARGETS = {'enemy', 'ally'}
 VALID_TARGET_TYPE = {'single', 'party', 'self', 'all'}
 VALID_DEAD_TARGETTING = {'can_target', 'cannot_target', 'can_only_target'}

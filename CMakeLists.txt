@@ -349,6 +349,7 @@ add_custom_command(
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_battles.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.yaml"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       skills
 )
 
@@ -434,6 +435,26 @@ set_property(
 
 process_paletted_image_list("${battle_background_list}" battle_backgrounds "background")
 
+# Generate enemy ai get args stuff
+add_custom_command(
+   OUTPUT
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/enemy_ai_get_args.hpp"
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_ai_get_args.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/enemy_ai_get_args.hpp"
+   DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_ai_get_args.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
+)
+
+add_custom_target(enemy_ai_get_args
+   DEPENDS
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/enemy_ai_get_args.hpp"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/skills.hpp"
+)
+
 # Do main stuff
 
 process_animation(walk obj_pal0/snake)
@@ -460,7 +481,15 @@ process_bitmap_image(game_over)
 process_screen(file_select)
 process_screen(naming_screen)
 
-add_executable(a_game_about_snakes src/main.cpp src/map_and_events.cpp src/common.cpp src/battle.cpp src/save_data.cpp src/music_engine.cpp src/display_stats.cpp)
+add_executable(a_game_about_snakes
+   src/main.cpp
+   src/map_and_events.cpp
+   src/common.cpp
+   src/battle.cpp
+   src/save_data.cpp
+   src/music_engine.cpp
+   src/display_stats.cpp
+   src/enemy_ai.cpp)
 fix_gba_target(a_game_about_snakes)
 add_executable(music_tester gba_tools/music_tester.cpp)
 fix_gba_target(music_tester)
@@ -483,7 +512,8 @@ add_dependencies(a_game_about_snakes
    battles
    game_over title
    file_select naming_screen
-   title_song)
+   title_song
+   enemy_ai_get_args)
 
 target_include_directories(music_tester
    PRIVATE

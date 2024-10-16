@@ -14,6 +14,7 @@
 #include "common.hpp"
 #include "common_classes.hpp"
 #include "constants.hpp"
+#include "enemy_ai.hpp"
 #include "gba.hpp"
 #include "globals.hpp"
 
@@ -93,47 +94,11 @@ void clear_top_textbox() noexcept
 
 struct soft_reset {};
 struct b_pressed {};
-struct single_target_choice {
-   int index;
-};
 struct no_valid_targets {};
 
 using single_target_result = std::variant<soft_reset, b_pressed, single_target_choice, no_valid_targets>;
-
-struct party_target_choice {
-   bool targetting_enemies;
-};
-
 using party_target_result = std::variant<soft_reset, b_pressed, party_target_choice, no_valid_targets>;
-
-struct self_target_choice {
-   int index;
-};
-struct all_target_choice {};
-
-using user_skill_and_target = std::tuple<
-   const combatant&,
-   const skill&,
-   std::variant<single_target_choice, party_target_choice, self_target_choice, all_target_choice>>;
-
 using turn_result = std::variant<soft_reset, user_skill_and_target>;
-
-bool can_target(const combatant& c, dead_targetting dead_target_option) noexcept
-{
-   if (c.stats.max_hp == 0) {
-      return false;
-   }
-   else if (dead_target_option == dead_targetting::can_only_target && c.cur_hp == 0) {
-      return true;
-   }
-   else if (dead_target_option == dead_targetting::cannot_target && c.cur_hp > 0) {
-      return true;
-   }
-   else if (dead_target_option == dead_targetting::can_target) {
-      return true;
-   }
-   return false;
-}
 
 void display_player_name_in_top_textbox(int player_index) noexcept
 {
@@ -640,8 +605,8 @@ int calc_damage(const combatant& attacker, const combatant& defender, const skil
       }
    }
 
-   const auto attack_stat = attacker.stats.get_stat(attack_used.attack_stat());
-   const auto defense_stat = defender.stats.get_stat(attack_used.defense_stat());
+   const auto attack_stat = attacker.get_stat(attack_used.attack_stat());
+   const auto defense_stat = defender.get_stat(attack_used.defense_stat());
    const auto base_damage = attack_stat * attack_used.attack_multiplier - defense_stat * attack_used.defense_multiplier;
    if (attack_used.attack_multiplier > 0 && base_damage < 1) {
       return 1;
@@ -1056,35 +1021,56 @@ battle_result do_battle(events::battle_names battle) noexcept
       }
    };
 
+   std::array<std::tuple<int, enemy_ai_parameters>, std::size(enemy_locs)> enemy_ai_index_and_params;
+   for (auto&& [i, info] : std::views::enumerate(enemy_ai_index_and_params)) {
+      auto&& [index, params] = info;
+      index = 0;
+      params.target_index = i;
+   }
+
    const auto enemy_turn = [&](int current_enemy_turn) noexcept -> turn_result {
-      const auto& skill_to_use = skills[std::to_underlying(skill_indexes::attack)];
-      auto random_targets = current_data.player_stats | std::views::enumerate
-                          | std::views::filter([&](const auto& index_combatant) noexcept {
-                               const auto& [i, c] = index_combatant;
-                               (void)i;
-                               return can_target(c, skill_to_use.dead_targetting_type());
-                            });
-      const auto random_target_index
-         = std::uniform_int_distribution<int>{0, std::ranges::distance(random_targets) - 1}(global_prng);
-      const auto target_index = std::get<0>(*std::ranges::next(random_targets.begin(), random_target_index));
-      const auto enemy_obj = gba::obj{127 - current_enemy_turn};
-      if (skill_to_use.name) {
-         display_top_text_in_box({skill_to_use.name, static_cast<std::size_t>(u8strlen(skill_to_use.name))});
-      }
-      for (const auto pal : {15, current_enemy_turn, 15}) {
-         enemy_obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::palette_num{pal}));
-         for (int i = 0; i < 6; ++i) {
-            wait_one_frame();
-            keypad.update();
-            if (keypad.soft_reset_buttons_held()) {
-               return soft_reset{};
-            }
+      const auto& enemy_info = enemy_information[battle_enemies[current_enemy_turn]];
+      auto& [ai_index, params] = enemy_ai_index_and_params[current_enemy_turn];
+      while (true) {
+         if (ai_index >= std::ssize(enemy_info.ai)) {
+            ai_index = 0;
+         }
+         const auto [next_index, result] = do_enemy_ai(enemy_info.ai, ai_index, enemies, current_enemy_turn, params);
+         ai_index = next_index;
+         const auto ai_visitor = overload_set{
+            [&](turn_reset) -> std::optional<turn_result> {
+               ai_index = 0;
+               return {};
+            },
+            [&](const display_text& t) -> std::optional<turn_result> {
+               // TODO: Display text
+               return {};
+            },
+            [&](const user_skill_and_target& info) -> std::optional<turn_result> {
+               const auto& [user, skill_to_use, target] = info;
+               if (skill_to_use.name) {
+                  display_top_text_in_box({skill_to_use.name, static_cast<std::size_t>(u8strlen(skill_to_use.name))});
+               }
+               // Blink enemy
+               const auto enemy_obj = gba::obj{127 - current_enemy_turn};
+               for (const auto pal : {15, current_enemy_turn, 15}) {
+                  enemy_obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::palette_num{pal}));
+                  for (int i = 0; i < 6; ++i) {
+                     wait_one_frame();
+                     keypad.update();
+                     if (keypad.soft_reset_buttons_held()) {
+                        return soft_reset{};
+                     }
+                  }
+               }
+               enemy_obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::palette_num{current_enemy_turn}));
+               clear_top_textbox();
+               return info;
+            }};
+         if (const auto res = std::visit(ai_visitor, result)) {
+            return *res;
          }
       }
-      enemy_obj.set_attr2(gba::obj_attr2_options{}.set(gba::obj_opt::palette_num{current_enemy_turn}));
-      clear_top_textbox();
-      return user_skill_and_target{
-         enemies[current_enemy_turn], skill_to_use, single_target_choice{std::ssize(enemy_locs) + target_index}};
    };
 
    const auto handle_turn = [&](int index, const speed_info& speeds) noexcept -> turn_result {
@@ -1119,7 +1105,6 @@ battle_result do_battle(events::battle_names battle) noexcept
                }
             }
          },
-         [&](self_target_choice target) noexcept { damage_numbers[target.index] = calc_damage(user, user, skill); },
          [&](all_target_choice) noexcept {
             for (const auto& [i, enemy] : std::views::enumerate(enemies)) {
                if (can_target(enemy, skill.dead_targetting_type())) {
@@ -1131,7 +1116,8 @@ battle_result do_battle(events::battle_names battle) noexcept
                   damage_numbers[std::ssize(enemy_locs) + i] = calc_damage(user, player, skill);
                }
             }
-         }};
+         },
+         [&](self_target_choice target) noexcept { damage_numbers[target.index] = calc_damage(user, user, skill); }};
 
       std::visit(target_visitor, target);
 

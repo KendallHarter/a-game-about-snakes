@@ -15,3 +15,22 @@ T = TypeVar("T")
 
 def grouped(iterable: Iterable[T], n: int) -> Iterable[Tuple[T, ...]]:
    return zip(*[iter(iterable)] * n)
+
+# First is the name, then the parameters are the unsigned byte width
+# If "skill" is used instead, it's the name of a skill
+# If "stat" is used, then it's a stat name instead
+AI_COMMAND_LIST = (
+   ('reset_ai',),
+   ('jump', 2),
+   ('if_stat_less_else', 'stat', 2, 2),
+   ('if_stat_equal_else', 'stat', 2, 2),
+   ('set_target_to_self',),
+   ('set_target_to_random_enemy', 'skill'),
+   ('set_target_to_random_player', 'skill'),
+   ('set_target_to_random', 'skill'),
+   ('use_skill', 'skill'),
+   ('show_text', 1),
+   ('if_rand_percent_else', 1, 2),
+)
+
+SKILL_SIZE = 1

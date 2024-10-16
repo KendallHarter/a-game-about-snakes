@@ -131,6 +131,8 @@ struct map_data {
 };
 
 enum struct stat : std::int8_t {
+   cur_hp,
+   cur_mp,
    max_hp,
    max_mp,
    attack,
@@ -152,22 +154,6 @@ struct base_stats {
    std::uint16_t evasion;
    std::uint16_t accuracy;
    std::uint16_t speed;
-
-   constexpr std::uint16_t get_stat(stat to_get) const noexcept
-   {
-      switch (to_get) {
-      case stat::max_hp: return max_hp;
-      case stat::max_mp: return max_mp;
-      case stat::attack: return attack;
-      case stat::defense: return defense;
-      case stat::m_attack: return m_attack;
-      case stat::m_defense: return m_defense;
-      case stat::evasion: return evasion;
-      case stat::accuracy: return accuracy;
-      case stat::speed: return speed;
-      }
-      std::unreachable();
-   }
 };
 
 struct enemy {
@@ -177,12 +163,31 @@ struct enemy {
    std::uint16_t gold;
    std::array<std::uint32_t, 8> palette;
    std::array<std::uint32_t, 128> sprite;
+   std::span<const char8_t> ai;
 };
 
 struct combatant {
    std::uint16_t cur_hp;
    std::uint16_t cur_mp;
    base_stats stats;
+
+   constexpr std::uint16_t get_stat(stat to_get) const noexcept
+   {
+      switch (to_get) {
+      case stat::cur_hp: return cur_hp;
+      case stat::cur_mp: return cur_mp;
+      case stat::max_hp: return stats.max_hp;
+      case stat::max_mp: return stats.max_mp;
+      case stat::attack: return stats.attack;
+      case stat::defense: return stats.defense;
+      case stat::m_attack: return stats.m_attack;
+      case stat::m_defense: return stats.m_defense;
+      case stat::evasion: return stats.evasion;
+      case stat::accuracy: return stats.accuracy;
+      case stat::speed: return stats.speed;
+      }
+      std::unreachable();
+   }
 };
 
 struct battle_background {
