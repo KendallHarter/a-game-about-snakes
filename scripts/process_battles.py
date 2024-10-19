@@ -58,9 +58,19 @@ display_text = "display_text" "\"" text "\"" ";" ;
 
 command = set_target | use_skill | display_text | if_percent | if_else_percent ;
 
-if_percent = "if_percent" int "{" command* "}" ;
+if_branch = "{" command* "}" ;
 
-if_else_percent = "if_else_percent" int "{" command* "}" "else" "{" command* "}" ;
+if_percent = "if_percent" int if_branch ;
+
+if_else_percent = "if_else_percent" int if_branch "else" if_branch ;
+
+if_stat_less = "if_stat_less" stat int if_branch ;
+
+if_else_stat_less = "if_else_stat_less" stat int if_branch "else" if_branch ;
+
+if_hp_percent_less = "if_hp_percent_less" int if_branch ;
+
+if_else_hp_percent_less = "if_else_hp_percent_less" int if_branch "else" if_branch ;
 
 ai_script = command*
 '''
@@ -116,12 +126,20 @@ def process_ai(full_ai: str, f):
    show_text_res: TypeAlias = tuple[Literal['show_text'], str]
    if_percent_res: TypeAlias = tuple[Literal['if_percent'], int, list['command_res']]
    if_else_percent_res: TypeAlias = tuple[Literal['if_else_percent'], int, list['command_res'], list['command_res']]
+   if_stat_less_res: TypeAlias = tuple[Literal['if_stat_less'], str, int, list['command_res'], list['command_res']]
+   if_else_stat_less_res: TypeAlias = tuple[Literal['if_else_stat_less'], str, int, list['command_res'], list['command_res']]
+   if_hp_percent_less_res: TypeAlias = tuple[Literal['if_hp_percent_less'], int, list['command_res']]
+   if_else_hp_percent_less_res: TypeAlias = tuple[Literal['if_else_hp_percent_less'], int, list['command_res'], list['command_res']]
    command_res: TypeAlias = tuple[Literal['command'], Union[
       set_target_res,
       use_skill_res,
       show_text_res,
       if_percent_res,
-      if_else_percent_res]]
+      if_else_percent_res,
+      if_stat_less_res,
+      if_else_stat_less_res,
+      if_hp_percent_less_res,
+      if_else_hp_percent_less_res]]
 
    commands_to_write = []
 
@@ -157,21 +175,71 @@ def process_ai(full_ai: str, f):
             true_len = sum(write_command(x, False) for x in commands)
             append(('if_rand_percent_else', percent, true_len))
             for x in commands:
-               write_command(x)
-            return 1 + 1 + true_len
+               write_command(x, write_data)
+            return 1 + 1 + 2 + true_len
 
          case 'if_else_percent', percent, true_commands, false_commands:
             true_len = sum(write_command(x, False) for x in true_commands)
             false_len = sum(write_command(x, False) for x in false_commands)
-            # add 3 because of the jump
-            append(('if_rand_percent_else', percent, true_len + 3))
+            # potentially add 3 because of the jump
+            add_jump_amount = 0
+            if false_len != 0:
+               add_jump_amount = 3
+            append(('if_rand_percent_else', percent, true_len + add_jump_amount))
             for x in true_commands:
-               write_command(x)
+               write_command(x, write_data)
             if false_len != 0:
                append(('jump', false_len))
             for x in false_commands:
-               write_command(x)
-            return 1 + 1 + true_len + 1 + 3 + false_len
+               write_command(x, write_data)
+            return 1 + 1 + 2 + true_len + add_jump_amount + false_len
+
+         case 'if_stat_less', stat, value, commands:
+            true_len = sum(write_command(x, False) for x in commands)
+            append(('if_stat_less_else', stat, value, true_len))
+            for x in commands:
+               write_command(x, write_data)
+            return 1 + 1 + 2 + 2 + true_len
+
+         case 'if_else_stat_less', stat, value, true_commands, false_commands:
+            true_len = sum(write_command(x, False) for x in true_commands)
+            false_len = sum(write_command(x, False) for x in false_commands)
+            # potentially add 3 because of the jump
+            add_jump_amount = 0
+            if false_len != 0:
+               add_jump_amount = 3
+            append(('if_stat_less_else', stat, value, true_len + add_jump_amount))
+            for x in true_commands:
+               write_command(x, write_data)
+            if false_len != 0:
+               append(('jump', false_len))
+            for x in false_commands:
+               write_command(x, write_data)
+            return 1 + 1 + 2 + 2 + true_len + add_jump_amount + false_len
+
+         case 'if_hp_percent_less', percent, commands:
+            true_len = sum(write_command(x, False) for x in commands)
+            append(('if_hp_percent_less_else', percent, true_len))
+            for x in commands:
+               write_command(x, write_data)
+            return 1 + 1 + 2 + true_len
+
+         case 'if_else_hp_percent_less', percent, true_commands, false_commands:
+            true_len = sum(write_command(x, False) for x in true_commands)
+            false_len = sum(write_command(x, False) for x in false_commands)
+            # potentially add 3 because of the jump
+            add_jump_amount = 0
+            if false_len != 0:
+               add_jump_amount = 3
+            append(('if_hp_percent_less_else', percent, true_len + add_jump_amount))
+            for x in true_commands:
+               write_command(x, write_data)
+            if false_len != 0:
+               append(('jump', false_len))
+            for x in false_commands:
+               write_command(x, write_data)
+            return 1 + 1 + 2 + true_len + add_jump_amount + false_len
+
 
          case _:
             assert False, f'Invalid command {command} generated somehow'
@@ -214,12 +282,25 @@ def process_ai(full_ai: str, f):
          process_use_skill,
          process_display_text,
          process_if_percent,
-         process_if_else_percent
+         process_if_else_percent,
+         process_if_stat_less,
+         process_if_else_stat_less,
+         process_if_hp_percent_less,
+         process_if_else_hp_percent_less,
       )
       for func in PARSE_FUNCS:
          if res := func(symbols):
             return (res[0], ('command', res[1]))
       return None
+
+   def process_if_branch(symbols: symbol_list) -> tuple[symbol_list, list[command_res]]:
+      rest, _ = expect(symbols, 'left_brace_re')
+      command_list: list[command_res] = []
+      while result := process_command(rest):
+         rest, command = result
+         command_list.append(command)
+      rest, _ = expect(rest, 'right_brace_re')
+      return (rest, command_list)
 
    def process_if_percent(symbols: symbol_list) -> Optional[tuple[symbol_list, if_percent_res]]:
       result = accept(symbols, 'text')
@@ -228,12 +309,7 @@ def process_ai(full_ai: str, f):
       rest, _ = result
       rest, percent = expect(rest, 'number_re')
       percent = int(percent)
-      rest, _ = expect(rest, 'left_brace_re')
-      command_list = []
-      while result := process_command(rest):
-         rest, command = result
-         command_list.append(command)
-      rest, _ = expect(rest, 'right_brace_re')
+      rest, command_list = process_if_branch(rest)
       return (rest, ('if_percent', percent, command_list))
 
    def process_if_else_percent(symbols: symbol_list) -> Optional[tuple[symbol_list, if_else_percent_res]]:
@@ -243,21 +319,59 @@ def process_ai(full_ai: str, f):
       rest, _ = result
       rest, percent = expect(rest, 'number_re')
       percent = int(percent)
-      rest, _ = expect(rest, 'left_brace_re')
-      command_list_true = []
-      while result := process_command(rest):
-         rest, command = result
-         command_list_true.append(command)
-      rest, _ = expect(rest, 'right_brace_re')
+      rest, command_list_true = process_if_branch(rest)
       rest, else_text = expect(rest, 'text')
       assert else_text == 'else'
-      rest, _ = expect(rest, 'left_brace_re')
-      command_list_false = []
-      while result := process_command(rest):
-         rest, command = result
-         command_list_false.append(command)
-      rest, _ = expect(rest, 'right_brace_re')
+      rest, command_list_false = process_if_branch(rest)
       return (rest, ('if_else_percent', percent, command_list_true, command_list_false))
+
+   def process_if_stat_less(symbols: symbol_list) -> Optional[tuple[symbol_list, if_stat_less_res]]:
+      result = accept(symbols, 'text')
+      if not result or result[1] != 'if_stat_less':
+         return None
+      rest, _ = result
+      rest, stat = expect(rest, 'text')
+      assert stat in STATS
+      rest, stat_value = expect(rest, 'number_re')
+      rest, command_list = process_if_branch(rest)
+      return (rest, ('if_stat_less', stat, stat_value, command_list))
+
+   def process_if_else_stat_less(symbols: symbol_list) -> Optional[tuple[symbol_list, if_else_stat_less_res]]:
+      result = accept(symbols, 'text')
+      if not result or result[1] != 'if_else_stat_less':
+         return None
+      rest, _ = result
+      rest, stat = expect(rest, 'text')
+      assert stat in STATS
+      rest, stat_value = expect(rest, 'number_re')
+      rest, true_list = process_if_branch(rest)
+      rest, else_text = expect(rest, 'text')
+      assert else_text == 'else'
+      rest, false_list = process_if_branch(rest)
+      return (rest, ('if_else_stat_less', stat, stat_value, true_list, false_list))
+
+   def process_if_hp_percent_less(symbols: symbol_list) -> Optional[tuple[symbol_list, if_hp_percent_less_res]]:
+      result = accept(symbols, 'text')
+      if not result or result[1] != 'if_hp_percent_less':
+         return None
+      rest, _ = result
+      rest, percent = expect(rest, 'number_re')
+      percent = int(percent)
+      rest, command_list = process_if_branch(rest)
+      return (rest, ('if_hp_percent_less', percent, command_list))
+
+   def process_if_else_hp_percent_less(symbols: symbol_list) -> Optional[tuple[symbol_list, if_else_hp_percent_less_res]]:
+      result = accept(symbols, 'text')
+      if not result or result[1] != 'if_else_hp_percent_less':
+         return None
+      rest, _ = result
+      rest, percent = expect(rest, 'number_re')
+      percent = int(percent)
+      rest, true_list = process_if_branch(rest)
+      rest, else_text = expect(rest, 'text')
+      assert else_text == 'else'
+      rest, false_list = process_if_branch(rest)
+      return (rest, ('if_else_hp_percent_less', percent, true_list, false_list))
 
    def process_ai(symbols: symbol_list) -> list[command_res]:
       rest = symbols

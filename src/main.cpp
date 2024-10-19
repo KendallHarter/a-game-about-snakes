@@ -119,7 +119,7 @@ int main()
 
       init_font();
       if (selection == 0) {
-         current_data.set_to_zero();
+         current_data.reset();
          current_data.player_stats = starting_player_stats;
          static constexpr const char8_t* prompts[]{
             u8"Name a green snake",

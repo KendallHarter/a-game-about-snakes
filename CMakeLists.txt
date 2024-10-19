@@ -349,6 +349,7 @@ add_custom_command(
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_battles.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.yaml"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       skills
 )

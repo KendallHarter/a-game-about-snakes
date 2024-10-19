@@ -51,16 +51,7 @@ void save_data::save_map_data(
    }
 }
 
-void save_data::set_to_zero() noexcept
-{
-   // clang-format off
-   // This is _normally_ bad, but we know this is standard layout so just setting it to zero should be fine
-   #pragma GCC diagnostic push
-   #pragma GCC diagnostic ignored "-Wclass-memaccess"
-   std::memset(this, 0, sizeof(*this));
-   #pragma GCC diagnostic pop
-   // clang-format on
-}
+void save_data::reset() noexcept { *this = save_data{}; }
 
 save_data_header load_file_header(int file_no) noexcept { return sram_read<save_data_header>(file_addr(file_no)); }
 

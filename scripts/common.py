@@ -22,8 +22,6 @@ def grouped(iterable: Iterable[T], n: int) -> Iterable[Tuple[T, ...]]:
 AI_COMMAND_LIST = (
    ('reset_ai',),
    ('jump', 2),
-   ('if_stat_less_else', 'stat', 2, 2),
-   ('if_stat_equal_else', 'stat', 2, 2),
    ('set_target_to_self',),
    ('set_target_to_random_enemy', 'skill'),
    ('set_target_to_random_player', 'skill'),
@@ -31,6 +29,8 @@ AI_COMMAND_LIST = (
    ('use_skill', 'skill'),
    ('show_text', 1),
    ('if_rand_percent_else', 1, 2),
+   ('if_stat_less_else', 'stat', 2, 2),
+   ('if_hp_percent_less_else', 1, 2),
 )
 
 SKILL_SIZE = 1

@@ -2,8 +2,10 @@
 #define SAVE_DATA_HPP
 
 #include "animation.hpp"
+#include "bitset.hpp"
 #include "common_classes.hpp"
 #include "constants.hpp"
+#include "learn_lists.hpp"
 #include "map_and_events.hpp"
 #include "sram.hpp"
 #include "static_vector.hpp"
@@ -40,29 +42,51 @@ struct save_data_header {
 };
 
 struct save_data {
-   std::array<char, 4> exists_text;
-   std::uint64_t frame_count;
-   std::array<std::array<char8_t, max_name_len>, 4> player_names;
-   std::uint32_t money;
-   events::flags_t event_flags;
-   events::map_names map_index;
-   std::uint8_t num_walkers;
-   std::uint8_t event_layer_no;
-   std::array<walker_save_data, max_num_walkers - 1> walker_data;
-   std::uint16_t player_x;
-   std::uint16_t player_y;
-   direction player_dir;
-   std::array<combatant, 4> player_stats;
-   std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_skills;
-   std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_magic;
-   std::array<int, 4> player_exp;
+   static inline constexpr std::array<std::int8_t, 4> default_target_cursor_memory{{-1, -1, -1, -1}};
+   static inline constexpr std::array<std::int8_t, 4> default_cursor_memory{{0, 0, 0, 0}};
+
+   constexpr save_data() noexcept
+   {
+      std::ranges::fill(skill_target_cursor_memory, default_target_cursor_memory);
+      std::ranges::fill(magic_target_cursor_memory, default_target_cursor_memory);
+      std::ranges::fill(item_target_cursor_memory, default_target_cursor_memory);
+   }
+
+   std::array<char, 4> exists_text{};
+   std::uint64_t frame_count{};
+   std::array<std::array<char8_t, max_name_len>, 4> player_names{};
+   std::uint32_t money{};
+   events::flags_t event_flags{};
+   events::map_names map_index{};
+   std::uint8_t num_walkers{};
+   std::uint8_t event_layer_no{};
+   std::array<walker_save_data, max_num_walkers - 1> walker_data{};
+   std::uint16_t player_x{};
+   std::uint16_t player_y{};
+   direction player_dir{};
+   std::array<combatant, 4> player_stats{};
+   std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_skills{};
+   std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_magic{};
+   std::array<int, 4> player_exp{};
+   // Items, Skills, and Magic
+   std::array<int, std::size(item_skills)> items_bought{{0, 0, 0, 0}};
+   bitset<std::size(skill_skills)> skills_learned{};
+   bitset<std::size(magic_skills)> magic_learned{};
+   // Memory cursors for battles
+   std::array<std::int8_t, 4> attack_memory_cursor = default_target_cursor_memory;
+   std::array<std::array<std::int8_t, max_skills_per_char>, 4> skill_target_cursor_memory{};
+   std::array<std::array<std::int8_t, max_skills_per_char>, 4> magic_target_cursor_memory{};
+   std::array<std::array<std::int8_t, number_of_items>, 4> item_target_cursor_memory{};
+   std::array<std::int8_t, 4> skill_cursor_memory = default_cursor_memory;
+   std::array<std::int8_t, 4> magic_cursor_memory = default_cursor_memory;
+   std::array<std::int8_t, 4> item_cursor_memory = default_cursor_memory;
 
    void save_map_data(
       std::uint8_t event_layer_num,
       const map_engine::walker& player,
       const static_vector<map_engine::walker*, max_num_walkers>& walkers) noexcept;
 
-   void set_to_zero() noexcept;
+   void reset() noexcept;
 
    void mark_as_existing() noexcept { exists_text = file_exists_string; }
 

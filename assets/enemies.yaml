@@ -14,13 +14,20 @@ test_enemy:
     exp: 10
     gold: 10
   ai: >
-    set_target random_player attack;
-    if_else_percent 20 {
-      use_skill attack_all;
+    set_target self attack;
+    if_else_hp_percent_less 50 {
+      use_skill attack_self;
     }
     else {
-      use_skill attack;
+      set_target random_player attack;
+      if_else_percent 20 {
+        use_skill attack_all;
+      }
+      else {
+        use_skill attack;
+      }
     }
+
 pink_snake:
   graphic: pink_snake
   name: Pink Snake

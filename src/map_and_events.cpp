@@ -108,7 +108,7 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
    static constexpr auto height_per_char = screen_tile_height / 4;
    static constexpr auto base_x_loc = screen_tile_width - 16;
    static constexpr auto draw_hp_mp = [](const combatant& stats, int y_loc) {
-      std::array<char8_t, 4> buffer;
+      std::array<char8_t, 5> buffer;
       const std::uint16_t cur_hpmp[]{stats.cur_hp, stats.cur_mp};
       const std::uint16_t max_hpmp[]{stats.stats.max_hp, stats.stats.max_mp};
       for (const auto& [i, cur_stat, max_stat] : std::views::zip(std::views::iota(0), cur_hpmp, max_hpmp)) {
@@ -174,9 +174,9 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
 
       const auto draw_stats_change_screen = [&]() {
          for (const auto& [i, stat_ptr] : std::views::enumerate(std::views::elements<1>(stat_info))) {
-            std::array<char8_t, 4> stat_buffer;
+            std::array<char8_t, 5> stat_buffer;
             write_num_to_buffer(cur_stats.stats.*stat_ptr, stat_buffer, ' ');
-            write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 4, 2 + i * 2);
+            write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 3, 2 + i * 2);
          }
          std::array<char8_t, 5> exp_buffer;
          write_num_to_buffer(cur_exp, exp_buffer, ' ');
@@ -265,7 +265,9 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
          else if (
             (keypad.right_held() && keypad.r_held()) || keypad.right_pressed()
             || (keypad.right_held() && after_countdown == 0)) {
-            if (current_data.player_exp[player_choice] >= stat_cost && cur_stats.stats.*stat_ptr != max_stat) {
+            if (
+               current_data.player_exp[player_choice] >= stat_cost
+               && cur_stats.stats.*stat_ptr != max_stats.*stat_ptr) {
                cur_stats.stats.*stat_ptr += 1;
                current_data.player_exp[player_choice] -= stat_cost;
                draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
@@ -789,67 +791,73 @@ void run_map(const map_load_option& opt) noexcept
       }
 
       if (keypad.start_pressed()) {
-         static constexpr auto options = std::to_array<const char8_t*>({u8"Characters", u8"Save"});
-         static constexpr auto character_opt = 0;
-         static constexpr auto save_opt = 1;
-         static constexpr auto max_len = std::ranges::max(options | std::views::transform(u8strlen));
-         // Draw money
-         static constexpr auto money_start_x = 1;
-         static constexpr auto money_start_y = screen_tile_height - 2;
-         buffer_for_unsigned_num<decltype(current_data.money)> money_buffer;
-         draw_text_box(text_screen_base, money_start_x - 1, money_start_y - 1, money_buffer.size() + 3, 3);
-         write_num_to_buffer(current_data.money, money_buffer, ' ');
-         write_at_n(text_screen_base, money_buffer.data(), money_buffer.size(), money_start_x, money_start_y);
-         write_at(text_screen_base, u8'G', money_start_x + money_buffer.size(), money_start_y);
-         draw_text_box(text_screen_base, screen_tile_width - max_len - 3, 0, max_len + 3, options.size() + 2);
-         const auto choice = do_menu(
-            text_screen_base,
-            screen_tile_width - max_len - 2,
-            1,
-            menu_back_out::allowed,
-            options,
-            &start_menu_default_choice);
-         switch (choice) {
-         case menu_choice::b_pressed: {
-            // Do nothing
-         } break;
-
-         case menu_choice::soft_reset_pressed: {
-            return;
-         } break;
-
-         case character_opt: {
-            if (do_character_menu(&char_cursor_memory) == should_soft_reset::yes) {
-               return;
+         while (true) {
+            static constexpr auto options = std::to_array<const char8_t*>({u8"Characters", u8"Save"});
+            static constexpr auto character_opt = 0;
+            static constexpr auto save_opt = 1;
+            static constexpr auto max_len = std::ranges::max(options | std::views::transform(u8strlen));
+            // Draw money
+            static constexpr auto money_start_x = 1;
+            static constexpr auto money_start_y = screen_tile_height - 2;
+            buffer_for_unsigned_num<decltype(current_data.money)> money_buffer;
+            draw_text_box(text_screen_base, money_start_x - 1, money_start_y - 1, money_buffer.size() + 3, 3);
+            write_num_to_buffer(current_data.money, money_buffer, ' ');
+            write_at_n(text_screen_base, money_buffer.data(), money_buffer.size(), money_start_x, money_start_y);
+            write_at(text_screen_base, u8'G', money_start_x + money_buffer.size(), money_start_y);
+            draw_text_box(text_screen_base, screen_tile_width - max_len - 3, 0, max_len + 3, options.size() + 2);
+            const auto choice = do_menu(
+               text_screen_base,
+               screen_tile_width - max_len - 2,
+               1,
+               menu_back_out::allowed,
+               options,
+               &start_menu_default_choice);
+            if (choice == menu_choice::b_pressed) {
+               break;
             }
-         } break;
-
-         case save_opt: {
-            const auto save_choice = select_save_file(file_must_exist::no);
-            if (save_choice == menu_choice::b_pressed) {
+            switch (choice) {
+            case menu_choice::b_pressed: {
                // Do nothing
-            }
-            else if (save_choice == menu_choice::soft_reset_pressed) {
-               return;
-            }
-            else {
-               do_save(current_data);
-               save_to_file(current_data, save_choice);
-            }
-            disable_screen();
-            init();
-            init_sprites();
-            for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
-               walk->handler.refresh(gba::obj{i});
-            }
-            step_walkers(move_walkers::no);
-            reset_screen();
-            enable_screen();
-         } break;
-         }
+            } break;
 
-         // Prevent spurious A presses from activating events after saving, etc.
-         // This is maybe an indicator to just have a global keypad status
+            case menu_choice::soft_reset_pressed: {
+               return;
+            } break;
+
+            case character_opt: {
+               if (do_character_menu(&char_cursor_memory) == should_soft_reset::yes) {
+                  return;
+               }
+            } break;
+
+            case save_opt: {
+               const auto save_choice = select_save_file(file_must_exist::no);
+               if (save_choice == menu_choice::b_pressed) {
+                  // Do nothing
+               }
+               else if (save_choice == menu_choice::soft_reset_pressed) {
+                  return;
+               }
+               else {
+                  do_save(current_data);
+                  save_to_file(current_data, save_choice);
+               }
+               disable_screen();
+               init();
+               init_sprites();
+               for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
+                  walk->handler.refresh(gba::obj{i});
+               }
+               step_walkers(move_walkers::no);
+               reset_screen();
+               enable_screen();
+            } break;
+            }
+            // Prevent spurious A presses from activating events after saving, etc.
+            // This is maybe an indicator to just have a global keypad status
+            keypad.update();
+            clear_screen(text_screen_base);
+         }
          keypad.update();
          clear_screen(text_screen_base);
       }

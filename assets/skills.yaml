@@ -1,15 +1,89 @@
+# Normal attack
 attack:
   atk_mult: 1
   def_mult: 1
   hit_mult: 1
   evade_mult: 1
   speed_mult: 1
-  cost: 0
+  mp_cost: 0
+  gold_cost: 0
   atk_stat: attack
   def_stat: defense
   default_target: enemy
   target_type: single
   dead_targetting: cannot_target
+
+# Items
+potion:
+  name: Potion
+  atk_mult: 0
+  def_mult: 0.75
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 1
+  mp_cost: 0
+  gold_cost: 100
+  atk_stat: attack
+  def_stat: max_hp
+  default_target: ally
+  target_type: single
+  dead_targetting: cannot_target
+  min_random_mult: 1
+  max_random_mult: 1
+  desc: Heals 75% of HP to one target
+big_potion:
+  name: Big Potion
+  atk_mult: 0
+  def_mult: 0.75
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 1
+  mp_cost: 0
+  gold_cost: 500
+  atk_stat: attack
+  def_stat: max_hp
+  default_target: ally
+  target_type: party
+  dead_targetting: cannot_target
+  min_random_mult: 1
+  max_random_mult: 1
+  desc: Heals 75% of HP to one party
+reviver:
+  name: Reviver
+  atk_mult: 0
+  def_mult: 1
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 1
+  mp_cost: 0
+  gold_cost: 5000
+  atk_stat: attack
+  def_stat: max_hp
+  default_target: ally
+  target_type: party
+  dead_targetting: can_only_target
+  min_random_mult: 1
+  max_random_mult: 1
+  desc: Revives one target with 100% HP
+rejuvenator:
+  name: Rejuvenator
+  atk_mult: 0
+  def_mult: 1
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 1
+  mp_cost: 0
+  gold_cost: 50000
+  atk_stat: attack
+  def_stat: max_hp
+  default_target: ally
+  target_type: party
+  dead_targetting: can_target
+  min_random_mult: 1
+  max_random_mult: 1
+  desc: Fully heals and revives one party
+
+# Other
 attack_all:
   name: Attack All
   atk_mult: 1
@@ -17,7 +91,8 @@ attack_all:
   hit_mult: 1
   evade_mult: 1
   speed_mult: 1
-  cost: 0
+  mp_cost: 10
+  gold_cost: 0
   atk_stat: attack
   def_stat: defense
   default_target: enemy
@@ -30,7 +105,8 @@ attack_self:
   hit_mult: 1
   evade_mult: 1
   speed_mult: 1
-  cost: 0
+  mp_cost: 0
+  gold_cost: 0
   atk_stat: attack
   def_stat: defense
   default_target: enemy
@@ -43,9 +119,25 @@ revive_all:
   hit_mult: 1
   evade_mult: 1
   speed_mult: 1
-  cost: 0
+  mp_cost: 0
+  gold_cost: 0
   atk_stat: attack
   def_stat: defense
   default_target: enemy
   target_type: all
   dead_targetting: can_only_target
+magic_attack:
+  name: Magic Attack
+  atk_mult: 1
+  def_mult: 1
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  mp_cost: 2
+  gold_cost: 0
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: enemy
+  target_type: single
+  dead_targetting: cannot_target
+  desc: A normal attack, but magical

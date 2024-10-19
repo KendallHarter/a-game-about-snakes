@@ -92,6 +92,16 @@ void clear_top_textbox() noexcept
    std::ranges::fill(to_clear, 0);
 }
 
+should_reset display_insufficient_mp(gba::keypad_status& keypad) noexcept
+{
+   display_top_text_in_box(u8"Insufficient MP");
+   if (wait_for_a_press(keypad) == should_reset::yes) {
+      return should_reset::yes;
+   }
+   clear_top_textbox();
+   return should_reset::no;
+}
+
 struct soft_reset {};
 struct b_pressed {};
 struct no_valid_targets {};
@@ -118,13 +128,8 @@ single_target_result select_single_target(
    const std::array<std::uint16_t, std::ssize(enemy_locs)>& enemy_indexes,
    default_target target,
    dead_targetting dead_target_option,
-   int default_x,
-   int default_y) noexcept
+   std::int8_t default_index) noexcept
 {
-   int x = default_x;
-   int y = default_y;
-   bool targetting_enemies = target == default_target::enemy;
-
    const auto find_first_valid_enemy = [&]() noexcept -> std::pair<int, int> {
       for (int x = 3; x >= 0; --x) {
          for (int y = 0; y < 2; ++y) {
@@ -144,7 +149,31 @@ single_target_result select_single_target(
       return {-1, 0};
    };
 
-   std::tie(x, y) = targetting_enemies ? find_first_valid_enemy() : find_first_valid_player();
+   auto [targetting_enemies, x, y] = [&]() noexcept {
+      if (default_index == -1) {
+         const bool targetting_enemies = target == default_target::enemy;
+
+         const auto [x, y] = targetting_enemies ? find_first_valid_enemy() : find_first_valid_player();
+         return std::make_tuple(targetting_enemies, x, y);
+      }
+      else {
+         static constexpr std::pair<std::int8_t, std::int8_t> index_to_enemy_x_y[]{
+            {3, 0}, {3, 1}, {2, 0}, {2, 1}, {1, 0}, {1, 1}, {0, 0}, {0, 1}};
+         const bool targetting_enemies = default_index < std::ssize(enemies);
+         const int x = targetting_enemies ? index_to_enemy_x_y[default_index].first : 0;
+         const int y
+            = targetting_enemies ? index_to_enemy_x_y[default_index].second : default_index - std::ssize(enemies);
+         const auto& combatant_target = targetting_enemies
+                                         ? enemies[default_index]
+                                         : current_data.player_stats[default_index - std::ssize(enemies)];
+         if (can_target(combatant_target, dead_target_option)) {
+            return std::tuple(targetting_enemies, x, y);
+         }
+         const auto [final_x, final_y] = targetting_enemies ? find_first_valid_enemy() : find_first_valid_player();
+         return std::make_tuple(target == default_target::enemy, final_x, final_y);
+      }
+   }();
+
    if (x == -1) {
       // try to find a valid target on the other side
       targetting_enemies = !targetting_enemies;
@@ -174,7 +203,8 @@ single_target_result select_single_target(
          return b_pressed{};
       }
       else if (keypad.a_pressed()) {
-         return single_target_choice{targetting_enemies ? calc_enemy_offset(x, y) : std::ssize(enemy_locs) + y};
+         return single_target_choice{
+            targetting_enemies ? calc_enemy_offset(x, y) : static_cast<int>(std::ssize(enemy_locs) + y)};
       }
 
       int x_change = 0;
@@ -611,7 +641,7 @@ int calc_damage(const combatant& attacker, const combatant& defender, const skil
    if (attack_used.attack_multiplier > 0 && base_damage < 1) {
       return 1;
    }
-   else if (attack_used.attack_multiplier < 0 && base_damage > -1) {
+   else if (attack_used.attack_multiplier <= 0 && base_damage > -1) {
       return -1;
    }
    const auto unsigned_base_damage = static_cast<unsigned>(std::abs(base_damage));
@@ -880,12 +910,11 @@ battle_result do_battle(events::battle_names battle) noexcept
             case attack_choice: return skills[std::to_underlying(skill_indexes::attack)];
             case magic_choice: return skills[std::to_underlying(skill_indexes::attack_all)]; ;
             case skill_choice: return skills[std::to_underlying(skill_indexes::attack_self)];
-            case item_choice: return skills[std::to_underlying(skill_indexes::revive_all)];
+            case item_choice: return skills[std::to_underlying(skill_indexes::potion)];
             }
             std::unreachable();
          }();
 
-         // TODO: Targetting memory
          if (skill_used.targetting_type == target_type::single) {
             const auto select_result = select_single_target(
                keypad,
@@ -893,14 +922,15 @@ battle_result do_battle(events::battle_names battle) noexcept
                battle_enemies,
                skill_used.default_targetting(),
                skill_used.dead_targetting_type(),
-               3,
-               0);
+               current_data.attack_memory_cursor[current_player_menu]);
             clear_top_textbox();
 
             if (std::holds_alternative<soft_reset>(select_result)) {
                return soft_reset{};
             }
             else if (std::holds_alternative<single_target_choice>(select_result)) {
+               current_data.attack_memory_cursor[current_player_menu]
+                  = std::get_if<single_target_choice>(&select_result)->index;
                return user_skill_and_target{
                   current_data.player_stats[current_player_menu],
                   skill_used,
@@ -959,7 +989,7 @@ battle_result do_battle(events::battle_names battle) noexcept
                   return user_skill_and_target{
                      current_data.player_stats[current_player_menu],
                      skill_used,
-                     self_target_choice{std::ssize(enemy_locs) + current_player_menu}};
+                     self_target_choice{static_cast<int>(std::ssize(enemy_locs) + current_player_menu)}};
                }
             }
          }
@@ -1044,15 +1074,8 @@ battle_result do_battle(events::battle_names battle) noexcept
             },
             [&](const display_text& t) -> std::optional<turn_result> {
                display_top_text_in_box(t.text);
-               while (true) {
-                  keypad.update();
-                  if (keypad.a_pressed() || keypad.r_held()) {
-                     break;
-                  }
-                  if (keypad.soft_reset_buttons_held()) {
-                     return soft_reset{};
-                  }
-                  wait_one_frame();
+               if (wait_for_a_press(keypad) == should_reset::yes) {
+                  return soft_reset{};
                }
                clear_top_textbox();
                return {};
@@ -1183,12 +1206,21 @@ battle_result do_battle(events::battle_names battle) noexcept
                      arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
                   }
 
-                  const auto& [user, skill, target] = *info;
+                  auto&& [user, skill, target] = *info;
                   (void)target;
-                  speed = user.stats.speed * skill.speed_multiplier();
+                  if (user.cur_mp >= skill.mp_cost) {
+                     speed = user.stats.speed * skill.speed_multiplier();
+                     user.cur_mp -= skill.mp_cost;
 
-                  if (handle_skill_usage(*info) == should_reset::yes) {
-                     return battle_result::soft_reset;
+                     if (handle_skill_usage(*info) == should_reset::yes) {
+                        return battle_result::soft_reset;
+                     }
+                  }
+                  else {
+                     speed = user.stats.speed;
+                     if (display_insufficient_mp(keypad) == should_reset::yes) {
+                        return battle_result::soft_reset;
+                     }
                   }
                }
 

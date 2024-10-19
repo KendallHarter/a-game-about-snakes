@@ -22,7 +22,7 @@ struct self_target_choice {
 };
 
 using user_skill_and_target = std::tuple<
-   const combatant&,
+   combatant&,
    const skill&,
    std::variant<single_target_choice, party_target_choice, all_target_choice, self_target_choice>>;
 
@@ -43,7 +43,7 @@ bool can_target(const combatant& c, dead_targetting dead_target_option) noexcept
 enemy_ai_result do_enemy_ai(
    std::span<const char8_t> ai,
    int ai_index,
-   const std::array<combatant, 8>& enemies,
+   std::array<combatant, 8>& enemies,
    int enemy_index,
    enemy_ai_parameters& params) noexcept;
 

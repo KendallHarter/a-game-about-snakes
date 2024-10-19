@@ -44,7 +44,7 @@ bool can_target(const combatant& c, dead_targetting dead_target_option) noexcept
 enemy_ai_result do_enemy_ai(
    std::span<const char8_t> ai,
    int ai_index,
-   const std::array<combatant, 8>& enemies,
+   std::array<combatant, 8>& enemies,
    int enemy_index,
    enemy_ai_parameters& params) noexcept
 {
@@ -63,22 +63,6 @@ enemy_ai_result do_enemy_ai(
       case ai_commands::jump: {
          const auto [offset] = get_ai_args<ai_commands::jump>(i, ai);
          i += offset;
-      } break;
-
-      case ai_commands::if_stat_less_else: {
-         const auto [stat_to_use, value, false_offset] = get_ai_args<ai_commands::if_stat_less_else>(i, ai);
-         const auto stat_value = get_target().get_stat(stat_to_use);
-         if (stat_value >= value) {
-            i += false_offset;
-         }
-      } break;
-
-      case ai_commands::if_stat_equal_else: {
-         const auto [stat_to_use, value, false_offset] = get_ai_args<ai_commands::if_stat_less_else>(i, ai);
-         const auto stat_value = get_target().get_stat(stat_to_use);
-         if (stat_value != value) {
-            i += false_offset;
-         }
       } break;
 
       case ai_commands::set_target_to_self: {
@@ -146,6 +130,23 @@ enemy_ai_result do_enemy_ai(
          auto dist = std::uniform_int_distribution<std::int8_t>{0, 99};
          // if this condition is true, the false branch is taken
          if (dist(global_prng) >= percent) {
+            i += false_offset;
+         }
+      } break;
+
+      case ai_commands::if_stat_less_else: {
+         const auto [stat_to_use, value, false_offset] = get_ai_args<ai_commands::if_stat_less_else>(i, ai);
+         const auto stat_value = get_target().get_stat(stat_to_use);
+         if (stat_value >= value) {
+            i += false_offset;
+         }
+      } break;
+
+      case ai_commands::if_hp_percent_less_else: {
+         const auto [percent, false_offset] = get_ai_args<ai_commands::if_hp_percent_less_else>(i, ai);
+         const auto& target = get_target();
+         const auto hp_percent = 100 * target.cur_hp / target.stats.max_hp;
+         if (hp_percent >= percent) {
             i += false_offset;
          }
       } break;

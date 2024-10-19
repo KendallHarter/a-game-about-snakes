@@ -5,6 +5,7 @@
 #include "gba.hpp"
 
 #include <array>
+#include <bit>
 #include <cmath>
 #include <concepts>
 #include <limits>
@@ -26,18 +27,28 @@ inline constexpr auto max_num_walkers = 32;
 inline constexpr auto tile_uint32_size = 8;
 
 // Maximum number of skills/magic for each character
-inline constexpr auto max_skills_per_char = 32;
+inline constexpr auto max_skills_per_char = 4;
+inline constexpr auto number_of_items = 4;
 
 inline constexpr auto max_exp = 99999;
 
-inline constexpr auto max_stat = 9999;
+inline constexpr base_stats max_stats{
+   .max_hp = 65535,
+   .max_mp = 65535,
+   .attack = 9999,
+   .defense = 9999,
+   .m_attack = 9999,
+   .m_defense = 9999,
+   .evasion = 9999,
+   .accuracy = 9999,
+   .speed = 999};
 
 // The minimum/maximum variance for starting speed values
 using starting_speed_mult = unsigned_fixed_point<1, 7>;
 inline constexpr starting_speed_mult min_starting_speed_mult{0.5};
 inline constexpr starting_speed_mult max_starting_speed_mult{1.5};
 inline constexpr unsigned speed_mod
-   = 1 << static_cast<unsigned>(std::ceil(std::log2(static_cast<unsigned>(max_stat) * max_starting_speed_mult)));
+   = 1 << std::bit_width(static_cast<unsigned>(max_stats.speed * speed_mult::max_value()));
 
 // A buffer of large enough size to fit all unsigned numbers of the specified type
 template<std::unsigned_integral T>
