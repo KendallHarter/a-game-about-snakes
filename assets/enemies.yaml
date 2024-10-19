@@ -16,7 +16,7 @@ test_enemy:
   ai: >
     set_target self attack;
     if_else_hp_percent_less 50 {
-      use_skill attack_self;
+      use_skill pass;
     }
     else {
       set_target random_player attack;

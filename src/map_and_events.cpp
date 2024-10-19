@@ -812,13 +812,14 @@ void run_map(const map_load_option& opt) noexcept
                menu_back_out::allowed,
                options,
                &start_menu_default_choice);
+            // Handle this outside the switch so we can break out of the loop
             if (choice == menu_choice::b_pressed) {
                break;
             }
+
             switch (choice) {
-            case menu_choice::b_pressed: {
-               // Do nothing
-            } break;
+            // This is just here to prevent warnings about not handling this case
+            case menu_choice::b_pressed: break;
 
             case menu_choice::soft_reset_pressed: {
                return;

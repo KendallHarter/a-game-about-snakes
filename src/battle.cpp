@@ -675,6 +675,8 @@ std::array<int, 9> produce_turn_prediction(
          counter += speed;
          if (counter >= speed_mod) {
             counter %= speed_mod;
+            speed = index < std::ssize(enemies) ? enemies[index].stats.speed
+                                                : current_data.player_stats[index - std::ssize(enemies)].stats.speed;
             if (can_act(index, enemies)) {
                to_ret[write_index] = index;
                write_index += 1;
@@ -898,11 +900,22 @@ battle_result do_battle(events::battle_names battle) noexcept
             text_screen_base,
             screen_tile_width - 1 - 7,
             15,
-            menu_back_out::forbidden,
+            menu_back_out::allowed,
             menu_opt,
             &base_battle_memory_cursors[current_player_menu]);
          hollow_arrow.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
          keypad.update();
+
+         // B was pressed - pass turn
+         if (base_choice == menu_choice::b_pressed) {
+            return user_skill_and_target{
+               current_data.player_stats[current_player_menu],
+               skills[std::to_underlying(skill_indexes::pass)],
+               self_target_choice{current_player_menu}};
+         }
+         if (base_choice == menu_choice::soft_reset_pressed) {
+            return soft_reset{};
+         }
 
          const auto& skill_used = [&]() noexcept -> const skill& {
             switch (static_cast<choice>(base_choice)) {
@@ -1113,6 +1126,11 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    const auto handle_skill_usage = [&](const user_skill_and_target& info) noexcept -> should_reset {
       const auto& [user, skill, target] = info;
+
+      // Special case for pass
+      if (&skill == &skills[std::to_underlying(skill_indexes::pass)]) {
+         return should_reset::no;
+      }
 
       std::array<int, std::ssize(enemy_locs) + std::ssize(player_locs)> damage_numbers;
       std::ranges::fill(damage_numbers, show_no_damage);

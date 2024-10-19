@@ -13,6 +13,22 @@ attack:
   target_type: single
   dead_targetting: cannot_target
 
+# Special case pass ability for enemies
+pass:
+  name: Pass
+  atk_mult: 0
+  def_mult: 0
+  hit_mult: 0
+  evade_mult: 0
+  speed_mult: 2
+  mp_cost: 0
+  gold_cost: 0
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: self
+  dead_targetting: cannot_target
+
 # Items
 potion:
   name: Potion

@@ -69,7 +69,8 @@ struct save_data {
    std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_magic{};
    std::array<int, 4> player_exp{};
    // Items, Skills, and Magic
-   std::array<int, std::size(item_skills)> items_bought{{0, 0, 0, 0}};
+   std::array<std::int8_t, std::size(item_skills)> items_bought{{0, 0, 0, 0}};
+   std::array<std::int8_t, std::size(item_skills)> items_owned{{0, 0, 0, 0}};
    bitset<std::size(skill_skills)> skills_learned{};
    bitset<std::size(magic_skills)> magic_learned{};
    // Memory cursors for battles
