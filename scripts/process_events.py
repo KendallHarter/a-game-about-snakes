@@ -41,6 +41,13 @@ DIRECTION = {
    "right": 3
 }
 
+# Is there a better way to represent this?
+ITEM = {
+   'potion': 0,
+   'big_potion': 1,
+   'reviver': 2,
+   'rejuvenator': 3,
+}
 
 def extract_command_and_args(event):
    assert event[0] == '{'
@@ -89,6 +96,7 @@ EVENT_COMMANDS = {
    "wait_for_a": (15,),
    "battle": (16, "battle_names"),
    "change_map": (17, "map_names", 2, 2, 1),
+   "give_item": (18, "ITEM"),
 }
 
 PSEUDO_OPS = {

@@ -8,6 +8,8 @@ test:
 test2:
   - Hey watch what I can do
   - "{battle}(test_battle)"
+  - Wow that deserves a potion
+  - "{give_item}(potion)"
   # - Hey this one should be different
   # - "{battle}(test_one_enemy)"
   # - Also this

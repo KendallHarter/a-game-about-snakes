@@ -51,6 +51,20 @@ void write_at(gba::bg_opt::screen_base_block loc, const std::array<char8_t, N>& 
    write_at(loc, std::span<const char8_t, N>{c}, start_x, start_y);
 }
 
+inline constexpr int u8strlen(const char8_t* str) noexcept
+{
+   int len = 0;
+   while (str[len] != '\0') {
+      len += 1;
+   }
+   return len;
+}
+
+inline constexpr std::span<const char8_t> make_span(const char8_t* str) noexcept
+{
+   return std::span{str, static_cast<std::size_t>(u8strlen(str))};
+}
+
 void init_font() noexcept;
 
 enum struct menu_back_out {
@@ -88,15 +102,6 @@ int do_menu(
    menu_back_out back_out_option,
    std::span<const char8_t* const> options,
    int* cursor_loc) noexcept;
-
-inline constexpr int u8strlen(const char8_t* str) noexcept
-{
-   int len = 0;
-   while (str[len] != '\0') {
-      len += 1;
-   }
-   return len;
-}
 
 enum struct file_must_exist {
    yes,

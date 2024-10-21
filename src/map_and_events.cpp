@@ -8,6 +8,7 @@
 #include "generated/obj_pal2.hpp"
 #include "generated/obj_pal3.hpp"
 #include "generated/obj_pal4.hpp"
+#include "generated/skills.hpp"
 #include "generated/snake_walk.hpp"
 #include "generated/test_tileset.hpp"
 #include "generated/walk.hpp"
@@ -15,6 +16,7 @@
 #include "battle.hpp"
 #include "common.hpp"
 #include "globals.hpp"
+#include "learn_lists.hpp"
 #include "save_data.hpp"
 
 #include <algorithm>
@@ -100,42 +102,175 @@ enum struct [[nodiscard]] should_soft_reset {
    no
 };
 
-should_soft_reset do_character_menu(int* cursor_memory) noexcept
+constexpr auto height_per_char = screen_tile_height / 4;
+constexpr auto base_x_loc = screen_tile_width - 16;
+
+void draw_hp_mp(const combatant& stats, int y_loc) noexcept
 {
-   gba::keypad_status keypad;
-   keypad.update();
-   keypad.update();
-   static constexpr auto height_per_char = screen_tile_height / 4;
-   static constexpr auto base_x_loc = screen_tile_width - 16;
-   static constexpr auto draw_hp_mp = [](const combatant& stats, int y_loc) {
-      std::array<char8_t, 5> buffer;
-      const std::uint16_t cur_hpmp[]{stats.cur_hp, stats.cur_mp};
-      const std::uint16_t max_hpmp[]{stats.stats.max_hp, stats.stats.max_mp};
-      for (const auto& [i, cur_stat, max_stat] : std::views::zip(std::views::iota(0), cur_hpmp, max_hpmp)) {
-         // write_num_to_buffer(cur_stat, buffer, ' ');
-         // write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 4, y_loc + i);
-         write_num_to_buffer(max_stat, buffer, ' ');
-         write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 9, y_loc + i);
+   std::array<char8_t, 5> buffer;
+   const std::uint16_t cur_hpmp[]{stats.cur_hp, stats.cur_mp};
+   const std::uint16_t max_hpmp[]{stats.stats.max_hp, stats.stats.max_mp};
+   for (const auto& [i, cur_stat, max_stat] : std::views::zip(std::views::iota(0), cur_hpmp, max_hpmp)) {
+      // write_num_to_buffer(cur_stat, buffer, ' ');
+      // write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 4, y_loc + i);
+      write_num_to_buffer(max_stat, buffer, ' ');
+      write_at_n(text_screen_base, buffer.data(), buffer.size(), base_x_loc + 9, y_loc + i);
+   }
+}
+
+void draw_char_status() noexcept
+{
+   for (int i = 0; i < 4; ++i) {
+      const auto base_y_loc = i * height_per_char;
+      draw_text_box(text_screen_base, base_x_loc, base_y_loc, screen_tile_width - base_x_loc, height_per_char);
+      write_at_n(
+         text_screen_base,
+         current_data.player_names[i].data(),
+         current_data.player_names[i].size(),
+         base_x_loc + 2,
+         base_y_loc + 1);
+      const auto& stats = current_data.player_stats[i];
+      write_at(text_screen_base, u8"MP:", base_x_loc + 6, base_y_loc + 3);
+      write_at(text_screen_base, u8"HP:", base_x_loc + 6, base_y_loc + 2);
+      draw_hp_mp(stats, base_y_loc + 2);
+   }
+}
+
+should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice) noexcept
+{
+   int stat_choice = 0;
+   // Three tuple of: stat name, stat pointer, stat EXP cost
+   static constexpr std::tuple<const char8_t*, std::uint16_t base_stats::*, std::int8_t> stat_info[]{
+      {u8"Max HP", &base_stats::max_hp, 3},
+      {u8"Max MP", &base_stats::max_mp, 5},
+      {u8"Attack", &base_stats::attack, 5},
+      {u8"Defense", &base_stats::defense, 5},
+      {u8"M. Attack", &base_stats::m_attack, 5},
+      {u8"M. Defense", &base_stats::m_defense, 5},
+      {u8"Evade", &base_stats::evasion, 5},
+      {u8"Accuracy", &base_stats::accuracy, 2},
+      {u8"Speed", &base_stats::speed, 50}};
+   static constexpr int max_choice = std::ssize(stat_info) - 1;
+   auto& cur_stats = current_data.player_stats[player_choice];
+   auto& cur_exp = current_data.player_exp[player_choice];
+
+   draw_text_box(text_screen_base, 0, 0, 15, screen_tile_height);
+   write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
+   for (const auto& [i, stat_name] : std::views::enumerate(std::views::elements<0>(stat_info))) {
+      write_at(text_screen_base, stat_name, 2, 1 + i * 2);
+   }
+   draw_text_box(high_priority_text_screen_base, 8, 0, 7, 6);
+
+   write_at(high_priority_text_screen_base, u8"EXP", 9, 1);
+   write_at(high_priority_text_screen_base, u8"Cost", 9, 3);
+
+   const auto draw_stats_change_screen = [&]() {
+      for (const auto& [i, stat_ptr] : std::views::enumerate(std::views::elements<1>(stat_info))) {
+         std::array<char8_t, 5> stat_buffer;
+         write_num_to_buffer(cur_stats.stats.*stat_ptr, stat_buffer, ' ');
+         write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 3, 2 + i * 2);
       }
+      std::array<char8_t, 5> exp_buffer;
+      write_num_to_buffer(cur_exp, exp_buffer, ' ');
+      write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 2);
+      const auto cur_cost = std::get<2>(stat_info[stat_choice]);
+      write_num_to_buffer(cur_cost, exp_buffer, ' ');
+      write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 4);
    };
-   static constexpr auto draw_char_status = []() {
-      for (int i = 0; i < 4; ++i) {
-         const auto base_y_loc = i * height_per_char;
-         draw_text_box(text_screen_base, base_x_loc, base_y_loc, screen_tile_width - base_x_loc, height_per_char);
-         write_at_n(
-            text_screen_base,
-            current_data.player_names[i].data(),
-            current_data.player_names[i].size(),
-            base_x_loc + 2,
-            base_y_loc + 1);
-         const auto& stats = current_data.player_stats[i];
-         write_at(text_screen_base, u8"MP:", base_x_loc + 6, base_y_loc + 3);
-         write_at(text_screen_base, u8"HP:", base_x_loc + 6, base_y_loc + 2);
-         draw_hp_mp(stats, base_y_loc + 2);
-      }
-   };
+
+   // Stat selection
+   // Make the repeat keys more globally available?
+   static constexpr auto initial_countdown_base = 15;
+   static constexpr auto after_countdown_base = 4;
+   int initial_countdown = initial_countdown_base;
+   int after_countdown = after_countdown_base;
    while (true) {
-      int stat_choice = 0;
+      draw_stats_change_screen();
+      wait_one_frame();
+      keypad.update();
+
+      const auto old_choice = stat_choice;
+
+      if (keypad.b_pressed()) {
+         return should_soft_reset::no;
+      }
+      else if (keypad.soft_reset_buttons_held()) {
+         return should_soft_reset::yes;
+      }
+      if (keypad.up_pressed()) {
+         stat_choice -= 1;
+      }
+      else if (keypad.down_pressed()) {
+         stat_choice += 1;
+      }
+      if (stat_choice < 0) {
+         stat_choice = max_choice;
+      }
+      else if (stat_choice > max_choice) {
+         stat_choice = 0;
+      }
+
+      if (keypad.left_held() || keypad.right_held()) {
+         if (initial_countdown > 0) {
+            initial_countdown -= 1;
+         }
+         else {
+            if (after_countdown == 0) {
+               after_countdown = after_countdown_base;
+            }
+            else {
+               after_countdown -= 1;
+            }
+         }
+      }
+      else {
+         initial_countdown = initial_countdown_base;
+         after_countdown = after_countdown_base;
+      }
+
+      if (old_choice != stat_choice) {
+         write_at(text_screen_base, u8' ', 1, 1 + old_choice * 2);
+         write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
+      }
+
+      const auto stat_ptr = std::get<1>(stat_info[stat_choice]);
+      const auto stat_cost = std::get<2>(stat_info[stat_choice]);
+      if (
+         (keypad.left_held() && keypad.r_held()) || keypad.left_pressed()
+         || (keypad.left_held() && after_countdown == 0)) {
+         const auto min_stat = player_base_stats.*stat_ptr;
+         auto& cur_stat = cur_stats.stats.*stat_ptr;
+         if (cur_stat > min_stat) {
+            cur_stats.stats.*stat_ptr -= 1;
+            current_data.player_exp[player_choice] += stat_cost;
+            cur_stats.cur_hp = cur_stats.stats.max_hp;
+            cur_stats.cur_mp = cur_stats.stats.max_mp;
+            // if (cur_stats.cur_hp > cur_stats.stats.max_hp) {
+            //    cur_stats.cur_hp = cur_stats.stats.max_hp;
+            // }
+            // if (cur_stats.cur_mp > cur_stats.stats.max_mp) {
+            //    cur_stats.cur_mp = cur_stats.stats.max_mp;
+            // }
+            draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
+         }
+      }
+      else if (
+         (keypad.right_held() && keypad.r_held()) || keypad.right_pressed()
+         || (keypad.right_held() && after_countdown == 0)) {
+         if (current_data.player_exp[player_choice] >= stat_cost && cur_stats.stats.*stat_ptr != max_stats.*stat_ptr) {
+            cur_stats.stats.*stat_ptr += 1;
+            current_data.player_exp[player_choice] -= stat_cost;
+            draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
+         }
+      }
+   }
+}
+
+using character_menu_func = should_soft_reset (*)(gba::keypad_status&, int);
+should_soft_reset
+   do_character_menu(gba::keypad_status& keypad, int* cursor_memory, character_menu_func after_selection) noexcept
+{
+   while (true) {
       clear_screen(text_screen_base);
       clear_screen(high_priority_text_screen_base);
       draw_char_status();
@@ -147,132 +282,8 @@ should_soft_reset do_character_menu(int* cursor_memory) noexcept
       else if (player_choice == menu_choice::soft_reset_pressed) {
          return should_soft_reset::yes;
       }
-      // Three tuple of: stat name, stat pointer, stat EXP cost
-      static constexpr std::tuple<const char8_t*, std::uint16_t base_stats::*, std::int8_t> stat_info[]{
-         {u8"Max HP", &base_stats::max_hp, 3},
-         {u8"Max MP", &base_stats::max_mp, 5},
-         {u8"Attack", &base_stats::attack, 5},
-         {u8"Defense", &base_stats::defense, 5},
-         {u8"M. Attack", &base_stats::m_attack, 5},
-         {u8"M. Defense", &base_stats::m_defense, 5},
-         {u8"Evade", &base_stats::evasion, 5},
-         {u8"Accuracy", &base_stats::accuracy, 2},
-         {u8"Speed", &base_stats::speed, 50}};
-      static constexpr int max_choice = std::ssize(stat_info) - 1;
-      auto& cur_stats = current_data.player_stats[player_choice];
-      auto& cur_exp = current_data.player_exp[player_choice];
-
-      draw_text_box(text_screen_base, 0, 0, 15, screen_tile_height);
-      write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
-      for (const auto& [i, stat_name] : std::views::enumerate(std::views::elements<0>(stat_info))) {
-         write_at(text_screen_base, stat_name, 2, 1 + i * 2);
-      }
-      draw_text_box(high_priority_text_screen_base, 8, 0, 7, 6);
-
-      write_at(high_priority_text_screen_base, u8"EXP", 9, 1);
-      write_at(high_priority_text_screen_base, u8"Cost", 9, 3);
-
-      const auto draw_stats_change_screen = [&]() {
-         for (const auto& [i, stat_ptr] : std::views::enumerate(std::views::elements<1>(stat_info))) {
-            std::array<char8_t, 5> stat_buffer;
-            write_num_to_buffer(cur_stats.stats.*stat_ptr, stat_buffer, ' ');
-            write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 3, 2 + i * 2);
-         }
-         std::array<char8_t, 5> exp_buffer;
-         write_num_to_buffer(cur_exp, exp_buffer, ' ');
-         write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 2);
-         const auto cur_cost = std::get<2>(stat_info[stat_choice]);
-         write_num_to_buffer(cur_cost, exp_buffer, ' ');
-         write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 4);
-      };
-
-      // Stat selection
-      // Make the repeat keys more globally available?
-      static constexpr auto initial_countdown_base = 15;
-      static constexpr auto after_countdown_base = 4;
-      int initial_countdown = initial_countdown_base;
-      int after_countdown = after_countdown_base;
-      while (true) {
-         draw_stats_change_screen();
-         wait_one_frame();
-         keypad.update();
-
-         const auto old_choice = stat_choice;
-
-         if (keypad.b_pressed()) {
-            break;
-         }
-         else if (keypad.soft_reset_buttons_held()) {
-            return should_soft_reset::yes;
-         }
-         if (keypad.up_pressed()) {
-            stat_choice -= 1;
-         }
-         else if (keypad.down_pressed()) {
-            stat_choice += 1;
-         }
-         if (stat_choice < 0) {
-            stat_choice = max_choice;
-         }
-         else if (stat_choice > max_choice) {
-            stat_choice = 0;
-         }
-
-         if (keypad.left_held() || keypad.right_held()) {
-            if (initial_countdown > 0) {
-               initial_countdown -= 1;
-            }
-            else {
-               if (after_countdown == 0) {
-                  after_countdown = after_countdown_base;
-               }
-               else {
-                  after_countdown -= 1;
-               }
-            }
-         }
-         else {
-            initial_countdown = initial_countdown_base;
-            after_countdown = after_countdown_base;
-         }
-
-         if (old_choice != stat_choice) {
-            write_at(text_screen_base, u8' ', 1, 1 + old_choice * 2);
-            write_at(text_screen_base, arrow_with_background, 1, 1 + stat_choice * 2);
-         }
-
-         const auto stat_ptr = std::get<1>(stat_info[stat_choice]);
-         const auto stat_cost = std::get<2>(stat_info[stat_choice]);
-         if (
-            (keypad.left_held() && keypad.r_held()) || keypad.left_pressed()
-            || (keypad.left_held() && after_countdown == 0)) {
-            const auto min_stat = player_base_stats.*stat_ptr;
-            auto& cur_stat = cur_stats.stats.*stat_ptr;
-            if (cur_stat > min_stat) {
-               cur_stats.stats.*stat_ptr -= 1;
-               current_data.player_exp[player_choice] += stat_cost;
-               cur_stats.cur_hp = cur_stats.stats.max_hp;
-               cur_stats.cur_mp = cur_stats.stats.max_mp;
-               // if (cur_stats.cur_hp > cur_stats.stats.max_hp) {
-               //    cur_stats.cur_hp = cur_stats.stats.max_hp;
-               // }
-               // if (cur_stats.cur_mp > cur_stats.stats.max_mp) {
-               //    cur_stats.cur_mp = cur_stats.stats.max_mp;
-               // }
-               draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
-            }
-         }
-         else if (
-            (keypad.right_held() && keypad.r_held()) || keypad.right_pressed()
-            || (keypad.right_held() && after_countdown == 0)) {
-            if (
-               current_data.player_exp[player_choice] >= stat_cost
-               && cur_stats.stats.*stat_ptr != max_stats.*stat_ptr) {
-               cur_stats.stats.*stat_ptr += 1;
-               current_data.player_exp[player_choice] -= stat_cost;
-               draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
-            }
-         }
+      else if (after_selection(keypad, player_choice) == should_soft_reset::yes) {
+         return should_soft_reset::yes;
       }
    }
 }
@@ -619,16 +630,20 @@ void run_map(const map_load_option& opt) noexcept
          wait_one_frame();
       };
 
+      static constexpr auto display_text_box = [](std::span<const char8_t> to_display) noexcept {
+         // Clear out yes/no prompt and anything else potentially there (256 / 8 tiles, 15 lines, 16-bits per tile)
+         std::ranges::fill_n(gba::bg_screen_loc32(text_screen_base), ((256 / 8) * 15) / 2, 0);
+         draw_text_box(text_screen_base, 0, 15, 30, 5);
+         write_at(text_screen_base, to_display, text_x, text_y);
+      };
+
       for (int i = 0; i < std::ssize(event); ++i) {
          switch (event[i]) {
          case events::null: break;
 
          case events::display_text: {
-            // Clear out yes/no prompt and anything else potentially there (256 / 8 tiles, 15 lines, 16-bits per tile)
-            std::ranges::fill_n(gba::bg_screen_loc32(text_screen_base), ((256 / 8) * 15) / 2, 0);
-            draw_text_box(text_screen_base, 0, 15, 30, 5);
             const auto [num_chars] = events::get_args<events::display_text>(i, event);
-            write_at_n(text_screen_base, &event[i + 1], num_chars, text_x, text_y);
+            display_text_box({&event[i + 1], num_chars});
             i += num_chars;
          } break;
 
@@ -765,6 +780,64 @@ void run_map(const map_load_option& opt) noexcept
 
             return change_map{map_no, x, y, event_layer};
          } break;
+
+         case events::give_item: {
+            const auto [item_index] = events::get_args<events::give_item>(i, event);
+
+            // Get max item name length for setting up a buffer
+            static constexpr auto item_names = item_skills | std::views::transform([](skill_indexes i) {
+                                                  const auto name = skills[std::to_underlying(i)].name;
+                                                  return std::span{name, static_cast<std::size_t>(u8strlen(name))};
+                                               });
+            static constexpr auto name_lens
+               = item_names | std::views::transform([](const auto& name) { return name.size(); });
+            static constexpr auto max_item_len = *std::ranges::max_element(name_lens);
+
+            static constexpr auto start_obtain_message = make_span(u8"Obtained a ");
+            static constexpr auto end_obtain_message = make_span(u8".");
+            static constexpr auto start_full_message = make_span(u8"Would have obtained a\n");
+            static constexpr auto end_full_message = make_span(u8", but the\ninventory is full.");
+
+            static constexpr std::span<const char8_t> start_messages[]{start_obtain_message, start_full_message};
+            static constexpr std::span<const char8_t> end_messages[]{end_obtain_message, end_full_message};
+
+            static constexpr auto max_start_message_size
+               = std::ranges::max_element(start_messages, {}, [](const auto& s) { return s.size(); })->size();
+            static constexpr auto max_end_message_size
+               = std::ranges::max_element(end_messages, {}, [](const auto& s) { return s.size(); })->size();
+
+            static constexpr auto buffer_size = max_start_message_size + max_item_len + max_end_message_size;
+
+            std::array<char8_t, buffer_size> buffer;
+
+            const auto write_to_buffer
+               = [&](std::span<const char8_t> start_msg, std::span<const char8_t> end_msg) -> std::span<const char8_t> {
+               const auto write_item_loc = std::ranges::copy(start_msg, buffer.begin());
+               const auto write_end_loc
+                  = std::ranges::copy(item_names[std::to_underlying(item_index)], write_item_loc.out);
+               const auto end_loc = std::ranges::copy(end_msg, write_end_loc.out);
+               return {buffer.begin(), end_loc.out};
+            };
+
+            const auto buf_span = [&]() {
+               if (current_data.items_owned[std::to_underlying(item_index)] != max_item_limit) {
+                  current_data.items_owned[std::to_underlying(item_index)] += 1;
+                  return write_to_buffer(start_obtain_message, end_obtain_message);
+               }
+               else {
+                  return write_to_buffer(start_full_message, end_full_message);
+               }
+            }();
+
+            display_text_box(buf_span);
+            keypad.update();
+            while (!keypad.a_pressed() && !keypad.r_held()) {
+               if (keypad.soft_reset_buttons_held()) {
+                  return return_to_title{};
+               }
+               keypad.update();
+            }
+         } break;
          }
       }
       // End of event; clear the text box
@@ -792,9 +865,14 @@ void run_map(const map_load_option& opt) noexcept
 
       if (keypad.start_pressed()) {
          while (true) {
-            static constexpr auto options = std::to_array<const char8_t*>({u8"Characters", u8"Save"});
+            static constexpr auto options = std::to_array<const char8_t*>(
+               {u8"Stats", u8"Set Skills", u8"Set Magic", u8"Learn Skills", u8"Learn Magic", u8"Save"});
             static constexpr auto character_opt = 0;
-            static constexpr auto save_opt = 1;
+            static constexpr auto set_skills_opt = 1;
+            static constexpr auto set_magic_opt = 2;
+            static constexpr auto learn_skills_opt = 3;
+            static constexpr auto learn_magic_opt = 4;
+            static constexpr auto save_opt = 5;
             static constexpr auto max_len = std::ranges::max(options | std::views::transform(u8strlen));
             // Draw money
             static constexpr auto money_start_x = 1;
@@ -826,7 +904,7 @@ void run_map(const map_load_option& opt) noexcept
             } break;
 
             case character_opt: {
-               if (do_character_menu(&char_cursor_memory) == should_soft_reset::yes) {
+               if (do_character_menu(keypad, &char_cursor_memory, stat_change_menu) == should_soft_reset::yes) {
                   return;
                }
             } break;

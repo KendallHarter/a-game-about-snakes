@@ -390,6 +390,8 @@ function(process_maps #[[map_list...]])
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
+         # TODO: Make dependant on map filenames
    )
 
    add_custom_target(events
