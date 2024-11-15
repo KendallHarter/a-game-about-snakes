@@ -74,10 +74,21 @@ enum struct menu_back_out {
 
 namespace menu_choice {
 
+inline constexpr auto callback_exited = -3;
 inline constexpr auto b_pressed = -2;
 inline constexpr auto soft_reset_pressed = -1;
 
 } // end namespace menu_choice
+
+enum struct [[nodiscard]] should_exit {
+   yes,
+   no
+};
+
+/// Callback for when a selection changes for do_menu/do_selection.
+///
+/// The parameter is the menu choice
+using selection_callback = should_exit (*)(std::int8_t);
 
 /// Performs a y-aligned selection, effectively the same as do_menu but does not draw the options.
 int do_selection(
@@ -86,8 +97,9 @@ int do_selection(
    int y,
    menu_back_out back_out_option,
    int num_choices,
-   int* cursor_loc,
-   int y_multiplier) noexcept;
+   std::int8_t* cursor_loc,
+   int y_multiplier,
+   selection_callback callback = nullptr) noexcept;
 
 /// Does a menu at the specified location.  Does _not_ draw the text box automatically.
 ///
@@ -95,13 +107,15 @@ int do_selection(
 /// @pre Text graphics are loaded at bg tiles 0-127
 /// @param cursor_loc A pointer to save cursor memory to/the default location, or nullptr to not save a location and
 /// have it default to zero
+
 int do_menu(
    gba::bg_opt::screen_base_block loc,
    int x,
    int y,
    menu_back_out back_out_option,
    std::span<const char8_t* const> options,
-   int* cursor_loc) noexcept;
+   std::int8_t* cursor_loc,
+   selection_callback callback = nullptr) noexcept;
 
 enum struct file_must_exist {
    yes,

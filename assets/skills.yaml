@@ -46,7 +46,7 @@ potion:
   dead_targetting: cannot_target
   min_random_mult: 1
   max_random_mult: 1
-  desc: Heals 75% of HP to one target
+  desc: Heals 75% of HP to one
 big_potion:
   name: Big Potion
   atk_mult: 0
@@ -63,7 +63,7 @@ big_potion:
   dead_targetting: cannot_target
   min_random_mult: 1
   max_random_mult: 1
-  desc: Heals 75% of HP to one party
+  desc: Heals 75% of HP to party
 reviver:
   name: Reviver
   atk_mult: 0
@@ -80,7 +80,7 @@ reviver:
   dead_targetting: can_only_target
   min_random_mult: 1
   max_random_mult: 1
-  desc: Revives one target with 100% HP
+  desc: Revives one with 100% HP
 rejuvenator:
   name: Rejuvenator
   atk_mult: 0
@@ -97,7 +97,7 @@ rejuvenator:
   dead_targetting: can_target
   min_random_mult: 1
   max_random_mult: 1
-  desc: Fully heals and revives one party
+  desc: Fully heal and revive party
 
 # Other
 attack_all:

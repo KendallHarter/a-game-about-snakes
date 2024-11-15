@@ -171,7 +171,7 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
          write_at_n(text_screen_base, stat_buffer.data(), stat_buffer.size(), 3, 2 + i * 2);
       }
       std::array<char8_t, 5> exp_buffer;
-      write_num_to_buffer(cur_exp, exp_buffer, ' ');
+      write_num_to_buffer(cur_exp > max_display_exp ? max_display_exp : cur_exp, exp_buffer, ' ');
       write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 2);
       const auto cur_cost = std::get<2>(stat_info[stat_choice]);
       write_num_to_buffer(cur_cost, exp_buffer, ' ');
@@ -267,8 +267,8 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
 }
 
 using character_menu_func = should_soft_reset (*)(gba::keypad_status&, int);
-should_soft_reset
-   do_character_menu(gba::keypad_status& keypad, int* cursor_memory, character_menu_func after_selection) noexcept
+should_soft_reset do_character_menu(
+   gba::keypad_status& keypad, std::int8_t* cursor_memory, character_menu_func after_selection) noexcept
 {
    while (true) {
       clear_screen(text_screen_base);
@@ -851,8 +851,8 @@ void run_map(const map_load_option& opt) noexcept
       (void)handle_event(events::data[walk.base->init_event_index], &walk);
    }
 
-   int start_menu_default_choice = 0;
-   int char_cursor_memory = 0;
+   std::int8_t start_menu_default_choice = 0;
+   std::int8_t char_cursor_memory = 0;
 
    while (true) {
       wait_one_frame();
@@ -867,7 +867,7 @@ void run_map(const map_load_option& opt) noexcept
          while (true) {
             static constexpr auto options = std::to_array<const char8_t*>(
                {u8"Stats", u8"Set Skills", u8"Set Magic", u8"Learn Skills", u8"Learn Magic", u8"Save"});
-            static constexpr auto character_opt = 0;
+            static constexpr auto stats_opt = 0;
             static constexpr auto set_skills_opt = 1;
             static constexpr auto set_magic_opt = 2;
             static constexpr auto learn_skills_opt = 3;
@@ -890,20 +890,18 @@ void run_map(const map_load_option& opt) noexcept
                menu_back_out::allowed,
                options,
                &start_menu_default_choice);
+
             // Handle this outside the switch so we can break out of the loop
             if (choice == menu_choice::b_pressed) {
                break;
             }
 
             switch (choice) {
-            // This is just here to prevent warnings about not handling this case
-            case menu_choice::b_pressed: break;
-
             case menu_choice::soft_reset_pressed: {
                return;
             } break;
 
-            case character_opt: {
+            case stats_opt: {
                if (do_character_menu(keypad, &char_cursor_memory, stat_change_menu) == should_soft_reset::yes) {
                   return;
                }

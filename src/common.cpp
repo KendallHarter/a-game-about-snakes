@@ -158,20 +158,28 @@ int do_selection(
    int y,
    menu_back_out back_out_option,
    int num_choices,
-   int* cursor_loc,
-   int y_multiplier) noexcept
+   std::int8_t* cursor_loc,
+   int y_multiplier,
+   selection_callback callback) noexcept
 {
    gba::keypad_status keypad;
    keypad.update();
    keypad.update();
-   int choice_if_not_provided = 0;
+   std::int8_t choice_if_not_provided = 0;
    if (!cursor_loc) {
       cursor_loc = &choice_if_not_provided;
    }
    gba::bg_screen_loc16(loc)[x + y * 32 + *cursor_loc * 32 * y_multiplier] = arrow_with_background;
    while (true) {
+      if (callback) {
+         if (callback(*cursor_loc) == should_exit::yes) {
+            return menu_choice::callback_exited;
+         }
+      }
+
       wait_one_frame();
       keypad.update();
+
       const auto start_choice = *cursor_loc;
       if (keypad.down_pressed()) {
          *cursor_loc += 1;
@@ -214,13 +222,14 @@ int do_menu(
    int y,
    menu_back_out back_out_option,
    std::span<const char8_t* const> options,
-   int* cursor_loc) noexcept
+   std::int8_t* cursor_loc,
+   selection_callback callback) noexcept
 {
    // Write options to start
    for (const auto&& [i, opt] : std::views::enumerate(options)) {
       write_at(loc, opt, x + 1, y + i);
    }
-   return do_selection(loc, x, y, back_out_option, options.size(), cursor_loc, 1);
+   return do_selection(loc, x, y, back_out_option, options.size(), cursor_loc, 1, callback);
 }
 
 int select_save_file(file_must_exist must_exist) noexcept

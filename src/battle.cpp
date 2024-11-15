@@ -328,7 +328,7 @@ party_target_result select_party_target(
            | std::views::filter([&](const combatant& c) noexcept { return can_target(c, dead_target_option); });
    };
    bool targetting_enemies
-      = target == default_target::enemy ? !get_valid_enemies().empty() : !get_valid_players().empty();
+      = target == default_target::enemy ? !get_valid_enemies().empty() : get_valid_players().empty();
 
    // Check if any valid target exists
    if (get_valid_players().empty() && get_valid_enemies().empty()) {
@@ -851,8 +851,6 @@ battle_result do_battle(events::battle_names battle) noexcept
                               .set(obj_char_mapping::one_dimensional));
    }
 
-   std::array<int, 4> base_battle_memory_cursors{{{}}};
-
    draw_text_box(turn_screen_base, screen_tile_width - 4, 3, 4, 11);
 
    update_hp_mp_displays();
@@ -860,6 +858,146 @@ battle_result do_battle(events::battle_names battle) noexcept
    static constexpr auto first_damage_obj = start_free_obj + std::ssize(enemy_locs) + std::ssize(player_locs) + 4;
 
    speed_info counter_and_speed;
+
+   const auto do_target_selection
+      = [&](int current_player_menu, const skill& skill_used, int8_t& memory_cursor) -> std::optional<turn_result> {
+      keypad.update();
+      if (skill_used.targetting_type == target_type::single) {
+         const auto select_result = select_single_target(
+            keypad,
+            enemies,
+            battle_enemies,
+            skill_used.default_targetting(),
+            skill_used.dead_targetting_type(),
+            memory_cursor);
+         clear_top_textbox();
+
+         if (std::holds_alternative<soft_reset>(select_result)) {
+            return soft_reset{};
+         }
+         else if (std::holds_alternative<single_target_choice>(select_result)) {
+            memory_cursor = std::get_if<single_target_choice>(&select_result)->index;
+            return user_skill_and_target{
+               current_data.player_stats[current_player_menu],
+               skill_used,
+               *std::get_if<single_target_choice>(&select_result)};
+         }
+         else if (std::holds_alternative<b_pressed>(select_result)) {
+            return {};
+         }
+         else if (std::holds_alternative<no_valid_targets>(select_result)) {
+            display_top_text_in_box(u8"No valid targets!");
+            if (wait_for_a_press(keypad) == should_reset::yes) {
+               return soft_reset{};
+            }
+            clear_top_textbox();
+            return {};
+         }
+      }
+      else if (skill_used.targetting_type == target_type::party) {
+         const auto base_target
+            = memory_cursor == -1 ? skill_used.default_targetting() : static_cast<default_target>(memory_cursor);
+         const auto select_result
+            = select_party_target(keypad, enemies, base_target, skill_used.dead_targetting_type());
+         clear_top_textbox();
+
+         if (std::holds_alternative<soft_reset>(select_result)) {
+            return soft_reset{};
+         }
+         else if (std::holds_alternative<party_target_choice>(select_result)) {
+            return user_skill_and_target{
+               current_data.player_stats[current_player_menu],
+               skill_used,
+               *std::get_if<party_target_choice>(&select_result)};
+         }
+         else if (std::holds_alternative<b_pressed>(select_result)) {
+            return {};
+         }
+         else if (std::holds_alternative<no_valid_targets>(select_result)) {
+            display_top_text_in_box(u8"No valid targets!");
+            if (wait_for_a_press(keypad) == should_reset::yes) {
+               return soft_reset{};
+            }
+            clear_top_textbox();
+            return {};
+         }
+      }
+      else if (skill_used.targetting_type == target_type::self) {
+         // This feels kinda hacky but I guess it works
+         const auto arrow_obj = gba::obj{start_player_arrow_obj + current_player_menu};
+         arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
+         display_player_name_in_top_textbox(current_player_menu);
+         while (true) {
+            wait_one_frame();
+            keypad.update();
+
+            if (keypad.b_pressed()) {
+               clear_top_textbox();
+               arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
+               return {};
+            }
+            else if (keypad.soft_reset_buttons_held()) {
+               return soft_reset{};
+            }
+            else if (keypad.a_pressed()) {
+               return user_skill_and_target{
+                  current_data.player_stats[current_player_menu],
+                  skill_used,
+                  self_target_choice{static_cast<int>(std::ssize(enemy_locs) + current_player_menu)}};
+            }
+         }
+      }
+      else if (skill_used.targetting_type == target_type::all) {
+         bool has_target = false;
+         // same as above, hacky but it works
+         for (const auto& [i, enemy] : std::views::enumerate(enemies)) {
+            if (can_target(enemy, skill_used.dead_targetting_type())) {
+               const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
+               arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
+               has_target = true;
+            }
+         }
+         for (const auto& [i, player] : std::views::enumerate(current_data.player_stats)) {
+            if (can_target(player, skill_used.dead_targetting_type())) {
+               const auto arrow_obj = gba::obj{start_player_arrow_obj + i};
+               arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
+               has_target = true;
+            }
+         }
+
+         if (!has_target) {
+            display_top_text_in_box(u8"No valid targets!");
+            if (wait_for_a_press(keypad) == should_reset::yes) {
+               return soft_reset{};
+            }
+            clear_top_textbox();
+            return {};
+         }
+         else {
+            display_top_text_in_box(u8"Everyone applicable");
+            while (true) {
+               wait_one_frame();
+               keypad.update();
+               if (keypad.b_pressed()) {
+                  clear_top_textbox();
+                  for (int i = 0; i < std::ssize(enemy_locs) + std::ssize(player_locs); ++i) {
+                     const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
+                     arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
+                  }
+                  return {};
+               }
+               else if (keypad.soft_reset_buttons_held()) {
+                  return soft_reset{};
+               }
+               else if (keypad.a_pressed()) {
+                  return user_skill_and_target{
+                     current_data.player_stats[current_player_menu], skill_used, all_target_choice{}};
+               }
+            }
+         }
+      }
+      std::unreachable();
+   };
 
    // take the speed_info by value since we'd end up making a copy of it anyways
    const auto player_turn = [&](int current_player_menu, const speed_info& speeds) noexcept -> turn_result {
@@ -885,6 +1023,9 @@ battle_result do_battle(events::battle_names battle) noexcept
          []() { gba::lcd.set_options(gba::preserve, gba::lcd_options{}.set(gba::lcd_opt::display_bg2::off)); }};
 
       while (true) {
+         // In case of menus and such
+         update_hp_mp_displays();
+
          static constexpr const char8_t* menu_opt[]{u8"Attack", u8"Magic", u8"Skill", u8"Item"};
          enum struct choice {
             attack_choice,
@@ -900,166 +1041,88 @@ battle_result do_battle(events::battle_names battle) noexcept
             text_screen_base,
             screen_tile_width - 1 - 7,
             15,
-            menu_back_out::allowed,
+            menu_back_out::forbidden,
             menu_opt,
-            &base_battle_memory_cursors[current_player_menu]);
+            &current_data.battle_memory_cursor[current_player_menu],
+            [](std::int8_t) {
+               static gba::keypad_status keypad;
+               keypad.update();
+               if (keypad.l_pressed()) {
+                  return should_exit::yes;
+               }
+               return should_exit::no;
+            });
          hollow_arrow.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
          keypad.update();
 
-         // B was pressed - pass turn
-         if (base_choice == menu_choice::b_pressed) {
+         // L was pressed - pass turn
+         if (base_choice == menu_choice::callback_exited) {
             return user_skill_and_target{
                current_data.player_stats[current_player_menu],
                skills[std::to_underlying(skill_indexes::pass)],
                self_target_choice{current_player_menu}};
          }
-         if (base_choice == menu_choice::soft_reset_pressed) {
+         else if (base_choice == menu_choice::soft_reset_pressed) {
             return soft_reset{};
          }
 
-         const auto& skill_used = [&]() noexcept -> const skill& {
+         const auto result = [&]() noexcept -> std::optional<turn_result> {
             switch (static_cast<choice>(base_choice)) {
                using enum choice;
-            case attack_choice: return skills[std::to_underlying(skill_indexes::attack)];
-            case magic_choice: return skills[std::to_underlying(skill_indexes::attack_all)]; ;
-            case skill_choice: return skills[std::to_underlying(skill_indexes::attack_self)];
-            case item_choice: return skills[std::to_underlying(skill_indexes::potion)];
-            }
-            std::unreachable();
-         }();
-
-         if (skill_used.targetting_type == target_type::single) {
-            const auto select_result = select_single_target(
-               keypad,
-               enemies,
-               battle_enemies,
-               skill_used.default_targetting(),
-               skill_used.dead_targetting_type(),
-               current_data.attack_memory_cursor[current_player_menu]);
-            clear_top_textbox();
-
-            if (std::holds_alternative<soft_reset>(select_result)) {
-               return soft_reset{};
-            }
-            else if (std::holds_alternative<single_target_choice>(select_result)) {
-               current_data.attack_memory_cursor[current_player_menu]
-                  = std::get_if<single_target_choice>(&select_result)->index;
-               return user_skill_and_target{
-                  current_data.player_stats[current_player_menu],
-                  skill_used,
-                  *std::get_if<single_target_choice>(&select_result)};
-            }
-            else if (std::holds_alternative<b_pressed>(select_result)) {}
-            else if (std::holds_alternative<no_valid_targets>(select_result)) {
-               display_top_text_in_box(u8"No valid targets!");
-               if (wait_for_a_press(keypad) == should_reset::yes) {
-                  return soft_reset{};
-               }
-               clear_top_textbox();
-            }
-         }
-         else if (skill_used.targetting_type == target_type::party) {
-            const auto select_result = select_party_target(
-               keypad, enemies, skill_used.default_targetting(), skill_used.dead_targetting_type());
-            clear_top_textbox();
-
-            if (std::holds_alternative<soft_reset>(select_result)) {
-               return soft_reset{};
-            }
-            else if (std::holds_alternative<party_target_choice>(select_result)) {
-               return user_skill_and_target{
-                  current_data.player_stats[current_player_menu],
-                  skill_used,
-                  *std::get_if<party_target_choice>(&select_result)};
-            }
-            else if (std::holds_alternative<b_pressed>(select_result)) {}
-            else if (std::holds_alternative<no_valid_targets>(select_result)) {
-               display_top_text_in_box(u8"No valid targets!");
-               if (wait_for_a_press(keypad) == should_reset::yes) {
-                  return soft_reset{};
-               }
-               clear_top_textbox();
-            }
-         }
-         else if (skill_used.targetting_type == target_type::self) {
-            // This feels kinda hacky but I guess it works
-            const auto arrow_obj = gba::obj{start_player_arrow_obj + current_player_menu};
-            arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
-            display_player_name_in_top_textbox(current_player_menu);
-            while (true) {
-               wait_one_frame();
-               keypad.update();
-
-               if (keypad.b_pressed()) {
-                  clear_top_textbox();
-                  arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
-                  break;
-               }
-               else if (keypad.soft_reset_buttons_held()) {
-                  return soft_reset{};
-               }
-               else if (keypad.a_pressed()) {
-                  return user_skill_and_target{
-                     current_data.player_stats[current_player_menu],
-                     skill_used,
-                     self_target_choice{static_cast<int>(std::ssize(enemy_locs) + current_player_menu)}};
-               }
-            }
-         }
-         else if (skill_used.targetting_type == target_type::all) {
-            bool has_target = false;
-            // same as above, hacky but it works
-            for (const auto& [i, enemy] : std::views::enumerate(enemies)) {
-               if (can_target(enemy, skill_used.dead_targetting_type())) {
-                  const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
-                  arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
-                  has_target = true;
-               }
-            }
-            for (const auto& [i, player] : std::views::enumerate(current_data.player_stats)) {
-               if (can_target(player, skill_used.dead_targetting_type())) {
-                  const auto arrow_obj = gba::obj{start_player_arrow_obj + i};
-                  arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::enable));
-                  has_target = true;
-               }
-            }
-
-            if (!has_target) {
-               display_top_text_in_box(u8"No valid targets!");
-               if (wait_for_a_press(keypad) == should_reset::yes) {
-                  return soft_reset{};
-               }
-               clear_top_textbox();
-            }
-            else {
-               display_top_text_in_box(u8"Everyone applicable");
+            case attack_choice:
+               return do_target_selection(
+                  current_player_menu,
+                  skills[std::to_underlying(skill_indexes::attack)],
+                  current_data.attack_memory_cursor[current_player_menu]);
+            // case magic_choice: return skills[std::to_underlying(skill_indexes::attack_all)];
+            // case skill_choice: return skills[std::to_underlying(skill_indexes::attack_self)];
+            case item_choice: {
                while (true) {
-                  wait_one_frame();
-                  keypad.update();
-                  if (keypad.b_pressed()) {
-                     clear_top_textbox();
-                     for (int i = 0; i < std::ssize(enemy_locs) + std::ssize(player_locs); ++i) {
-                        const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
-                        arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
+                  static constexpr std::array item_opt = []() {
+                     std::array<const char8_t*, std::size(item_skills)> to_ret;
+                     for (const auto&& [i, index] : std::views::enumerate(item_skills)) {
+                        to_ret[i] = skills[std::to_underlying(index)].name;
                      }
-                     break;
+                     return to_ret;
+                  }();
+                  draw_text_box(text_screen_base, screen_tile_width - 21, 14, 21, 6);
+                  const auto item_choice = do_menu(
+                     text_screen_base,
+                     screen_tile_width - 20,
+                     15,
+                     menu_back_out::allowed,
+                     item_opt,
+                     &current_data.item_cursor_memory[current_player_menu],
+                     [](std::int8_t choice) {
+                        const skill& cur_item = skills[std::to_underlying(item_skills[choice])];
+                        display_top_text_in_box({cur_item.description, u8strlen(cur_item.description)});
+                        return should_exit::no;
+                     });
+                  if (item_choice == menu_choice::b_pressed) {
+                     clear_top_textbox();
+                     return {};
                   }
-                  else if (keypad.soft_reset_buttons_held()) {
+                  else if (item_choice == menu_choice::soft_reset_pressed) {
                      return soft_reset{};
                   }
-                  else if (keypad.a_pressed()) {
-                     return user_skill_and_target{
-                        current_data.player_stats[current_player_menu], skill_used, all_target_choice{}};
+                  else {
+                     if (
+                        const auto result = do_target_selection(
+                           current_player_menu,
+                           skills[std::to_underlying(item_skills[item_choice])],
+                           current_data.item_target_cursor_memory[current_player_menu][item_choice])) {
+                        return *result;
+                     }
                   }
                }
             }
-
-            // disable all arrows and erase textbox
-            clear_top_textbox();
-            for (int i = 0; i < std::ssize(enemy_locs) + std::ssize(player_locs); ++i) {
-               const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
-               arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
             }
+            return {};
+            // std::unreachable();
+         }();
+
+         if (result) {
+            return *result;
          }
       }
    };
@@ -1260,23 +1323,22 @@ battle_result do_battle(events::battle_names battle) noexcept
 won:
    static constexpr auto valid_enemy
       = [](const auto index) noexcept { return index != static_cast<std::uint16_t>(enemy_indexes::no_enemy); };
-   const int exp_total_raw = std::ranges::fold_left(
+   const std::uint32_t exp_total = std::ranges::fold_left(
       battle_enemies | std::views::filter(valid_enemy)
          | std::views::transform([](auto i) noexcept { return enemy_information[i].exp; }),
-      0,
+      0u,
       std::plus<>{});
-   const int exp_total = std::min(exp_total_raw, max_exp);
 
-   const int gold_total = std::ranges::fold_left(
+   const std::uint32_t gold_total = std::ranges::fold_left(
       battle_enemies | std::views::filter(valid_enemy)
          | std::views::transform([](auto i) noexcept { return enemy_information[i].gold; }),
-      0,
+      0u,
       std::plus<>{});
 
    // Max potential EXP/gold per enemy is 65535
    // times that by 8 for 524280 so we need 6 characters
 
-   const int totals[]{exp_total, gold_total};
+   const std::uint32_t totals[]{exp_total, gold_total};
    // TODO: Maybe center this text...?
    static constexpr const char8_t* earn_names[]{u8"EXP", u8"gold"};
    for (const auto& [amount, name] : std::views::zip(totals, earn_names)) {
@@ -1304,7 +1366,11 @@ won:
       current_data.money = std::numeric_limits<decltype(current_data.money)>::max();
    }
    for (auto& player_exp : current_data.player_exp) {
-      player_exp = std::min(player_exp + exp_total, max_exp);
+      const auto old_exp = player_exp;
+      player_exp += exp_total;
+      if (player_exp < old_exp) {
+         player_exp = std::numeric_limits<std::remove_cvref_t<decltype(player_exp)>>::max();
+      }
    }
 
    return battle_result::win;

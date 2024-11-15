@@ -360,8 +360,10 @@ add_custom_target(battles
 
 # Process events
 function(process_maps #[[map_list...]])
+   set(map_filename_list "")
    foreach(map ${ARGV})
       process_map(${map})
+      list(APPEND map_filename_list "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map}.json")
    endforeach()
 
    add_custom_command(
@@ -391,7 +393,7 @@ function(process_maps #[[map_list...]])
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
-         # TODO: Make dependant on map filenames
+         ${map_filename_list}
    )
 
    add_custom_target(events

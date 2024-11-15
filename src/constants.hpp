@@ -33,7 +33,7 @@ inline constexpr auto number_of_items = 4;
 // Max number of each item you can have
 inline constexpr auto max_item_limit = 99;
 
-inline constexpr auto max_exp = 99999;
+inline constexpr auto max_display_exp = 99999;
 
 inline constexpr base_stats max_stats{
    .max_hp = 65535,

@@ -67,13 +67,14 @@ struct save_data {
    std::array<combatant, 4> player_stats{};
    std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_skills{};
    std::array<std::array<skill_indexes, max_skills_per_char>, 4> player_magic{};
-   std::array<int, 4> player_exp{};
+   std::array<std::uint32_t, 4> player_exp{};
    // Items, Skills, and Magic
    std::array<std::int8_t, std::size(item_skills)> items_bought{{0, 0, 0, 0}};
    std::array<std::int8_t, std::size(item_skills)> items_owned{{0, 0, 0, 0}};
    bitset<std::size(skill_skills)> skills_learned{};
    bitset<std::size(magic_skills)> magic_learned{};
    // Memory cursors for battles
+   std::array<std::int8_t, 4> battle_memory_cursor = default_cursor_memory;
    std::array<std::int8_t, 4> attack_memory_cursor = default_target_cursor_memory;
    std::array<std::array<std::int8_t, max_skills_per_char>, 4> skill_target_cursor_memory{};
    std::array<std::array<std::int8_t, max_skills_per_char>, 4> magic_target_cursor_memory{};

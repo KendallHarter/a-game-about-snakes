@@ -75,6 +75,7 @@ with open(output_file, 'w') as f:
       else:
          skill_name = 'nullptr'
       if 'desc' in skill:
+         assert len(skill['desc']) <= 28, f'{name} has more than 28 characters in description ({len(skill["desc"])})'
          skill_desc = f'u8"{skill["desc"]}"'
       else:
          skill_desc = 'nullptr'
