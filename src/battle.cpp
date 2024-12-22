@@ -858,6 +858,7 @@ battle_result do_battle(events::battle_names battle) noexcept
    static constexpr auto first_damage_obj = start_free_obj + std::ssize(enemy_locs) + std::ssize(player_locs) + 4;
 
    speed_info counter_and_speed;
+   auto item_counts = current_data.items_owned;
 
    const auto do_target_selection
       = [&](int current_player_menu, const skill& skill_used, int8_t& memory_cursor) -> std::optional<turn_result> {
@@ -1086,16 +1087,30 @@ battle_result do_battle(events::battle_names battle) noexcept
                      return to_ret;
                   }();
                   draw_text_box(text_screen_base, screen_tile_width - 21, 14, 21, 6);
-                  const auto item_choice = do_menu(
+                  // draw item quantities
+                  for (const auto&& [i, count] : std::views::enumerate(item_counts)) {
+                     // hardcode buffer length (TODO: Don't do this?)
+                     std::array<char8_t, 2> buf;
+                     write_num_to_buffer(static_cast<unsigned>(count), buf, ' ');
+                     write_at(text_screen_base, buf, screen_tile_width - 20 + 1, 15 + i);
+                  }
+                  // draw item options
+                  for (const auto&& [i, opt] : std::views::enumerate(item_opt)) {
+                     write_at(text_screen_base, 'x', screen_tile_width - 20 + 1 + 2, 15 + i);
+                     write_at(text_screen_base, opt, screen_tile_width - 20 + 1 + 4, 15 + i);
+                  }
+                  const auto item_choice = do_selection(
                      text_screen_base,
                      screen_tile_width - 20,
                      15,
                      menu_back_out::allowed,
-                     item_opt,
+                     std::ssize(item_opt),
                      &current_data.item_cursor_memory[current_player_menu],
+                     1,
                      [](std::int8_t choice) {
                         const skill& cur_item = skills[std::to_underlying(item_skills[choice])];
-                        display_top_text_in_box({cur_item.description, u8strlen(cur_item.description)});
+                        display_top_text_in_box(
+                           {cur_item.description, static_cast<std::size_t>(u8strlen(cur_item.description))});
                         return should_exit::no;
                      });
                   if (item_choice == menu_choice::b_pressed) {
@@ -1105,12 +1120,13 @@ battle_result do_battle(events::battle_names battle) noexcept
                   else if (item_choice == menu_choice::soft_reset_pressed) {
                      return soft_reset{};
                   }
-                  else {
+                  else if (item_counts[item_choice] > 0) {
                      if (
                         const auto result = do_target_selection(
                            current_player_menu,
                            skills[std::to_underlying(item_skills[item_choice])],
                            current_data.item_target_cursor_memory[current_player_menu][item_choice])) {
+                        item_counts[item_choice] -= 1;
                         return *result;
                      }
                   }

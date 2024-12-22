@@ -140,7 +140,7 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
 {
    int stat_choice = 0;
    // Three tuple of: stat name, stat pointer, stat EXP cost
-   static constexpr std::tuple<const char8_t*, std::uint16_t base_stats::*, std::int8_t> stat_info[]{
+   static constexpr std::tuple<const char8_t*, std::uint16_t base_stats::*, std::uint8_t> stat_info[]{
       {u8"Max HP", &base_stats::max_hp, 3},
       {u8"Max MP", &base_stats::max_mp, 5},
       {u8"Attack", &base_stats::attack, 5},
