@@ -883,6 +883,9 @@ void run_map(const map_load_option& opt) noexcept
             write_at_n(text_screen_base, money_buffer.data(), money_buffer.size(), money_start_x, money_start_y);
             write_at(text_screen_base, u8'G', money_start_x + money_buffer.size(), money_start_y);
             draw_text_box(text_screen_base, screen_tile_width - max_len - 3, 0, max_len + 3, options.size() + 2);
+            // Draw item counts
+            draw_text_box(text_screen_base, screen_tile_width - 17, 14, 17, 6);
+            display_items(text_screen_base, screen_tile_width - 17 + 1, 15, current_data.items_owned);
             const auto choice = do_menu(
                text_screen_base,
                screen_tile_width - max_len - 2,

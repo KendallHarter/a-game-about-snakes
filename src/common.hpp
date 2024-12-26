@@ -5,6 +5,7 @@
 
 #include "common_classes.hpp"
 #include "constants.hpp"
+#include "learn_lists.hpp"
 
 #include <array>
 #include <span>
@@ -107,7 +108,6 @@ int do_selection(
 /// @pre Text graphics are loaded at bg tiles 0-127
 /// @param cursor_loc A pointer to save cursor memory to/the default location, or nullptr to not save a location and
 /// have it default to zero
-
 int do_menu(
    gba::bg_opt::screen_base_block loc,
    int x,
@@ -160,6 +160,13 @@ std::array<char8_t, 7> attack_defense_mult_to_char(attack_defense_mult multiplie
 ///    1 from .
 ///    3 from the longest decimal, .125
 std::array<char8_t, 5> speed_mult_to_char(speed_mult multiplier) noexcept;
+
+/// @brief Displays item names and quantities at the given location
+void display_items(
+   gba::bg_opt::screen_base_block loc,
+   int x,
+   int y,
+   const std::array<std::int8_t, std::size(item_skills)>& item_counts) noexcept;
 
 template<typename... T>
 struct overload_set : T... {

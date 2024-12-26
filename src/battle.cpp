@@ -1079,32 +1079,14 @@ battle_result do_battle(events::battle_names battle) noexcept
             // case skill_choice: return skills[std::to_underlying(skill_indexes::attack_self)];
             case item_choice: {
                while (true) {
-                  static constexpr std::array item_opt = []() {
-                     std::array<const char8_t*, std::size(item_skills)> to_ret;
-                     for (const auto&& [i, index] : std::views::enumerate(item_skills)) {
-                        to_ret[i] = skills[std::to_underlying(index)].name;
-                     }
-                     return to_ret;
-                  }();
                   draw_text_box(text_screen_base, screen_tile_width - 21, 14, 21, 6);
-                  // draw item quantities
-                  for (const auto&& [i, count] : std::views::enumerate(item_counts)) {
-                     // hardcode buffer length (TODO: Don't do this?)
-                     std::array<char8_t, 2> buf;
-                     write_num_to_buffer(static_cast<unsigned>(count), buf, ' ');
-                     write_at(text_screen_base, buf, screen_tile_width - 20 + 1, 15 + i);
-                  }
-                  // draw item options
-                  for (const auto&& [i, opt] : std::views::enumerate(item_opt)) {
-                     write_at(text_screen_base, 'x', screen_tile_width - 20 + 1 + 2, 15 + i);
-                     write_at(text_screen_base, opt, screen_tile_width - 20 + 1 + 4, 15 + i);
-                  }
+                  display_items(text_screen_base, screen_tile_width - 20 + 1, 15, item_counts);
                   const auto item_choice = do_selection(
                      text_screen_base,
                      screen_tile_width - 20,
                      15,
                      menu_back_out::allowed,
-                     std::ssize(item_opt),
+                     std::ssize(item_skills),
                      &current_data.item_cursor_memory[current_player_menu],
                      1,
                      [](std::int8_t choice) {

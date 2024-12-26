@@ -530,3 +530,30 @@ std::array<char8_t, 5> speed_mult_to_char(speed_mult multiplier) noexcept
    std::ranges::copy(raw_str | std::views::drop(2), to_ret.begin());
    return to_ret;
 }
+
+void display_items(
+   gba::bg_opt::screen_base_block loc,
+   int x,
+   int y,
+   const std::array<std::int8_t, std::size(item_skills)>& item_counts) noexcept
+{
+   static constexpr std::array item_opt = []() {
+      std::array<const char8_t*, std::size(item_skills)> to_ret;
+      for (const auto&& [i, index] : std::views::enumerate(item_skills)) {
+         to_ret[i] = skills[std::to_underlying(index)].name;
+      }
+      return to_ret;
+   }();
+   // draw item quantities
+   for (const auto&& [i, count] : std::views::enumerate(item_counts)) {
+      // hardcode buffer length (TODO: Don't do this?)
+      std::array<char8_t, 2> buf;
+      write_num_to_buffer(static_cast<unsigned>(count), buf, ' ');
+      write_at(loc, buf, x, y + i);
+   }
+   // draw item options
+   for (const auto&& [i, opt] : std::views::enumerate(item_opt)) {
+      write_at(loc, 'x', x + 2, y + i);
+      write_at(loc, opt, x + 4, y + i);
+   }
+}
