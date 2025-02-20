@@ -469,6 +469,28 @@ add_custom_target(enemy_ai_get_args
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/skills.hpp"
 )
 
+# Generate font width stuff
+add_custom_command(
+   OUTPUT
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_width.hpp"
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/calc_font_width.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/variable_width_font.png"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/palette.png"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_width.hpp"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/width_json_output_later.json"
+   DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/calc_font_width.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/variable_width_font.png"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/palette.png"
+)
+
+add_custom_target(generate_font_width
+   DEPENDS
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_width.hpp"
+)
+
 # Download samples (& license) and extract them
 file(DOWNLOAD https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2
    "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General.sf2"
@@ -496,6 +518,7 @@ endif()
 process_animation(walk obj_pal0/snake)
 
 process_paletted_image(font bg_pal0)
+process_paletted_image(variable_width_font bg_pal0)
 process_paletted_image(test_tileset bg_pal0)
 process_palette(obj_pal0)
 process_palette(obj_pal1)
@@ -543,6 +566,8 @@ add_dependencies(a_game_about_snakes
    test_tileset
    test_map test_map2
    font
+   variable_width_font
+   generate_font_width
    events
    enemy_graphics
    battle_backgrounds

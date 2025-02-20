@@ -136,15 +136,19 @@ int main()
             for (int y = 0; y < 14; ++y) {
                std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, y * 30);
             }
-            for (std::size_t i = 0; i < 24; ++i) {
+            for (std::size_t i = 0; i < 256 / 8 * 256 / 8; ++i) {
                for (std::size_t j = 0; j < 8; ++j) {
                   gba::bg_char_tile_loc32(i)[j] = 0;
                }
             }
             gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0x00, 0x00, 0x00);
             gba::bg_palette_addr16(0)[1] = gba::make_gba_color(0xFF, 0xFF, 0xFF);
+            for (int i = 0; i < 14; ++i) {
+               gba::bg_palette_addr16(0)[i + 2] = gba::make_gba_color(0xFF, 0xFF, 0xFF);
+            }
             using namespace std::string_view_literals;
-            write_text(gba::bg_char_tile_loc32(0), 0, u8"111011010101010111110001101"sv);
+            write_text(gba::bg_char_tile_loc32(0), 0, u8"0"sv);
+            write_text(gba::bg_char_tile_loc32(30), 0, u8"1"sv);
             while (!keypad.a_pressed()) {
                keypad.update();
             }
