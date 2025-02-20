@@ -3,6 +3,7 @@ import sys
 import json
 import common
 import math
+from common import to_hex_code, escape_chars
 
 TEXT_WIDTH = 28
 TEXT_HEIGHT = 3
@@ -108,13 +109,6 @@ PSEUDO_OPS = {
 event_name_to_id = {}
 # First event is the null event; put an empty string in there to represent it
 events_data = ['']
-
-def to_hex_code(char):
-   assert 0 <= char <= 255
-   return f"\\x{char:02x}"
-
-def escape_chars(string: str) -> str:
-   return ''.join([to_hex_code(ord(x)) for x in string])
 
 def split_into_text_boxes(string: str) -> list[str]:
    words = string.split(' ')

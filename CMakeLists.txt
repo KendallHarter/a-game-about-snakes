@@ -316,7 +316,16 @@ endfunction()
 # Some generators (e.g., make) require the directories to exist prior to running the commands,
 # rather than creating the directories that things are output to
 # So, create all the common directories ahead of time
-foreach(dir "bitmaps" "events" "graphics" "music" "headers/generated/enemy_graphics" "headers/generated/battle_screens")
+foreach(dir
+   "bitmaps"
+   "events"
+   "graphics"
+   "music"
+   "headers/generated/enemy_graphics"
+   "headers/generated/battle_screens"
+   "downloads"
+   "samples_wav"
+)
    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated/${dir}")
 endforeach()
 
@@ -460,6 +469,28 @@ add_custom_target(enemy_ai_get_args
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/skills.hpp"
 )
 
+# Download samples (& license) and extract them
+file(DOWNLOAD https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2
+   "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General.sf2"
+   SHOW_PROGRESS
+   EXPECTED_HASH SHA512=7f50535e923afbaee3182e21619da4dc5fd18bf0aac928b0905df5fa638e265a2171c347f8e5309fed4ff239895f71c95f6abe9684a00c1b7f8dce55d8351f4c
+)
+
+file(DOWNLOAD https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md
+   "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General_License.md"
+   EXPECTED_HASH SHA512=e7065c832eea4c3a8354e9b228d8289ebf48973637eb045ddf3f51cddb46db26423a9a3a984d325d0e3f6d8db4c1f314ef536c5594e17ff636fe7b424447836c
+)
+
+# Only run the extract if the samples haven't already been extracted
+if(NOT EXISTS "${CMAKE_CURRENT_BINARY_DIR}/generated/samples_wav/1_Temple Block 5-mp.wav")
+   execute_process(
+      COMMAND sf2extract
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General.sf2"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/samples_wav"
+      COMMAND_ERROR_IS_FATAL ANY
+   )
+endif()
+
 # Do main stuff
 
 process_animation(walk obj_pal0/snake)
@@ -494,7 +525,8 @@ add_executable(a_game_about_snakes
    src/save_data.cpp
    src/music_engine.cpp
    src/display_stats.cpp
-   src/enemy_ai.cpp)
+   src/enemy_ai.cpp
+   src/font.cpp)
 fix_gba_target(a_game_about_snakes)
 add_executable(music_tester gba_tools/music_tester.cpp)
 fix_gba_target(music_tester)

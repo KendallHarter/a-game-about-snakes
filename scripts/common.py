@@ -34,3 +34,10 @@ AI_COMMAND_LIST = (
 )
 
 SKILL_SIZE = 1
+
+def to_hex_code(char):
+   assert 0 <= char <= 255
+   return f"\\x{char:02x}"
+
+def escape_chars(string: str) -> str:
+   return ''.join([to_hex_code(ord(x)) for x in string])

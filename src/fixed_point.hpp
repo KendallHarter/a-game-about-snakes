@@ -79,11 +79,11 @@ struct fixed_point {
    constexpr friend std::int32_t operator*(T lhs, fixed_point rhs) noexcept
    {
       if constexpr (IsSigned) {
-         const auto base_val = static_cast<unsigned>(lhs * (rhs.value_ & 0b0111'1111)) >> FractionBits;
+         const auto base_val = static_cast<std::uint32_t>(lhs * (rhs.value_ & 0b0111'1111)) >> FractionBits;
          return rhs.is_negative() ? -base_val : base_val;
       }
       else {
-         return static_cast<unsigned>(lhs * rhs.value_) >> FractionBits;
+         return static_cast<std::uint32_t>(lhs * rhs.value_) >> FractionBits;
       }
    }
 

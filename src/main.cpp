@@ -2,6 +2,7 @@
 
 #include "common.hpp"
 #include "constants.hpp"
+#include "font.hpp"
 #include "globals.hpp"
 #include "map_and_events.hpp"
 #include "music_engine.hpp"
@@ -81,7 +82,8 @@ int main()
          display_sprite_text(80, 126, quick_load_obj, u8"Quick load");
       }
       // \x04 is the arrow
-      display_sprite_text(72, 110, arrow_obj_num, u8"\x04");
+      const auto legal_obj = display_sprite_text(72, 110, arrow_obj_num + 1, u8"\x04");
+      display_sprite_text(0, 160 - 8, legal_obj, u8"L=Legal");
 
       gba::obj arrow_obj{arrow_obj_num};
 
@@ -107,6 +109,46 @@ int main()
          }
          else if (keypad.up_pressed()) {
             selection -= 1;
+         }
+         else if (keypad.l_pressed()) {
+            // Show legal information
+            {
+               using namespace gba::bg_opt;
+               gba::bg0.set_options(gba::bg_options{}
+                                       .set(screen_size::text_256x256)
+                                       .set(gba::bg_opt::screen_base_block::b58)
+                                       .set(priority::p0));
+               gba::bg0.set_scroll(0, 0);
+            }
+            {
+               using namespace gba::lcd_opt;
+               gba::lcd.set_options(gba::lcd_options{}
+                                       .set(display_bg0::on)
+                                       .set(display_bg1::off)
+                                       .set(display_bg2::off)
+                                       .set(display_bg3::off)
+                                       .set(display_obj::off)
+                                       .set(bg_mode::mode_0)
+                                       .set(forced_blank::off)
+                                       .set(obj_char_mapping::one_dimensional));
+            }
+            const auto start_bg_tile = gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b58);
+            for (int y = 0; y < 14; ++y) {
+               std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, y * 30);
+            }
+            for (std::size_t i = 0; i < 24; ++i) {
+               for (std::size_t j = 0; j < 8; ++j) {
+                  gba::bg_char_tile_loc32(i)[j] = 0;
+               }
+            }
+            gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0x00, 0x00, 0x00);
+            gba::bg_palette_addr16(0)[1] = gba::make_gba_color(0xFF, 0xFF, 0xFF);
+            using namespace std::string_view_literals;
+            write_text(gba::bg_char_tile_loc32(0), 0, u8"111011010101010111110001101"sv);
+            while (!keypad.a_pressed()) {
+               keypad.update();
+            }
+            goto rerun_main_loop;
          }
          if (selection < 0) {
             selection = max_selection;
@@ -155,5 +197,8 @@ int main()
          current_data = backup_data;
          map_engine::run_map(map_engine::load_from_save{&current_data});
       }
+      // clang-format off
+      rerun_main_loop:
+      // clang-format on
    }
 }

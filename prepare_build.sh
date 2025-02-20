@@ -23,6 +23,16 @@ if ! hash cmake 2> /dev/null; then
    exit 1
 fi
 
+if ! hash sox 2> /dev/null; then
+   echo "SoX not found; please install it." 1>&2
+   exit 1
+fi
+
+if ! hash sf2extract 2> /dev/null; then
+   echo "sf2extract not found; please install it." 1>&2
+   exit 1
+fi
+
 # Make sure DEVKITARM is there
 if [ "${DEVKITARM}" == "" ] || [ "${DEVKITPRO}" == "" ]; then
    echo "DEVKITARM not found; please install it." 1>&2
