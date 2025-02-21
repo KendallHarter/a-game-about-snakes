@@ -473,14 +473,16 @@ add_custom_target(enemy_ai_get_args
 add_custom_command(
    OUTPUT
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_width.hpp"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
    COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/calc_font_width.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/variable_width_font.png"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/palette.png"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_width.hpp"
-      "${CMAKE_CURRENT_BINARY_DIR}/generated/width_json_output_later.json"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
    DEPENDS
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/calc_font_width.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/font_mapping.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/variable_width_font.png"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/palette.png"
@@ -489,6 +491,7 @@ add_custom_command(
 add_custom_target(generate_font_width
    DEPENDS
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_width.hpp"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
 )
 
 # Download samples (& license) and extract them
@@ -512,6 +515,28 @@ if(NOT EXISTS "${CMAKE_CURRENT_BINARY_DIR}/generated/samples_wav/1_Temple Block 
       COMMAND_ERROR_IS_FATAL ANY
    )
 endif()
+
+# Legal text stuff
+add_custom_command(
+   OUTPUT
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/legal_text.hpp"
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/format_legal_text.py"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/legal_text.hpp"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General_License.md"
+   DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/format_legal_text.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/font_mapping.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General_License.md"
+)
+
+add_custom_target(generate_legal_text
+   DEPENDS
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/legal_text.hpp"
+)
 
 # Do main stuff
 
@@ -549,7 +574,8 @@ add_executable(a_game_about_snakes
    src/music_engine.cpp
    src/display_stats.cpp
    src/enemy_ai.cpp
-   src/font.cpp)
+   src/font.cpp
+)
 fix_gba_target(a_game_about_snakes)
 add_executable(music_tester gba_tools/music_tester.cpp)
 fix_gba_target(music_tester)
@@ -575,11 +601,14 @@ add_dependencies(a_game_about_snakes
    game_over title
    file_select naming_screen
    title_song
-   enemy_ai_get_args)
+   enemy_ai_get_args
+   generate_legal_text
+)
 
 target_include_directories(music_tester
    PRIVATE
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(music_tester
-   bg_pal0 test_song test_song2 test_song3 font)
+   bg_pal0 test_song test_song2 test_song3 font
+)

@@ -49,3 +49,6 @@ with open(hpp_output_file, 'w') as f:
    f.write(f'#include <cstdint>\n')
    f.write(f'inline constexpr std::uint8_t font_widths[] = {common.to_cpp_array(widths)};\n')
    f.write(f'#endif\n')
+
+with open(json_output_file, 'w') as f:
+   f.write(json.dumps(widths))

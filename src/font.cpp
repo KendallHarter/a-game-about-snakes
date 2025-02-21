@@ -23,6 +23,7 @@ write_text_result write_char(std::uint32_t* loc, unsigned shift_amount, char8_t 
    for (std::size_t i = 0; i < 8; ++i) {
       loc[i] |= data[i] << (4 * shift_amount);
       if (new_shift > 8) {
+         // Grab the (width - (new_shift - 8)) right-side pixels of the glyph
          loc[i + 8] |= data[i] >> (4 * (width - (new_shift - 8)));
       }
    }
@@ -34,20 +35,9 @@ write_text_result write_char(std::uint32_t* loc, unsigned shift_amount, char8_t 
 write_text_result write_text(std::uint32_t* loc, unsigned x, std::span<const char8_t> to_write) noexcept
 {
    for (const auto& c : to_write) {
-      if (c == u8'0') {
-         for (int i = 0; i < 26; ++i) {
-            const auto& [new_x, new_loc] = write_char(loc, x, static_cast<char8_t>(i));
-            x = new_x;
-            loc = new_loc;
-         }
-      }
-      else {
-         for (int i = 0; i < 26; ++i) {
-            const auto& [new_x, new_loc] = write_char(loc, x, static_cast<char8_t>(i + 32));
-            x = new_x;
-            loc = new_loc;
-         }
-      }
+      const auto& [new_x, new_loc] = write_char(loc, x, c);
+      x = new_x;
+      loc = new_loc;
    }
    return {x, loc};
 }

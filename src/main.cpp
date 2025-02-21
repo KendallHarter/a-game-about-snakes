@@ -9,6 +9,7 @@
 
 #include "generated/bg_pal0.hpp"
 #include "generated/font.hpp"
+#include "generated/legal_text.hpp"
 #include "generated/test_map.hpp"
 #include "generated/title.hpp"
 #include "generated/title_song.hpp"
@@ -133,24 +134,50 @@ int main()
                                        .set(obj_char_mapping::one_dimensional));
             }
             const auto start_bg_tile = gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b58);
-            for (int y = 0; y < 14; ++y) {
-               std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, y * 30);
-            }
-            for (std::size_t i = 0; i < 256 / 8 * 256 / 8; ++i) {
-               for (std::size_t j = 0; j < 8; ++j) {
-                  gba::bg_char_tile_loc32(i)[j] = 0;
-               }
-            }
-            gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0x00, 0x00, 0x00);
-            gba::bg_palette_addr16(0)[1] = gba::make_gba_color(0xFF, 0xFF, 0xFF);
-            for (int i = 0; i < 14; ++i) {
-               gba::bg_palette_addr16(0)[i + 2] = gba::make_gba_color(0xFF, 0xFF, 0xFF);
+            for (int y = 2; y < screen_tile_height; ++y) {
+               std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 128 + (y - 2) * 30);
             }
             using namespace std::string_view_literals;
-            write_text(gba::bg_char_tile_loc32(0), 0, u8"0"sv);
-            write_text(gba::bg_char_tile_loc32(30), 0, u8"1"sv);
-            while (!keypad.a_pressed()) {
+            init_font();
+            gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0xFF, 0xFF, 0xFF);
+            const auto print_page_n = [&](int n) {
+               // Clear out old text
+               for (std::size_t i = 128; i < 128 + 256 / 8 * 256 / 8; ++i) {
+                  for (std::size_t j = 0; j < 8; ++j) {
+                     gba::bg_char_tile_loc32(i)[j] = 0;
+                  }
+               }
+               // Write new text
+               write_at(gba::bg_opt::screen_base_block::b58, u8"Page:", 0, 0);
+               buffer_for_unsigned_num<std::uint8_t> buf;
+               const auto res = write_num_to_buffer(1 + n, buf, u8'\0');
+               write_at(gba::bg_opt::screen_base_block::b58, res, 6, 0);
+               write_at(gba::bg_opt::screen_base_block::b58, u8'/', 6 + res.size(), 0);
+               write_num_to_buffer(std::size(legal_texts), buf, u8'\0');
+               write_at(gba::bg_opt::screen_base_block::b58, buf, 7 + res.size(), 0);
+               // Write line
+               for (int i = 0; i < screen_tile_width; ++i) {
+                  write_at(gba::bg_opt::screen_base_block::b58, '\x7F', i, 1);
+               }
+               for (const auto&& [i, text] : std::views::enumerate(legal_texts[n])) {
+                  write_text(gba::bg_char_tile_loc32(128 + i * 30), 0, text);
+               }
+            };
+            print_page_n(0);
+            int cur_sel = 0;
+            while (!keypad.a_pressed() && !keypad.b_pressed()) {
                keypad.update();
+               const auto start_sel = cur_sel;
+               if (keypad.left_pressed() || keypad.up_pressed()) {
+                  cur_sel -= 1;
+               }
+               else if (keypad.right_pressed() || keypad.down_pressed()) {
+                  cur_sel += 1;
+               }
+               cur_sel = std::clamp(cur_sel, 0, static_cast<int>(std::ssize(legal_texts)) - 1);
+               if (cur_sel != start_sel) {
+                  print_page_n(cur_sel);
+               }
             }
             goto rerun_main_loop;
          }
