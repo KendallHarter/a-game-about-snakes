@@ -20,55 +20,7 @@ pages = []
 for input_file in input_files:
    with open(input_file) as f:
       text = f.read()
-   pages.append([])
-   cur_page = pages[-1]
-   x = 0
-   y = 0
-   cur_page.append([])
-   cur_line = cur_page[-1]
-   for word in text.split(' '):
-      if cur_line != []:
-         cur_line.append(' ')
-         x += text_widths[FONT_MAPPING[' ']]
-      first_line = True
-      for line in word.splitlines():
-         word_width = 0
-         if not first_line:
-            x = 0
-            y += 1
-            if y == TEXT_HEIGHT_TILE:
-               y = 0
-               pages.append([])
-               cur_page = pages[-1]
-               cur_page.append([])
-               cur_line = cur_page[-1]
-            else:
-               cur_page.append([])
-               cur_line = cur_page[-1]
-         first_line = False
-         for c in line:
-            if c not in FONT_MAPPING:
-               sys.exit(f'Illegal character "{c}" in file "{input_file}"')
-            word_width += text_widths[FONT_MAPPING[c]]
-         if word_width > TEXT_WIDTH_PX:
-            sys.exit(f'Word "{line}" is too long ({word_width} / {TEXT_WIDTH_PX})')
-         if x + word_width > TEXT_WIDTH_PX:
-            x = 0
-            y += 1
-            if y == TEXT_HEIGHT_TILE:
-               y = 0
-               pages.append([])
-               cur_page = pages[-1]
-               cur_page.append([])
-               cur_line = cur_page[-1]
-            else:
-               cur_page.append([])
-               cur_line = cur_page[-1]
-         cur_line += line
-         x += word_width
-
-if cur_page == []:
-   del pages[-1]
+      pages.extend(common.format_var_width_text(text, text_widths, TEXT_WIDTH_PX, TEXT_HEIGHT_TILE))
 
 with open(output_file, 'w') as f:
    f.write(f'#ifndef LEGAL_FONT_HPP\n')

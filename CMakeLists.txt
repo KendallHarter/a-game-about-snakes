@@ -413,6 +413,31 @@ function(process_maps #[[map_list...]])
    )
 endfunction()
 
+# Sample processing functions
+function(process_sample sample_name start_loop_sample end_loop_sample base_midi_note output_name)
+   add_custom_command(
+      OUTPUT
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${output_name}.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_sample.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/samples_wav/${sample_name}.wav"
+         "${start_loop_sample}"
+         "${end_loop_sample}"
+         "${base_midi_note}"
+         "${output_name}"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${output_name}.hpp"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_sample.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/samples_wav/${sample_name}.wav"
+      VERBATIM
+   )
+
+   add_custom_target("${output_name}"
+      DEPENDS
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${output_name}.hpp"
+   )
+endfunction()
+
 # Process enemy graphics
 execute_process(
    COMMAND "${Python3_EXECUTABLE}"
@@ -525,17 +550,37 @@ add_custom_command(
       "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/legal_text.hpp"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General_License.md"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/acknowledgements.txt"
    DEPENDS
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/format_legal_text.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/font_mapping.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General_License.md"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/acknowledgements.txt"
 )
 
 add_custom_target(generate_legal_text
    DEPENDS
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/legal_text.hpp"
+)
+
+# Text mapping function
+add_custom_command(
+   OUTPUT
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_mapping.hpp"
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/create_font_mapping_function.py"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_mapping.hpp"
+   DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/create_font_mapping_function.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/font_mapping.py"
+)
+
+add_custom_target(generate_font_mapping
+   DEPENDS
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/font_mapping.hpp"
 )
 
 # Do main stuff
@@ -564,6 +609,8 @@ process_bitmap_image(game_over)
 
 process_screen(file_select)
 process_screen(naming_screen)
+
+process_sample("424_E's Bassoon E3" 20220 26128 64 test_sound)
 
 add_executable(a_game_about_snakes
    src/main.cpp
@@ -603,6 +650,7 @@ add_dependencies(a_game_about_snakes
    title_song
    enemy_ai_get_args
    generate_legal_text
+   generate_font_mapping
 )
 
 target_include_directories(music_tester

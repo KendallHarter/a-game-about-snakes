@@ -1,5 +1,6 @@
 #include "music_engine.hpp"
 
+#include "fixed_point.hpp"
 #include "gba.hpp"
 #include "globals.hpp"
 
@@ -8,26 +9,20 @@
 #include <cstring>
 #include <ranges>
 
-namespace {
+#include "generated/test_sound.hpp"
 
-struct instrument {
-   // all are in 1/128 seconds
-   std::int8_t max_level;
-   std::int8_t sustain_level;
-   std::int8_t attack_len;
-   std::int8_t decay_len;
-   std::int8_t release_len;
-};
+namespace {
 
 struct track_playback_data {
    std::uint16_t current_len = 0;
    std::uint16_t current_note = 0;
-   std::uint16_t wave_loc = 0;
+   std::uint32_t wave_loc = 0;
 
    void reset() noexcept
    {
       current_len = 0;
       current_note = 0;
+      wave_loc = 0;
    }
 };
 
@@ -42,44 +37,8 @@ struct song_playback_data {
    }
 };
 
-constexpr std::array<std::uint16_t, 128> step_sizes = []() {
-   constexpr auto samp_freq = 32768;
-   std::array<std::uint16_t, 128> to_ret;
-   for (std::size_t i = 0; i < to_ret.size(); ++i) {
-      // https://en.wikipedia.org/wiki/MIDI_tuning_standard
-      const auto freq = std::pow(2, (i - 69.0) / 12.0) * 440.0;
-      // I don't really know why this number is the right number
-      // since it feels like it should have to later be divided by 65536,
-      // but it works, sooooooo whatever
-      to_ret[i] = std::round(180.0 * 360.0 * freq / samp_freq);
-   }
-   return to_ret;
-}();
-
-constexpr std::array<std::int8_t, 65536> sin_values = []() {
-   std::array<std::int8_t, 65536> to_ret;
-   for (int i = 0; i < 65536; ++i) {
-      to_ret[i] = 127 * std::sin(i * 360.0 * std::numbers::pi / 180.0 / 65536.0);
-   }
-   return to_ret;
-}();
-
-// Having this be a lookup rather than calculating makes the sound not corrupt (for some reason)
-// This could be a smaller lookup table, but it's probably not worth the effort to do so
-// (I'm still not sure exactly how the step sizes work and it would involve changing that calculation)
-constexpr std::array<std::int8_t, 65536> square_values = []() {
-   std::array<std::int8_t, 65536> to_ret;
-   for (int i = 0; i < 65536; ++i) {
-      to_ret[i] = sin_values[i] >= 0 ? 127 : -127;
-   }
-   return to_ret;
-}();
-
 std::array<std::int8_t, 256> music_buffer;
 const song_data* current_song;
-
-constexpr instrument test_instr{
-   .max_level = 127, .sustain_level = 127, .attack_len = 4, .decay_len = 0, .release_len = 0};
 
 song_playback_data play_info;
 
@@ -138,50 +97,22 @@ void step_interrupt_music() noexcept
    if (current_song && !audio_is_muted) {
       // Write audio based on music
       std::array<std::uint16_t, 4> step_size{{0, 0, 0, 0}};
-      std::array<std::int8_t, 4> volumes{{0, 0, 0, 0}};
+      std::array<std::uint8_t, 4> volumes{{0, 0, 0, 0}};
 
       for (int i = 0; i < std::ssize(play_info.track_info); ++i) {
          auto& track_data = play_info.track_info[i];
          const auto& track = current_song->tracks[i];
          const auto& cur_note = track->notes[track_data.current_note];
          track_data.current_len += 1;
-         // Calculate volume
-         // We shouldn't need the decay or release sections but commenting them out causes audio corruption???
-         // GBA audio is painful
-         // clang-format off
 
-         #pragma GCC diagnostic push
-         #pragma GCC diagnostic ignored "-Wdiv-by-zero"
-         // clang-format on
          if (cur_note.is_rest()) {
             volumes[i] = 0;
          }
-         else if (track_data.current_len < test_instr.attack_len) {
-            // attack
-            const auto attack_progress = track_data.current_len;
-            volumes[i] = (test_instr.max_level * attack_progress) / test_instr.attack_len;
-         }
-         else if (track_data.current_len < test_instr.attack_len + test_instr.decay_len) {
-            // decay
-            const auto decay_progress = track_data.current_len - test_instr.attack_len;
-            const auto decay_amount = test_instr.max_level - test_instr.sustain_level;
-            volumes[i] = test_instr.max_level - (decay_amount * decay_progress) / test_instr.decay_len;
-         }
-         else if (track_data.current_len > cur_note.length - test_instr.release_len) {
-            // release
-            const auto release_progress = track_data.current_len - (cur_note.length - test_instr.release_len);
-            volumes[i]
-               = test_instr.sustain_level - (release_progress * test_instr.sustain_level) / test_instr.release_len;
-         }
          else {
-            // Otherwise we're at sustain
-            volumes[i] = test_instr.sustain_level;
+            volumes[i] = 1;
          }
-         // clang-format off
-         #pragma GCC diagnostic pop
-         // clang-format on
 
-         step_size[i] = step_sizes[cur_note.index];
+         step_size[i] = samples::test_sound::step_sizes[cur_note.index];
 
          if (track_data.current_len == cur_note.length) {
             // End of the note; step to next note
@@ -191,6 +122,8 @@ void step_interrupt_music() noexcept
             else {
                track_data.current_note += 1;
             }
+            // Reset to start of sample when new note is played
+            track_data.wave_loc = 0;
             track_data.current_len = 0;
          }
       }
@@ -200,9 +133,10 @@ void step_interrupt_music() noexcept
          for (int i = 0; i < std::ssize(step_size); ++i) {
             auto& wave_loc = play_info.track_info[i].wave_loc;
             wave_loc += step_size[i];
-            // wave_loc %= 65536;
-            const std::int8_t wave_val = square_values[wave_loc];
-            write_value += volumes[i] * wave_val / 4 / 128;
+            if (wave_loc >= samples::test_sound::end_loop) {
+               wave_loc -= (samples::test_sound::end_loop - samples::test_sound::start_loop);
+            }
+            write_value += volumes[i] * samples::test_sound::data[wave_loc >> 12] / 4;
          }
 
          s = write_value;

@@ -41,7 +41,7 @@ struct song_note {
    // A value of 255 indicates that it is a rest
    std::uint8_t index;
 
-   // The index of ADSR packet to use for this note
+   // The index of the instrument to use
    std::uint8_t instrument_index;
 
    // The length of this note

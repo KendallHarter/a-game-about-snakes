@@ -55,6 +55,74 @@ void interrupt_handler() noexcept
    }
 }
 
+void show_legal_info(gba::keypad_status& keypad) noexcept
+{
+   {
+      using namespace gba::bg_opt;
+      gba::bg0.set_options(
+         gba::bg_options{}.set(screen_size::text_256x256).set(gba::bg_opt::screen_base_block::b58).set(priority::p0));
+      gba::bg0.set_scroll(0, 0);
+   }
+   {
+      using namespace gba::lcd_opt;
+      gba::lcd.set_options(gba::lcd_options{}
+                              .set(display_bg0::on)
+                              .set(display_bg1::off)
+                              .set(display_bg2::off)
+                              .set(display_bg3::off)
+                              .set(display_obj::off)
+                              .set(bg_mode::mode_0)
+                              .set(forced_blank::off)
+                              .set(obj_char_mapping::one_dimensional));
+   }
+   const auto start_bg_tile = gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b58);
+   for (int y = 2; y < screen_tile_height; ++y) {
+      std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 128 + (y - 2) * 30);
+   }
+   using namespace std::string_view_literals;
+   init_font();
+   gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0xFF, 0xFF, 0xFF);
+   const auto print_page_n = [&](int n) {
+      // Clear out old text
+      for (std::size_t i = 128; i < 128 + 256 / 8 * 256 / 8; ++i) {
+         for (std::size_t j = 0; j < 8; ++j) {
+            gba::bg_char_tile_loc32(i)[j] = 0;
+         }
+      }
+      // Write new text
+      write_at(gba::bg_opt::screen_base_block::b58, u8"Page:", 0, 0);
+      buffer_for_unsigned_num<std::uint8_t> buf;
+      const auto res = write_num_to_buffer(1 + n, buf, u8'\0');
+      write_at(gba::bg_opt::screen_base_block::b58, res, 6, 0);
+      write_at(gba::bg_opt::screen_base_block::b58, u8'/', 6 + res.size(), 0);
+      write_num_to_buffer(std::size(legal_texts), buf, u8'\0');
+      write_at(gba::bg_opt::screen_base_block::b58, buf, 7 + res.size(), 0);
+      // Write line
+      for (int i = 0; i < screen_tile_width; ++i) {
+         write_at(gba::bg_opt::screen_base_block::b58, u8'\x7F', i, 1);
+      }
+      for (const auto&& [i, text] : std::views::enumerate(legal_texts[n])) {
+         write_text(gba::bg_char_tile_loc32(128 + i * 30), 0, text);
+      }
+   };
+   print_page_n(0);
+   int cur_sel = 0;
+   while (!keypad.a_pressed() && !keypad.b_pressed()) {
+      keypad.update();
+      const auto start_sel = cur_sel;
+      if (keypad.left_pressed() || keypad.up_pressed()) {
+         cur_sel -= 1;
+      }
+      else if (keypad.right_pressed() || keypad.down_pressed()) {
+         cur_sel += 1;
+      }
+      cur_sel = std::clamp(cur_sel, 0, static_cast<int>(std::ssize(legal_texts)) - 1);
+      if (cur_sel != start_sel) {
+         print_page_n(cur_sel);
+      }
+   }
+}
+
 } // end anonymous namespace
 
 int main()
@@ -74,7 +142,7 @@ int main()
       gba::dma3_copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::obj_palette_addr32(0));
 
       // TODO: Automate the version number with Git tags?
-      const auto start_obj = display_sprite_text(240 - 8 * 6, 160 - 8, 0, u8"v0.1.0");
+      const auto start_obj = display_sprite_text(screen_width - 8 * 4, screen_height - 8, 0, u8"v0.1");
       const auto continue_obj = display_sprite_text(80, 110, start_obj, u8"Begin game");
       const auto quick_load_obj = display_sprite_text(80, 118, continue_obj, u8"Load game");
       // Since displaying "Quick load" is conditional, do this hackish thing instead
@@ -83,10 +151,10 @@ int main()
          display_sprite_text(80, 126, quick_load_obj, u8"Quick load");
       }
       // \x04 is the arrow
-      const auto legal_obj = display_sprite_text(72, 110, arrow_obj_num + 1, u8"\x04");
-      display_sprite_text(0, 160 - 8, legal_obj, u8"L=Legal");
+      const auto legal_obj = display_sprite_text(72, 110, arrow_obj_num, u8"\x04");
+      display_sprite_text(0, 160 - 8, legal_obj, u8"L=Legal/Acknowledgements");
 
-      gba::obj arrow_obj{arrow_obj_num};
+      const gba::obj arrow_obj{arrow_obj_num};
 
       // We can't use the menu function because the text is sprite based
       const bool save_data_exists = []() {
@@ -112,81 +180,11 @@ int main()
             selection -= 1;
          }
          else if (keypad.l_pressed()) {
-            // Show legal information
-            {
-               using namespace gba::bg_opt;
-               gba::bg0.set_options(gba::bg_options{}
-                                       .set(screen_size::text_256x256)
-                                       .set(gba::bg_opt::screen_base_block::b58)
-                                       .set(priority::p0));
-               gba::bg0.set_scroll(0, 0);
-            }
-            {
-               using namespace gba::lcd_opt;
-               gba::lcd.set_options(gba::lcd_options{}
-                                       .set(display_bg0::on)
-                                       .set(display_bg1::off)
-                                       .set(display_bg2::off)
-                                       .set(display_bg3::off)
-                                       .set(display_obj::off)
-                                       .set(bg_mode::mode_0)
-                                       .set(forced_blank::off)
-                                       .set(obj_char_mapping::one_dimensional));
-            }
-            const auto start_bg_tile = gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b58);
-            for (int y = 2; y < screen_tile_height; ++y) {
-               std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 128 + (y - 2) * 30);
-            }
-            using namespace std::string_view_literals;
-            init_font();
-            gba::bg_palette_addr16(0)[0] = gba::make_gba_color(0xFF, 0xFF, 0xFF);
-            const auto print_page_n = [&](int n) {
-               // Clear out old text
-               for (std::size_t i = 128; i < 128 + 256 / 8 * 256 / 8; ++i) {
-                  for (std::size_t j = 0; j < 8; ++j) {
-                     gba::bg_char_tile_loc32(i)[j] = 0;
-                  }
-               }
-               // Write new text
-               write_at(gba::bg_opt::screen_base_block::b58, u8"Page:", 0, 0);
-               buffer_for_unsigned_num<std::uint8_t> buf;
-               const auto res = write_num_to_buffer(1 + n, buf, u8'\0');
-               write_at(gba::bg_opt::screen_base_block::b58, res, 6, 0);
-               write_at(gba::bg_opt::screen_base_block::b58, u8'/', 6 + res.size(), 0);
-               write_num_to_buffer(std::size(legal_texts), buf, u8'\0');
-               write_at(gba::bg_opt::screen_base_block::b58, buf, 7 + res.size(), 0);
-               // Write line
-               for (int i = 0; i < screen_tile_width; ++i) {
-                  write_at(gba::bg_opt::screen_base_block::b58, '\x7F', i, 1);
-               }
-               for (const auto&& [i, text] : std::views::enumerate(legal_texts[n])) {
-                  write_text(gba::bg_char_tile_loc32(128 + i * 30), 0, text);
-               }
-            };
-            print_page_n(0);
-            int cur_sel = 0;
-            while (!keypad.a_pressed() && !keypad.b_pressed()) {
-               keypad.update();
-               const auto start_sel = cur_sel;
-               if (keypad.left_pressed() || keypad.up_pressed()) {
-                  cur_sel -= 1;
-               }
-               else if (keypad.right_pressed() || keypad.down_pressed()) {
-                  cur_sel += 1;
-               }
-               cur_sel = std::clamp(cur_sel, 0, static_cast<int>(std::ssize(legal_texts)) - 1);
-               if (cur_sel != start_sel) {
-                  print_page_n(cur_sel);
-               }
-            }
+            show_legal_info(keypad);
             goto rerun_main_loop;
          }
-         if (selection < 0) {
-            selection = max_selection;
-         }
-         else if (selection > max_selection) {
-            selection = 0;
-         }
+
+         selection = std::clamp(0, selection, max_selection);
          arrow_obj.set_y(110 + selection * 8);
       }
 

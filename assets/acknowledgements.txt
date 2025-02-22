@@ -1,0 +1,4 @@
+The following programs/tools were used to create this game:
+Aseprite, Bash, CMake, C++, DevkitARM, DevkitPro, Git, MuseScore, Paint.NET, Polyphone, Python, SoX, SF2extract, Tiled, VSCode
+
+Many thanks to all those who have created or contributed to these programs and tools.

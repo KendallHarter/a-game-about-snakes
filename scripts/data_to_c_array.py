@@ -22,7 +22,7 @@ data = []
 
 match byte_size:
    case 1:
-      data = raw_data
+      data = [str(x) for x in raw_data]
    case 2:
       for low, high in common.grouped(raw_data, 2):
          value = (high << 8) | low
