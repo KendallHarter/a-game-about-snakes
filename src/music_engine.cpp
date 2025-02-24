@@ -56,6 +56,7 @@ void init_music_engine() noexcept
                                 .set(gba::sound_opt::dma_sound_a_volume::p100)
                                 .set(gba::sound_opt::dma_sound_a_timer::t0));
 
+   // Trigger the interrupt every sizeof(music_buffer) overflows of timer 0
    gba::timer1.set_options_and_reload_count(
       0x10000 - sizeof(music_buffer),
       gba::timer_options{}

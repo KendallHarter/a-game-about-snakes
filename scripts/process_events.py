@@ -3,7 +3,7 @@ import sys
 import json
 import common
 import math
-from common import to_hex_code, escape_chars
+from common import to_hex_code, escape_chars, format_var_width_text
 
 TEXT_WIDTH = 28
 TEXT_HEIGHT = 3
@@ -188,14 +188,9 @@ def process_event(event_name: str, event) -> str:
       if type(event_data) == str and event_data[0] != '{':
          for text_box in split_into_text_boxes(event_data):
             event_output += to_hex_code(EVENT_COMMANDS["display_text"][0])
-            if text_box.endswith("{no_stop}"):
-               no_stop_len = len("{no_stop}")
-               event_output += to_hex_code(len(text_box[:-no_stop_len]))
-               event_output += escape_chars(text_box[:-no_stop_len])
-            else:
-               event_output += to_hex_code(len(text_box))
-               event_output += escape_chars(text_box)
-               event_output += to_hex_code(EVENT_COMMANDS["wait_for_a"][0])
+            event_output += to_hex_code(len(text_box))
+            event_output += escape_chars(text_box)
+            event_output += to_hex_code(EVENT_COMMANDS["wait_for_a"][0])
       elif type(event_data) == list:
          event_output += process_event(event_name, event_data)
       else:
@@ -207,7 +202,9 @@ def process_event(event_name: str, event) -> str:
          if command in PSEUDO_OPS:
             psuedo_op = command
             command = PSEUDO_OPS[command]
-         event_output += to_hex_code(EVENT_COMMANDS[command][0])
+         # Stupid hackish workaround
+         if command != "yes_no":
+            event_output += to_hex_code(EVENT_COMMANDS[command][0])
          num_args = len(EVENT_COMMANDS[command]) - 1
          if num_args > 0:
             # Special case for if statements
@@ -233,11 +230,19 @@ def process_event(event_name: str, event) -> str:
                # Mark the true branch with the jump length needed
                true_branches[event_no + 1] = len_false_branch
             elif command == "yes_no":
-               len_true_branch = len(process_event(event_name, event[event_no + 1])) // 4
+               # This is super hackish but I guess it works
+               for text_box in split_into_text_boxes(event[event_no + 1][0]):
+                  event_output += to_hex_code(EVENT_COMMANDS["display_text"][0])
+                  event_output += to_hex_code(len(text_box))
+                  event_output += escape_chars(text_box)
+               # Make sure the text isn't processed twice
+               event[event_no + 1] = ''
+               event_output += to_hex_code(EVENT_COMMANDS[command][0])
+               len_true_branch = len(process_event(event_name, event[event_no + 2])) // 4
                len_true_branch += 3
                event_output += output_arg(len_true_branch, EVENT_COMMANDS[command][1])
-               len_false_branch = len(process_event(event_name, event[event_no + 2])) // 4
-               true_branches[event_no + 1] = len_false_branch
+               len_false_branch = len(process_event(event_name, event[event_no + 3])) // 4
+               true_branches[event_no + 2] = len_false_branch
             else:
                assert len(args) == num_args, f"Wrong number of parameters in event {event_name} for command {base_command}"
                for arg, arg_info in zip(args, EVENT_COMMANDS[command][1:]):

@@ -6,10 +6,17 @@ test:
   - >
     You can also force a new textbox like this.
 test2:
-  - Hey watch what I can do
-  - "{battle}(test_battle)"
-  - Wow that deserves a potion
-  - "{give_item}(potion)"
+  -
+    - "{yes_no}"
+    -
+      - "Fight?"
+    -
+      - Hey watch what I can do
+      - "{battle}(test_battle)"
+      - Wow that deserves a potion
+      - "{give_item}(potion)"
+    -
+      - "Okay"
   # - Hey this one should be different
   # - "{battle}(test_one_enemy)"
   # - Also this
@@ -30,8 +37,9 @@ test4:
           - "Please just leave me alone"
           - "{set_flag}(ran_away4)"
         -
-          - Thy heart must be overflowing with hatred{no_stop}
           - "{yes_no}"
+          -
+            - "Thy heart must be overflowing with hatred"
           -
             - "Yep"
           -
