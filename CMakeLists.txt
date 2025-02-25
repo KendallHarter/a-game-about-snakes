@@ -81,6 +81,7 @@ function(process_paletted_image_inner palette_loc input_loc output_name)
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_paletted_image.py"
          "${palette_loc}"
          "${input_loc}"
+      VERBATIM
    )
 endfunction()
 
@@ -147,6 +148,7 @@ function(process_animation animation_name #[[input_dirs...]])
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_animation.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/animations/${animation_name}.yaml"
          ${anim_depends}
+      VERBATIM
    )
 
    # Loop through the inputs and palette directories
@@ -179,6 +181,7 @@ function(process_palette_loc palette_loc output_loc palette_name)
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_palette.py"
          "${palette_loc}"
+      VERBATIM
    )
 
    add_custom_target("${palette_name}"
@@ -233,6 +236,7 @@ function(process_map map_name)
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
+      VERBATIM
    )
 
    add_custom_target("${map_name}"
@@ -250,6 +254,7 @@ function(process_screen screen_name)
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_screen.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/screens/${screen_name}.json"
+      VERBATIM
    )
 
    add_custom_target("${screen_name}"
@@ -276,6 +281,7 @@ function(process_bitmap_image image_name)
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/bitmap_to_raw.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/data_to_c_array.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bitmaps/${image_name}.png"
+      VERBATIM
    )
 
    add_custom_target("${image_name}"
@@ -340,6 +346,7 @@ add_custom_command(
    DEPENDS
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_skills.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
+   VERBATIM
 )
 
 add_custom_target(skills
@@ -361,6 +368,7 @@ add_custom_command(
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       skills
+   VERBATIM
 )
 
 add_custom_target(battles
@@ -385,6 +393,7 @@ function(process_maps #[[map_list...]])
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/create_maps_by_index.py"
          ${ARGV}
+      VERBATIM
    )
 
    add_custom_command(
@@ -403,6 +412,7 @@ function(process_maps #[[map_list...]])
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
          ${map_filename_list}
+      VERBATIM
    )
 
    add_custom_target(events
@@ -486,6 +496,7 @@ add_custom_command(
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_ai_get_args.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
+   VERBATIM
 )
 
 add_custom_target(enemy_ai_get_args
@@ -511,6 +522,7 @@ add_custom_command(
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/variable_width_font.png"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bg_pal0/palette.png"
+   VERBATIM
 )
 
 add_custom_target(generate_font_width
@@ -558,6 +570,7 @@ add_custom_command(
       "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
       "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General_License.md"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/acknowledgements.txt"
+   VERBATIM
 )
 
 add_custom_target(generate_legal_text
@@ -576,6 +589,7 @@ add_custom_command(
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/create_font_mapping_function.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/font_mapping.py"
+   VERBATIM
 )
 
 add_custom_target(generate_font_mapping
