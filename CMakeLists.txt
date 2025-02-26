@@ -665,6 +665,7 @@ add_dependencies(a_game_about_snakes
    enemy_ai_get_args
    generate_legal_text
    generate_font_mapping
+   test_sound
 )
 
 target_include_directories(music_tester

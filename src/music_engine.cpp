@@ -93,12 +93,10 @@ void set_current_song(const song_data* song) noexcept
 
 void step_interrupt_music() noexcept
 {
-   using namespace gba::dma_opt;
-
    if (current_song && !audio_is_muted) {
       // Write audio based on music
-      std::array<std::uint16_t, 4> step_size{{0, 0, 0, 0}};
-      std::array<std::uint8_t, 4> volumes{{0, 0, 0, 0}};
+      std::array<std::uint32_t, 4> step_size;
+      std::array<bool, 4> is_playing;
 
       for (int i = 0; i < std::ssize(play_info.track_info); ++i) {
          auto& track_data = play_info.track_info[i];
@@ -107,10 +105,10 @@ void step_interrupt_music() noexcept
          track_data.current_len += 1;
 
          if (cur_note.is_rest()) {
-            volumes[i] = 0;
+            is_playing[i] = false;
          }
          else {
-            volumes[i] = 1;
+            is_playing[i] = true;
          }
 
          step_size[i] = samples::test_sound::step_sizes[cur_note.index];
@@ -132,12 +130,14 @@ void step_interrupt_music() noexcept
       for (auto& s : music_buffer) {
          std::int8_t write_value = 0;
          for (int i = 0; i < std::ssize(step_size); ++i) {
-            auto& wave_loc = play_info.track_info[i].wave_loc;
-            wave_loc += step_size[i];
-            if (wave_loc >= samples::test_sound::end_loop) {
-               wave_loc -= (samples::test_sound::end_loop - samples::test_sound::start_loop);
+            if (is_playing[i]) {
+               auto& wave_loc = play_info.track_info[i].wave_loc;
+               wave_loc += step_size[i];
+               if (wave_loc >= samples::test_sound::end_loop) {
+                  wave_loc -= (samples::test_sound::end_loop - samples::test_sound::start_loop);
+               }
+               write_value += samples::test_sound::data[wave_loc >> 12] / 4;
             }
-            write_value += volumes[i] * samples::test_sound::data[wave_loc >> 12] / 4;
          }
 
          s = write_value;
@@ -148,6 +148,7 @@ void step_interrupt_music() noexcept
    }
 
    // Reset the sound
+   using namespace gba::dma_opt;
    gba::dma1.set_options(gba::dma_options{}.set(enable::off));
    gba::dma1.set_options(gba::dma_options{}
                             .set(dest_addr_cntrl::fixed)
