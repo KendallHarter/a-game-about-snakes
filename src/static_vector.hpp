@@ -15,7 +15,7 @@ struct static_vector {
 public:
    // Constructors/destructors/assignment
 
-   static_vector() noexcept : num_elements_{0} {}
+   constexpr static_vector() noexcept : num_elements_{0} {}
 
    static_vector(const static_vector& other) noexcept : num_elements_{other.num_elements_}
    {
@@ -51,7 +51,7 @@ public:
       return *this;
    }
 
-   ~static_vector() noexcept
+   constexpr ~static_vector() noexcept
       requires(std::is_trivially_destructible_v<T>)
    = default;
 
@@ -133,7 +133,9 @@ public:
    }
 
 private:
-   alignas(T) std::array<unsigned char, sizeof(T) * MaxElements> storage_;
+   union {
+      std::array<T, MaxElements> storage_;
+   };
    std::size_t num_elements_ = 0;
 };
 
