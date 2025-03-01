@@ -3,6 +3,8 @@
 
 #include "gba.hpp"
 
+#include "generated/font_width.hpp"
+
 #include "common_classes.hpp"
 #include "constants.hpp"
 #include "learn_lists.hpp"
@@ -167,6 +169,16 @@ void display_items(
    int x,
    int y,
    const std::array<std::int8_t, std::size(item_skills)>& item_counts) noexcept;
+
+/// @brief Returns the pixel width of a variable width string
+constexpr std::size_t varwidth_pixel_width(std::span<const char8_t> text) noexcept
+{
+   std::size_t len = 0;
+   for (const auto& c : text) {
+      len += font_widths[c];
+   }
+   return len;
+}
 
 template<typename... T>
 struct overload_set : T... {

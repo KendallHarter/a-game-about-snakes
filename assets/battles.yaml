@@ -2,5 +2,5 @@ test_battle:
   enemies: [test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy]
   background: test_background
 test_one_enemy:
-  enemies: [pink_snake]
+  enemies: [test_enemy]
   background: test_background

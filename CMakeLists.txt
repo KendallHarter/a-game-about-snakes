@@ -406,11 +406,13 @@ function(process_maps #[[map_list...]])
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/events.hpp"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
          ${ARGV}
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/events.yaml"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_events.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/battles.yaml"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/font_width.json"
          ${map_filename_list}
       VERBATIM
    )

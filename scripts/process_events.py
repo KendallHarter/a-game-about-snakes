@@ -4,18 +4,23 @@ import json
 import common
 import math
 from common import to_hex_code, escape_chars, format_var_width_text
+from font_mapping import FONT_MAPPING
 
 TEXT_WIDTH = 28
 TEXT_HEIGHT = 3
 
-if len(sys.argv) < 6:
-   sys.exit(f"Usage:\n{sys.argv[0]} assets_folder input_file header_output_file id_output_file map_names...")
+if len(sys.argv) < 7:
+   sys.exit(f"Usage:\n{sys.argv[0]} assets_folder input_file header_output_file id_output_file json_font_width_file map_names...")
 
 assets_folder = sys.argv[1]
 input_file = sys.argv[2]
 header_output_file = sys.argv[3]
 id_output_file = sys.argv[4]
-map_names_list = sys.argv[5:]
+width_file = sys.argv[5]
+map_names_list = sys.argv[6:]
+
+with open(width_file) as f:
+   text_widths = json.load(f)
 
 # I'd like to reuse this enum from the battles script (which is commented out)
 # But doing so is kinda really hard right now so just do this
@@ -81,7 +86,7 @@ build_flag_list(events.values())
 #     (a string instead of the dict so the name can be output)
 EVENT_COMMANDS = {
    "null": (0,),
-   "display_text": (1, 1),
+   "display_text": (1, 1, 1, 1),
    "erase_self": (2,),
    "move_player": (3, -1, -1, 1),
    "move_self": (4, -1, -1, 1),
@@ -186,10 +191,16 @@ def process_event(event_name: str, event) -> str:
          event_data = event_data[:-1]
       # Doesn't start with { and is a string, this is a textbox
       if type(event_data) == str and event_data[0] != '{':
-         for text_box in split_into_text_boxes(event_data):
+         text_pages = format_var_width_text(event_data, text_widths, TEXT_WIDTH * 8, TEXT_HEIGHT)
+         for page in text_pages:
+            while len(page) != 3:
+               page.append([])
             event_output += to_hex_code(EVENT_COMMANDS["display_text"][0])
-            event_output += to_hex_code(len(text_box))
-            event_output += escape_chars(text_box)
+            for line in page:
+               event_output += to_hex_code(len(line))
+            for line in page:
+               for c in line:
+                  event_output += common.to_hex_code(FONT_MAPPING[c])
             event_output += to_hex_code(EVENT_COMMANDS["wait_for_a"][0])
       elif type(event_data) == list:
          event_output += process_event(event_name, event_data)
@@ -231,10 +242,18 @@ def process_event(event_name: str, event) -> str:
                true_branches[event_no + 1] = len_false_branch
             elif command == "yes_no":
                # This is super hackish but I guess it works
-               for text_box in split_into_text_boxes(event[event_no + 1][0]):
+               text_pages = format_var_width_text(event[event_no + 1][0], text_widths, TEXT_WIDTH * 8, TEXT_HEIGHT)
+               assert len(text_pages) == 1, "Yes/no prompt is too long to fit in a single textbox"
+               for page in text_pages:
+                  while len(page) != 3:
+                     page.append([])
                   event_output += to_hex_code(EVENT_COMMANDS["display_text"][0])
-                  event_output += to_hex_code(len(text_box))
-                  event_output += escape_chars(text_box)
+                  for line in page:
+                     event_output += to_hex_code(len(line))
+                  for line in page:
+                     for c in line:
+                        event_output += common.to_hex_code(FONT_MAPPING[c])
+                  event_output += to_hex_code(EVENT_COMMANDS["wait_for_a"][0])
                # Make sure the text isn't processed twice
                event[event_no + 1] = ''
                event_output += to_hex_code(EVENT_COMMANDS[command][0])

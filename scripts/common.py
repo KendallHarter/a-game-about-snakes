@@ -67,14 +67,18 @@ def format_var_width_text(text: str, text_widths: list[int], pixel_width: int, t
                pages.append([])
                cur_page = pages[-1]
                cur_page.append([])
+               if len(cur_line) > 0 and cur_line[-1] == ' ':
+                  cur_line.pop()
                cur_line = cur_page[-1]
             else:
                cur_page.append([])
+               if len(cur_line) > 0 and cur_line[-1] == ' ':
+                  cur_line.pop()
                cur_line = cur_page[-1]
          first_line = False
          for c in line:
             if c not in FONT_MAPPING:
-               sys.exit(f'Illegal character "{c}"')
+               sys.exit(f'Illegal character "{c}" in line "{line}"')
             word_width += text_widths[FONT_MAPPING[c]]
          if word_width > pixel_width:
             sys.exit(f'Word "{line}" is too long ({word_width} / {pixel_width})')
@@ -86,9 +90,13 @@ def format_var_width_text(text: str, text_widths: list[int], pixel_width: int, t
                pages.append([])
                cur_page = pages[-1]
                cur_page.append([])
+               if len(cur_line) > 0 and cur_line[-1] == ' ':
+                  cur_line.pop()
                cur_line = cur_page[-1]
             else:
                cur_page.append([])
+               if len(cur_line) > 0 and cur_line[-1] == ' ':
+                  cur_line.pop()
                cur_line = cur_page[-1]
          cur_line += line
          x += word_width

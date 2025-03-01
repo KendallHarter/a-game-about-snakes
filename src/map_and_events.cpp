@@ -2,6 +2,7 @@
 
 #include "generated/bg_pal0.hpp"
 #include "generated/events.hpp"
+#include "generated/font_mapping.hpp"
 #include "generated/maps_by_index.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/obj_pal1.hpp"
@@ -15,6 +16,7 @@
 
 #include "battle.hpp"
 #include "common.hpp"
+#include "font.hpp"
 #include "globals.hpp"
 #include "learn_lists.hpp"
 #include "save_data.hpp"
@@ -637,14 +639,35 @@ void run_map(const map_load_option& opt) noexcept
          write_at(text_screen_base, to_display, text_x, text_y);
       };
 
+      static constexpr auto display_varwidth_text = [](std::array<std::span<const char8_t>, 3> text) noexcept {
+         const auto start_bg_tile = gba::bg_screen_loc16(high_priority_text_screen_base);
+         draw_text_box(text_screen_base, 0, 15, 30, 5);
+         // Clear out old text
+         for (std::size_t i = 512; i < 512 + 32 * 3; ++i) {
+            for (std::size_t j = 0; j < 8; ++j) {
+               gba::bg_char_tile_loc32(i)[j] = 0;
+            }
+         }
+         for (int y = 0; y < 3; ++y) {
+            const auto base_loc = start_bg_tile + y * 32 + 32 * (screen_tile_height - 4) + 1;
+            std::ranges::iota(base_loc, base_loc + 28, 512 + y * 30);
+         }
+         for (const auto&& [j, line] : std::views::enumerate(text)) {
+            write_text(gba::bg_char_tile_loc32(512 + j * 30), 0, line);
+         }
+      };
+
       for (int i = 0; i < std::ssize(event); ++i) {
          switch (event[i]) {
          case events::null: break;
 
          case events::display_text: {
-            const auto [num_chars] = events::get_args<events::display_text>(i, event);
-            display_text_box({&event[i + 1], num_chars});
-            i += num_chars;
+            const auto [l1_len, l2_len, l3_len] = events::get_args<events::display_text>(i, event);
+            display_varwidth_text(
+               {{{&event[i + 1], l1_len},
+                 {&event[i + 1 + l1_len], l2_len},
+                 {&event[i + 1 + l1_len + l2_len], l3_len}}});
+            i += l1_len + l2_len + l3_len;
          } break;
 
          case events::erase_self: {
@@ -782,21 +805,42 @@ void run_map(const map_load_option& opt) noexcept
          } break;
 
          case events::give_item: {
+            // TODO: Rewrite this to use varwidth font
             const auto [item_index] = events::get_args<events::give_item>(i, event);
 
             // Get max item name length for setting up a buffer
-            static constexpr auto item_names = item_skills | std::views::transform([](skill_indexes i) {
-                                                  const auto name = skills[std::to_underlying(i)].name;
-                                                  return std::span{name, static_cast<std::size_t>(u8strlen(name))};
-                                               });
+            // This is kind of a pain but it's needed
+            static constexpr auto item_names =
+               []<std::size_t... I>(std::index_sequence<I...>) -> std::array<std::span<const char8_t>, sizeof...(I)>
+            {
+               static constexpr auto handle_single = []<std::size_t Index>() -> std::span<const char8_t> {
+                  static constexpr auto name = skills[std::to_underlying(item_skills[Index])].name;
+                  // dumb workaround thing
+                  static constexpr auto array_name = []() {
+                     std::array<char8_t, static_cast<std::size_t>(u8strlen(name))> to_ret;
+                     std::ranges::copy_n(name, to_ret.size(), to_ret.begin());
+                     return to_varwidth_font(to_ret);
+                  }();
+                  return {array_name};
+               };
+
+               return { handle_single.template operator()<I>()... };
+            }
+            (std::make_index_sequence<std::size(item_skills)>{});
+
             static constexpr auto name_lens
                = item_names | std::views::transform([](const auto& name) { return name.size(); });
             static constexpr auto max_item_len = *std::ranges::max_element(name_lens);
+            static constexpr auto pixel_lens
+               = item_names | std::views::transform([](const auto& name) { return varwidth_pixel_width(name); });
+            static constexpr auto max_item_pixel_len = *std::ranges::max_element(pixel_lens);
 
-            static constexpr auto start_obtain_message = make_span(u8"Obtained a ");
-            static constexpr auto end_obtain_message = make_span(u8".");
-            static constexpr auto start_full_message = make_span(u8"Would have obtained a\n");
-            static constexpr auto end_full_message = make_span(u8", but the\ninventory is full.");
+            static constexpr auto start_obtain_message = to_varwidth_font(u8"Obtained a ");
+            static constexpr auto end_obtain_message = to_varwidth_font(u8".");
+            static constexpr auto start_full_message = to_varwidth_font(u8"Would have obtained a");
+            static constexpr auto end_full_message = to_varwidth_font(u8",");
+            static constexpr auto second_line_obtain_message = std::array<char8_t, 0>{{}};
+            static constexpr auto second_line_full_message = to_varwidth_font(u8"but the inventory is full.");
 
             static constexpr std::span<const char8_t> start_messages[]{start_obtain_message, start_full_message};
             static constexpr std::span<const char8_t> end_messages[]{end_obtain_message, end_full_message};
@@ -819,17 +863,17 @@ void run_map(const map_load_option& opt) noexcept
                return {buffer.begin(), end_loc.out};
             };
 
-            const auto buf_span = [&]() {
+            const auto spans = [&]() -> std::pair<std::span<const char8_t>, std::span<const char8_t>> {
                if (current_data.items_owned[std::to_underlying(item_index)] != max_item_limit) {
                   current_data.items_owned[std::to_underlying(item_index)] += 1;
-                  return write_to_buffer(start_obtain_message, end_obtain_message);
+                  return {write_to_buffer(start_obtain_message, end_obtain_message), second_line_obtain_message};
                }
                else {
-                  return write_to_buffer(start_full_message, end_full_message);
+                  return {write_to_buffer(start_full_message, end_full_message), second_line_full_message};
                }
             }();
 
-            display_text_box(buf_span);
+            display_varwidth_text({{spans.first, spans.second, {}}});
             keypad.update();
             while (!keypad.a_pressed() && !keypad.r_held()) {
                if (keypad.soft_reset_buttons_held()) {
@@ -842,6 +886,7 @@ void run_map(const map_load_option& opt) noexcept
       }
       // End of event; clear the text box
       clear_screen(text_screen_base);
+      clear_screen(high_priority_text_screen_base);
       return standard_ending{};
    };
 
