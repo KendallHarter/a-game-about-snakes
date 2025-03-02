@@ -71,8 +71,8 @@ struct save_data {
    // Items, Skills, and Magic
    std::array<std::int8_t, std::size(item_skills)> items_bought{{0, 0, 0, 0}};
    std::array<std::int8_t, std::size(item_skills)> items_owned{{0, 0, 0, 0}};
-   bitset<std::size(skill_skills)> skills_learned{};
-   bitset<std::size(magic_skills)> magic_learned{};
+   std::array<bitset<std::size(skill_skills)>, 4> skills_learned{};
+   std::array<bitset<std::size(magic_skills)>, 4> magic_learned{};
    // Memory cursors for battles
    std::array<std::int8_t, 4> battle_memory_cursor = default_cursor_memory;
    std::array<std::int8_t, 4> attack_memory_cursor = default_target_cursor_memory;

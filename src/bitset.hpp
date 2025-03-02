@@ -3,8 +3,10 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
+#include <ranges>
 
 // This is used instead of std::bitset so that the underlying bits
 // can be written/read as raw data
@@ -27,11 +29,16 @@ public:
       data_[loc] &= ~(1 << shift_no);
    }
 
-   constexpr bool is_set(std::size_t bit_no) noexcept
+   constexpr bool is_set(std::size_t bit_no) const noexcept
    {
       const auto loc = bit_no / 32;
       const auto shift_no = bit_no - loc * 32;
       return data_[loc] & (1 << shift_no);
+   }
+
+   constexpr std::size_t count() const noexcept
+   {
+      return std::ranges::fold_left(data_, std::size_t{0}, [](auto sum, auto val) { return sum + std::popcount(val); });
    }
 
    constexpr std::uint32_t* data() noexcept { return &data_[0]; }

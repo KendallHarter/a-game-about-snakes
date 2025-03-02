@@ -1048,6 +1048,7 @@ battle_result do_battle(events::battle_names battle) noexcept
             [](std::int8_t) {
                static gba::keypad_status keypad;
                keypad.update();
+               // pass when L is pressed
                if (keypad.l_pressed()) {
                   return should_exit::yes;
                }

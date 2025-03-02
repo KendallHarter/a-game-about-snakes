@@ -41,8 +41,8 @@ with open(output_file, 'w') as f:
       MULTIPLIERS = {
          (4, 3, 'atk_mult'),
          (4, 3, 'def_mult'),
-         (4, 4, 'hit_mult'),
-         (4, 4, 'evade_mult'),
+         (4, 3, 'hit_mult'),
+         (4, 3, 'evade_mult'),
          (2, 3, 'speed_mult'),
          (3, 5, 'min_random_mult'),
          (3, 5, 'max_random_mult'),
@@ -95,7 +95,7 @@ with open(output_file, 'w') as f:
             | (static_cast<std::uint8_t>({skill["speed_mult"]} * 8) << 3),
          .targetting_type = target_type::{skill["target_type"]},
          .mp_cost = {skill["mp_cost"]},
-         .gold_cost = {skill["gold_cost"]},
+         .exp_cost = {skill["exp_cost"]},
          .name = {skill_name},
          .description = {skill_desc},
       }},''')

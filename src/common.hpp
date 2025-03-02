@@ -163,12 +163,28 @@ std::array<char8_t, 7> attack_defense_mult_to_char(attack_defense_mult multiplie
 ///    3 from the longest decimal, .125
 std::array<char8_t, 5> speed_mult_to_char(speed_mult multiplier) noexcept;
 
+/// @brief Writes a space led hit_evade_mult to an array and returns it
+///
+/// The max length is the same as the attack_defense_mult
+inline std::array<char8_t, 7> hit_evade_mult_to_char(hit_evade_mult multiplier) noexcept
+{
+   return attack_defense_mult_to_char(attack_defense_mult{attack_defense_mult::from_raw, multiplier.value_});
+}
+
 /// @brief Displays item names and quantities at the given location
 void display_items(
    gba::bg_opt::screen_base_block loc,
    int x,
    int y,
    const std::array<std::int8_t, std::size(item_skills)>& item_counts) noexcept;
+
+/// @brief Writes skill multiplier information to the specified location
+void write_skill_mults(
+   gba::bg_opt::screen_base_block screen_loc, int x_loc, int start_y_loc, skill_indexes index) noexcept;
+
+/// @brief Writes secondary skill information to the specified location
+void write_skill_secondary(
+   gba::bg_opt::screen_base_block screen_loc, int x_loc, int start_y_loc, skill_indexes index) noexcept;
 
 /// @brief Returns the pixel width of a variable width string
 constexpr std::size_t varwidth_pixel_width(std::span<const char8_t> text) noexcept

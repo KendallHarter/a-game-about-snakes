@@ -3,12 +3,14 @@
 #include "generated/bg_pal0.hpp"
 #include "generated/events.hpp"
 #include "generated/font_mapping.hpp"
+#include "generated/learn_skills.hpp"
 #include "generated/maps_by_index.hpp"
 #include "generated/obj_pal0.hpp"
 #include "generated/obj_pal1.hpp"
 #include "generated/obj_pal2.hpp"
 #include "generated/obj_pal3.hpp"
 #include "generated/obj_pal4.hpp"
+#include "generated/set_skills.hpp"
 #include "generated/skills.hpp"
 #include "generated/snake_walk.hpp"
 #include "generated/test_tileset.hpp"
@@ -268,7 +270,282 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
    }
 }
 
-using character_menu_func = should_soft_reset (*)(gba::keypad_status&, int);
+// The callback takes the minimum viewable option on the screen and then the selection on the screen
+// It is called each time the cursor changes position
+using update_display_callback = void (*)(std::int8_t, std::int8_t) noexcept;
+
+// This is... really not that great but I guess it works
+// Returns the relative position and not the aboslute (should probably change that/rewrite this...)
+std::pair<int, int> do_scrolling_menu(
+   gba::keypad_status& keypad,
+   int x,
+   int y,
+   std::int8_t* selection_memory,
+   std::int8_t max_selection,
+   int page_size,
+   update_display_callback update_display) noexcept
+{
+   std::int8_t default_selection = 0;
+   if (!selection_memory) {
+      selection_memory = &default_selection;
+   }
+   auto& selection = *selection_memory;
+   std::int8_t min_on_screen = *selection_memory;
+   update_display(min_on_screen, *selection_memory);
+   write_at(text_screen_base, arrow_with_background, x, y);
+   keypad.update();
+   while (true) {
+      keypad.update();
+      if (keypad.a_pressed()) {
+         return {selection - min_on_screen, selection};
+      }
+      else if (keypad.b_pressed()) {
+         return {menu_choice::b_pressed, -1};
+      }
+      else if (keypad.soft_reset_buttons_held()) {
+         return {menu_choice::soft_reset_pressed, -1};
+      }
+
+      const auto start_sel = selection;
+      if (keypad.down_pressed()) {
+         selection += 1;
+      }
+      else if (keypad.up_pressed()) {
+         selection -= 1;
+      }
+      // TODO: Handle page scrolling with L/R
+      selection = std::clamp(selection, std::int8_t{0}, max_selection);
+      if (start_sel != selection) {
+         // erase old arrow
+         write_at(text_screen_base, u8' ', x, y + start_sel - min_on_screen);
+         if (selection >= min_on_screen + page_size) {
+            // scroll down
+            min_on_screen += 1;
+         }
+         else if (selection < min_on_screen) {
+            // scroll up
+            min_on_screen -= 1;
+         }
+         // draw new arrow
+         write_at(text_screen_base, arrow_with_background, x, y + selection - min_on_screen);
+         update_display(min_on_screen, selection);
+      }
+   }
+}
+
+// TODO: Remove the templated-ness of this?
+template<std::size_t N>
+should_soft_reset set_skills(
+   gba::keypad_status& keypad,
+   int player_choice,
+   std::array<std::array<skill_indexes, max_skills_per_char>, 4>& skill_list,
+   const bitset<N>& learned_skills,
+   std::span<const skill_indexes> learn_set) noexcept
+{
+   std::int8_t first_choice_memory = 0;
+   std::int8_t scrolling_menu_memory = 0;
+   while (true) {
+      // do within the loop to clear out old arrows
+      copy_screen(screens::set_skills, text_screen_base);
+      for (const auto&& [i, index] : std::views::enumerate(skill_list[player_choice])) {
+         const char8_t* const name = [&]() {
+            if (index == skill_indexes::attack) {
+               return u8"(none)";
+            }
+            return skills[std::to_underlying(index)].name;
+         }();
+         write_at(text_screen_base, name, 2, 1 + i);
+      }
+      // unfortunate statics but whatareyagonnado
+      constinit static std::array<std::array<skill_indexes, max_skills_per_char>, 4>* static_skill_list = nullptr;
+      constinit static int static_player_choice = 0;
+      constinit static bitset<N> static_known_skills{};
+      constinit static std::span<const skill_indexes> static_learn_set{};
+      static_skill_list = &skill_list;
+      static_player_choice = player_choice;
+      static_known_skills = learned_skills;
+      static_learn_set = learn_set;
+      const auto skill_slot = do_selection(
+         text_screen_base, 1, 1, menu_back_out::allowed, 4, &first_choice_memory, 1, [](std::int8_t selection) {
+            const auto index = (*static_skill_list)[static_player_choice][selection];
+            if (index != skill_indexes::attack) {
+               write_skill_mults(text_screen_base, 7, 13, index);
+            }
+            else {
+               // Clear out old skill mults
+               for (int y = 0; y < 5; ++y) {
+                  write_at(text_screen_base, u8"       ", 7, 13 + y);
+               }
+               write_at(text_screen_base, u8"      ", 8, 13 + 5);
+            }
+            return should_exit::no;
+         });
+      if (skill_slot == menu_choice::b_pressed) {
+         return should_soft_reset::no;
+      }
+      else if (skill_slot == menu_choice::soft_reset_pressed) {
+         return should_soft_reset::yes;
+      }
+      else {
+         const auto num_skills_known = learned_skills.count();
+         if (num_skills_known > 0) {
+            // more static :/
+            static static_vector<skill_indexes, 4> skills_in_menu{};
+            constinit static std::size_t static_num_skills_known{};
+            static_num_skills_known = num_skills_known;
+            const auto [res, absolute] = do_scrolling_menu(
+               keypad,
+               1,
+               7,
+               &scrolling_menu_memory,
+               num_skills_known - 1,
+               4,
+               [](std::int8_t lowest_selection, std::int8_t cur_selection) noexcept {
+                  // Find the first 4 learned skills (is there a better way to do this???)
+                  // Probably just generate a static_array with all the skills once rather than do this each time...
+                  skills_in_menu.clear();
+                  for (std::size_t i = lowest_selection; i < N; ++i) {
+                     if (static_known_skills.is_set(i)) {
+                        skills_in_menu.push_back(static_learn_set[i]);
+                        if (skills_in_menu.size() == skills_in_menu.max_size()) {
+                           break;
+                        }
+                     }
+                  }
+                  // Write skill names
+                  for (int y = 0; y < std::ssize(skills_in_menu); ++y) {
+                     write_at(text_screen_base, skills[std::to_underlying(skills_in_menu[y])].name, 2, 7 + y);
+                  }
+                  // Clear up/down arrows (don't use write_at because it truncates to char8_t)
+                  gba::bg_screen_loc16(text_screen_base)[14 + 6 * 32] = message_box::top_middle;
+                  gba::bg_screen_loc16(text_screen_base)[14 + 11 * 32] = message_box::bottom_middle;
+                  // Write up/down arrows, if appropriate
+                  if (lowest_selection > 0) {
+                     gba::bg_screen_loc16(text_screen_base)[14 + 6 * 32]
+                        = gba::make_tile(u8'`', 0, gba::obj_opt::vflip::enable, gba::obj_opt::hflip::disable);
+                  }
+                  if (lowest_selection + 4 < static_cast<int>(static_num_skills_known)) {
+                     gba::bg_screen_loc16(text_screen_base)[14 + 11 * 32] = u8'`';
+                  }
+                  // Clear out old skill mults
+                  for (int y = 0; y < 5; ++y) {
+                     write_at(text_screen_base, u8"       ", 22, 13 + y);
+                  }
+                  write_at(text_screen_base, u8"      ", 23, 13 + 5);
+                  write_skill_mults(text_screen_base, 22, 13, skills_in_menu[cur_selection - lowest_selection]);
+               });
+            (void)absolute;
+            if (res == menu_choice::b_pressed) {
+               // do nothing
+            }
+            else if (res == menu_choice::soft_reset_pressed) {
+               return should_soft_reset::yes;
+            }
+            else {
+               // assign the skill to the slot
+               skill_list[player_choice][skill_slot] = skills_in_menu[res];
+            }
+         }
+      }
+   }
+}
+
+// TODO: Remove the templated-ness of this?
+template<std::size_t N>
+should_soft_reset learn_skills(
+   gba::keypad_status& keypad,
+   int player_choice,
+   bitset<N>& learned_skills,
+   std::span<const skill_indexes> learn_set) noexcept
+{
+   std::int8_t scrolling_menu_memory = 0;
+   while (true) {
+      copy_screen(screens::learn_skills, text_screen_base);
+      // I'm REALLY not liking all this static... maybe consider turning do_scrolling_menu into taking a function object
+      // instead of pointer?
+      constinit static bitset<N>* static_learned_skills_ptr{};
+      constinit static std::span<const skill_indexes> static_learn_set{};
+      constinit static int static_player_choice{};
+      static static_vector<skill_indexes, 7> skills_in_menu{};
+      static_learned_skills_ptr = &learned_skills;
+      static_learn_set = learn_set;
+      static_player_choice = player_choice;
+      const auto [res, absolute] = do_scrolling_menu(
+         keypad,
+         1,
+         4,
+         &scrolling_menu_memory,
+         N - 1,
+         std::ssize(skills_in_menu),
+         [](std::int8_t lowest_selection, std::int8_t cur_selection) noexcept {
+            skills_in_menu.clear();
+            for (std::size_t i = lowest_selection; i < N; ++i) {
+               skills_in_menu.push_back(static_learn_set[i]);
+               if (skills_in_menu.size() == skills_in_menu.max_size()) {
+                  break;
+               }
+            }
+            // Write skill names
+            for (int y = 0; y < std::ssize(skills_in_menu); ++y) {
+               write_at(text_screen_base, u8"                          ", 2, 4 + y);
+               if (static_learned_skills_ptr->is_set(lowest_selection + y)) {
+                  write_at(text_screen_base, u8'*', 2, 4 + y);
+               }
+               write_at(text_screen_base, skills[std::to_underlying(skills_in_menu[y])].name, 3, 4 + y);
+            }
+            // Write skill description
+            draw_text_box(text_screen_base, 0, 0, screen_tile_width, 3);
+            const auto skill_desc
+               = skills[std::to_underlying(skills_in_menu[cur_selection - lowest_selection])].description;
+            if (skill_desc) {
+               write_at(text_screen_base, skill_desc, 1, 1);
+            }
+            // Write skill info for current skill
+            for (int y = 0; y < 5; ++y) {
+               write_at(text_screen_base, u8"       ", 7, 13 + y);
+            }
+            write_at(text_screen_base, u8"      ", 8, 13 + 5);
+            write_skill_mults(text_screen_base, 7, 13, skills_in_menu[cur_selection - lowest_selection]);
+            // Write secondary info
+            for (int y = 0; y < 6; ++y) {
+               write_at(text_screen_base, u8"     ", 24, 13 + y);
+            }
+            write_at(text_screen_base, u8"      ", 16, 14);
+            write_skill_secondary(text_screen_base, 25, 13, skills_in_menu[cur_selection - lowest_selection]);
+            // Experience
+            buffer_for_unsigned_num<std::remove_reference_t<decltype(current_data.player_exp[0])>> exp_buf;
+            write_num_to_buffer(current_data.player_exp[static_player_choice], exp_buf, u8' ');
+            write_at(text_screen_base, exp_buf, 19, 17);
+            // Clear up/down arrows (don't use write_at because it truncates to char8_t)
+            gba::bg_screen_loc16(text_screen_base)[14 + 3 * 32] = message_box::top_middle;
+            gba::bg_screen_loc16(text_screen_base)[14 + 11 * 32] = message_box::bottom_middle;
+            // Write up/down arrows, if appropriate
+            if (lowest_selection > 0) {
+               gba::bg_screen_loc16(text_screen_base)[14 + 3 * 32]
+                  = gba::make_tile(u8'`', 0, gba::obj_opt::vflip::enable, gba::obj_opt::hflip::disable);
+            }
+            if (lowest_selection + std::ssize(skills_in_menu) < static_cast<int>(N)) {
+               gba::bg_screen_loc16(text_screen_base)[14 + 11 * 32] = u8'`';
+            }
+         });
+      if (res == menu_choice::b_pressed) {
+         return should_soft_reset::no;
+      }
+      else if (res == menu_choice::soft_reset_pressed) {
+         return should_soft_reset::yes;
+      }
+      else {
+         // learn the skill if possible
+         const auto& to_learn = skills[std::to_underlying(skills_in_menu[res])];
+         if (to_learn.exp_cost <= current_data.player_exp[player_choice]) {
+            current_data.player_exp[player_choice] -= to_learn.exp_cost;
+            learned_skills.set(absolute);
+         }
+      }
+   }
+}
+
+using character_menu_func = should_soft_reset (*)(gba::keypad_status&, int) noexcept;
 should_soft_reset do_character_menu(
    gba::keypad_status& keypad, std::int8_t* cursor_memory, character_menu_func after_selection) noexcept
 {
@@ -632,14 +909,9 @@ void run_map(const map_load_option& opt) noexcept
          wait_one_frame();
       };
 
-      static constexpr auto display_text_box = [](std::span<const char8_t> to_display) noexcept {
+      static constexpr auto display_varwidth_text = [](std::array<std::span<const char8_t>, 3> text) noexcept {
          // Clear out yes/no prompt and anything else potentially there (256 / 8 tiles, 15 lines, 16-bits per tile)
          std::ranges::fill_n(gba::bg_screen_loc32(text_screen_base), ((256 / 8) * 15) / 2, 0);
-         draw_text_box(text_screen_base, 0, 15, 30, 5);
-         write_at(text_screen_base, to_display, text_x, text_y);
-      };
-
-      static constexpr auto display_varwidth_text = [](std::array<std::span<const char8_t>, 3> text) noexcept {
          const auto start_bg_tile = gba::bg_screen_loc16(high_priority_text_screen_base);
          draw_text_box(text_screen_base, 0, 15, 30, 5);
          // Clear out old text
@@ -828,12 +1100,10 @@ void run_map(const map_load_option& opt) noexcept
             }
             (std::make_index_sequence<std::size(item_skills)>{});
 
-            static constexpr auto name_lens
-               = item_names | std::views::transform([](const auto& name) { return name.size(); });
-            static constexpr auto max_item_len = *std::ranges::max_element(name_lens);
-            static constexpr auto pixel_lens
-               = item_names | std::views::transform([](const auto& name) { return varwidth_pixel_width(name); });
-            static constexpr auto max_item_pixel_len = *std::ranges::max_element(pixel_lens);
+            static constexpr auto max_item_len
+               = std::ranges::max(item_names | std::views::transform([](const auto& name) { return name.size(); }));
+            static constexpr auto max_item_pixel_len = std::ranges::max(
+               item_names | std::views::transform([](const auto& name) { return varwidth_pixel_width(name); }));
 
             static constexpr auto start_obtain_message = to_varwidth_font(u8"Obtained a ");
             static constexpr auto end_obtain_message = to_varwidth_font(u8".");
@@ -844,6 +1114,13 @@ void run_map(const map_load_option& opt) noexcept
 
             static constexpr std::span<const char8_t> start_messages[]{start_obtain_message, start_full_message};
             static constexpr std::span<const char8_t> end_messages[]{end_obtain_message, end_full_message};
+
+            static constexpr auto longest_text_pixel_len = std::ranges::max(
+               std::views::zip(start_messages, end_messages) | std::views::transform([](const auto& messages) {
+                  return varwidth_pixel_width(std::get<0>(messages)) + varwidth_pixel_width(std::get<1>(messages));
+               }));
+
+            static_assert(longest_text_pixel_len + max_item_pixel_len <= screen_width);
 
             static constexpr auto max_start_message_size
                = std::ranges::max_element(start_messages, {}, [](const auto& s) { return s.size(); })->size();
@@ -890,10 +1167,12 @@ void run_map(const map_load_option& opt) noexcept
       return standard_ending{};
    };
 
-   // Run init events
-   for (auto& walk : event_walkers) {
-      // We ignore what happens in here (for now?)
-      (void)handle_event(events::data[walk.base->init_event_index], &walk);
+   // Run init events (only when not loading from files)
+   if (std::holds_alternative<load_map>(opt)) {
+      for (auto& walk : event_walkers) {
+         // We ignore what happens in here (for now?)
+         (void)handle_event(events::data[walk.base->init_event_index], &walk);
+      }
    }
 
    std::int8_t start_menu_default_choice = 0;
@@ -955,6 +1234,59 @@ void run_map(const map_load_option& opt) noexcept
                }
             } break;
 
+            case set_skills_opt: {
+               if (
+                  do_character_menu(
+                     keypad,
+                     &char_cursor_memory,
+                     [](gba::keypad_status& k, int i) noexcept {
+                        return set_skills(
+                           k, i, current_data.player_skills, current_data.skills_learned[i], skill_skills);
+                     })
+                  == should_soft_reset::yes) {
+                  return;
+               }
+            } break;
+
+            case set_magic_opt: {
+               if (
+                  do_character_menu(
+                     keypad,
+                     &char_cursor_memory,
+                     [](gba::keypad_status& k, int i) noexcept {
+                        return set_skills(k, i, current_data.player_magic, current_data.magic_learned[i], magic_skills);
+                     })
+                  == should_soft_reset::yes) {
+                  return;
+               }
+            } break;
+
+            case learn_skills_opt: {
+               if (
+                  do_character_menu(
+                     keypad,
+                     &char_cursor_memory,
+                     [](gba::keypad_status& k, int i) noexcept {
+                        return learn_skills(k, i, current_data.skills_learned[i], skill_skills);
+                     })
+                  == should_soft_reset::yes) {
+                  return;
+               }
+            } break;
+
+            case learn_magic_opt: {
+               if (
+                  do_character_menu(
+                     keypad,
+                     &char_cursor_memory,
+                     [](gba::keypad_status& k, int i) noexcept {
+                        return learn_skills(k, i, current_data.magic_learned[i], magic_skills);
+                     })
+                  == should_soft_reset::yes) {
+                  return;
+               }
+            } break;
+
             case save_opt: {
                const auto save_choice = select_save_file(file_must_exist::no);
                if (save_choice == menu_choice::b_pressed) {
@@ -966,6 +1298,35 @@ void run_map(const map_load_option& opt) noexcept
                else {
                   do_save(current_data);
                   save_to_file(current_data, save_choice);
+                  {
+                     using namespace gba::bg_opt;
+                     gba::bg0.set_options(
+                        gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p1));
+                     gba::bg0.set_scroll(0, 0);
+                     gba::bg1.set_options(gba::bg_options{}
+                                             .set(screen_size::text_256x256)
+                                             .set(high_priority_text_screen_base)
+                                             .set(priority::p0));
+                     gba::bg1.set_scroll(0, 0);
+                  }
+                  {
+                     using namespace gba::lcd_opt;
+                     gba::lcd.set_options(gba::lcd_options{}
+                                             .set(display_bg0::on)
+                                             .set(display_bg1::on)
+                                             .set(bg_mode::mode_0)
+                                             .set(forced_blank::off));
+                  }
+                  clear_screen(high_priority_text_screen_base);
+                  draw_text_box(
+                     high_priority_text_screen_base, screen_tile_width / 2 - 4, screen_tile_height / 2 - 3, 8, 3);
+                  write_at(
+                     high_priority_text_screen_base, u8"Saved!", screen_tile_width / 2 - 3, screen_tile_height / 2 - 2);
+                  keypad.update();
+                  keypad.update();
+                  while (!keypad.a_pressed()) {
+                     keypad.update();
+                  }
                }
                disable_screen();
                init();

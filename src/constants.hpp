@@ -58,22 +58,22 @@ template<std::unsigned_integral T>
 using buffer_for_unsigned_num
    = std::array<char8_t, static_cast<std::size_t>(std::ceil(std::log10(std::numeric_limits<T>::max())))>;
 
-inline constexpr auto arrow_with_background = '\x04';
-inline constexpr auto arrow_hollow_background = '\x05';
-inline constexpr auto arrow_no_background = '\x06';
-inline constexpr auto arrow_hollow_no_background = '\x07';
-inline constexpr auto damage_numbers_start = '\x08';
-inline constexpr auto healing_numbers_start = '\x12';
-inline constexpr auto miss_graphics_start = '\x1C';
+inline constexpr auto arrow_with_background = u8'\x04';
+inline constexpr auto arrow_hollow_background = u8'\x05';
+inline constexpr auto arrow_no_background = u8'\x06';
+inline constexpr auto arrow_hollow_no_background = u8'\x07';
+inline constexpr auto damage_numbers_start = u8'\x08';
+inline constexpr auto healing_numbers_start = u8'\x12';
+inline constexpr auto miss_graphics_start = u8'\x1C';
 inline constexpr auto battle_graphics_length = (miss_graphics_start + 3) - damage_numbers_start;
 
 namespace message_box {
 
-inline constexpr auto top_left = '\x01';
-inline constexpr auto top_middle = '\x02';
+inline constexpr auto top_left = u8'\x01';
+inline constexpr auto top_middle = u8'\x02';
 inline constexpr auto top_right
    = gba::make_tile(top_left, 0, gba::obj_opt::vflip::disable, gba::obj_opt::hflip::enable);
-inline constexpr auto side_left = '\x03';
+inline constexpr auto side_left = u8'\x03';
 inline constexpr auto side_right
    = gba::make_tile(side_left, 0, gba::obj_opt::vflip::disable, gba::obj_opt::hflip::enable);
 inline constexpr auto bottom_left

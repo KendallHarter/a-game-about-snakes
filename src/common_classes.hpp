@@ -219,7 +219,7 @@ enum struct target_type : std::int8_t {
 };
 
 using attack_defense_mult = fixed_point<4, 3>;
-using hit_evade_mult = unsigned_fixed_point<4, 4>;
+using hit_evade_mult = unsigned_fixed_point<4, 3>;
 using speed_mult = unsigned_fixed_point<2, 3>;
 using damage_mult = unsigned_fixed_point<3, 5>;
 
@@ -234,7 +234,7 @@ struct skill {
    std::uint8_t default_targetting_and_dead_targetting_and_speed_mult;
    target_type targetting_type;
    std::uint16_t mp_cost;
-   std::uint32_t gold_cost;
+   std::uint16_t exp_cost;
    const char8_t* name;
    const char8_t* description;
 

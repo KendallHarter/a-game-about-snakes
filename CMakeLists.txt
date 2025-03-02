@@ -625,6 +625,8 @@ process_bitmap_image(game_over)
 
 process_screen(file_select)
 process_screen(naming_screen)
+process_screen(set_skills)
+process_screen(learn_skills)
 
 process_sample("424_E's Bassoon E3" 20220 26128 64 test_sound)
 
@@ -662,7 +664,7 @@ add_dependencies(a_game_about_snakes
    battle_backgrounds
    battles
    game_over title
-   file_select naming_screen
+   file_select naming_screen set_skills learn_skills
    title_song
    enemy_ai_get_args
    generate_legal_text

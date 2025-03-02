@@ -253,7 +253,6 @@ def process_event(event_name: str, event) -> str:
                   for line in page:
                      for c in line:
                         event_output += common.to_hex_code(FONT_MAPPING[c])
-                  event_output += to_hex_code(EVENT_COMMANDS["wait_for_a"][0])
                # Make sure the text isn't processed twice
                event[event_no + 1] = ''
                event_output += to_hex_code(EVENT_COMMANDS[command][0])

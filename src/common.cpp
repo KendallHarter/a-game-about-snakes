@@ -513,11 +513,11 @@ std::array<char8_t, 7> attack_defense_mult_to_char(attack_defense_mult multiplie
       ' ');
    // There's probably a better way of doing this, but this works
    if (multiplier.is_negative()) {
-      int loc = 0;
-      while (to_ret[loc] == ' ') {
-         loc += 1;
+      int loc = std::ssize(to_ret);
+      while (to_ret[loc] != u8' ') {
+         loc -= 1;
       }
-      to_ret[loc - 1] = '-';
+      to_ret[loc] = u8'-';
    }
    return to_ret;
 }
@@ -556,4 +556,60 @@ void display_items(
       write_at(loc, 'x', x + 2, y + i);
       write_at(loc, opt, x + 4, y + i);
    }
+}
+
+void write_skill_mults(
+   gba::bg_opt::screen_base_block screen_loc, int x_loc, int start_y_loc, skill_indexes index) noexcept
+{
+   const auto& skill = skills[std::to_underlying(index)];
+   for (const auto&& [i, mult] : std::views::enumerate(std::array{skill.attack_multiplier, skill.defense_multiplier})) {
+      const auto str = attack_defense_mult_to_char(mult);
+      write_at(screen_loc, str, x_loc, start_y_loc + i);
+   }
+   for (const auto&& [i, mult] : std::views::enumerate(std::array{skill.hit_multiplier, skill.evade_multiplier})) {
+      const auto str = hit_evade_mult_to_char(mult);
+      write_at(screen_loc, str, x_loc, start_y_loc + 2 + i);
+   }
+   const auto str = speed_mult_to_char(skill.speed_multiplier());
+   write_at(screen_loc, str, x_loc + 2, start_y_loc + 4);
+   buffer_for_unsigned_num<decltype(skill.mp_cost)> buf;
+   write_num_to_buffer(skill.mp_cost, buf, u8' ');
+   write_at(screen_loc, buf, x_loc + 2, start_y_loc + 5);
+}
+
+void write_skill_secondary(
+   gba::bg_opt::screen_base_block screen_loc, int x_loc, int start_y_loc, skill_indexes index) noexcept
+{
+   const auto& skill = skills[std::to_underlying(index)];
+   const char8_t* const target = [&]() {
+      switch (skill.targetting_type) {
+      case target_type::all: return u8"All";
+      case target_type::party: return u8"Party";
+      case target_type::self: return u8"Self";
+      case target_type::single: return u8"Single";
+      }
+      std::unreachable();
+   }();
+   write_at(screen_loc, target, x_loc - 4, start_y_loc + 1);
+   static constexpr auto stat_to_str = [](stat s) -> std::span<const char8_t> {
+      switch (s) {
+      case stat::cur_hp: return u8"  HP";
+      case stat::cur_mp: return u8"  MP";
+      case stat::max_hp: return u8"M HP";
+      case stat::max_mp: return u8"M MP";
+      case stat::attack: return u8" Atk";
+      case stat::defense: return u8" Def";
+      case stat::m_attack: return u8"Matk";
+      case stat::m_defense: return u8"MDef";
+      case stat::evasion: return u8" Eva";
+      case stat::accuracy: return u8" Acc";
+      case stat::speed: return u8" Spd";
+      }
+      std::unreachable();
+   };
+   write_at(screen_loc, stat_to_str(skill.attack_stat()), x_loc, start_y_loc + 2);
+   write_at(screen_loc, stat_to_str(skill.defense_stat()), x_loc, start_y_loc + 3);
+   buffer_for_unsigned_num<std::remove_reference_t<decltype(skill.exp_cost)>> exp_buf;
+   write_num_to_buffer(skill.exp_cost, exp_buf, u8' ');
+   write_at(screen_loc, exp_buf, x_loc - 1, start_y_loc + 5);
 }
