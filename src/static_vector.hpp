@@ -15,7 +15,16 @@ struct static_vector {
 public:
    // Constructors/destructors/assignment
 
-   constexpr static_vector() noexcept : num_elements_{0} {}
+   constexpr static_vector() noexcept
+      requires(!std::is_trivially_constructible_v<T>)
+      : num_elements_{0}
+   {}
+
+   // Allow trivially constructable types of static_vector to be constructed at compile-time
+   constexpr static_vector() noexcept
+      requires(std::is_trivially_constructible_v<T>)
+      : storage_{}, num_elements_{0}
+   {}
 
    static_vector(const static_vector& other) noexcept : num_elements_{other.num_elements_}
    {

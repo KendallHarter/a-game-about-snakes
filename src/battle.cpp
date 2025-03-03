@@ -1124,7 +1124,7 @@ battle_result do_battle(events::battle_names battle) noexcept
             menu_opt,
             &current_data.battle_memory_cursor[current_player_menu],
             [](std::int8_t) {
-               static gba::keypad_status keypad;
+               constinit static gba::keypad_status keypad;
                keypad.update();
                // pass when L is pressed
                if (keypad.l_pressed()) {

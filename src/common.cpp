@@ -12,6 +12,7 @@
 
 #include <iterator>
 #include <ranges>
+#include <string_view>
 
 void disable_screen() noexcept { gba::lcd.set_options(gba::lcd_options{}.set(gba::lcd_opt::forced_blank::on)); }
 
@@ -592,18 +593,19 @@ void write_skill_secondary(
    }();
    write_at(screen_loc, target, x_loc - 4, start_y_loc + 1);
    static constexpr auto stat_to_str = [](stat s) -> std::span<const char8_t> {
+      using namespace std::string_view_literals;
       switch (s) {
-      case stat::cur_hp: return u8"  HP";
-      case stat::cur_mp: return u8"  MP";
-      case stat::max_hp: return u8"M HP";
-      case stat::max_mp: return u8"M MP";
-      case stat::attack: return u8" Atk";
-      case stat::defense: return u8" Def";
-      case stat::m_attack: return u8"Matk";
-      case stat::m_defense: return u8"MDef";
-      case stat::evasion: return u8" Eva";
-      case stat::accuracy: return u8" Acc";
-      case stat::speed: return u8" Spd";
+      case stat::cur_hp: return u8"  HP"sv;
+      case stat::cur_mp: return u8"  MP"sv;
+      case stat::max_hp: return u8"M HP"sv;
+      case stat::max_mp: return u8"M MP"sv;
+      case stat::attack: return u8" Atk"sv;
+      case stat::defense: return u8" Def"sv;
+      case stat::m_attack: return u8"MAtk"sv;
+      case stat::m_defense: return u8"MDef"sv;
+      case stat::evasion: return u8" Eva"sv;
+      case stat::accuracy: return u8" Acc"sv;
+      case stat::speed: return u8" Spd"sv;
       }
       std::unreachable();
    };

@@ -391,7 +391,7 @@ should_soft_reset set_skills(
          const auto num_skills_known = learned_skills.count();
          if (num_skills_known > 0) {
             // more static :/
-            static static_vector<skill_indexes, 4> skills_in_menu{};
+            constinit static static_vector<skill_indexes, 4> skills_in_menu;
             constinit static std::size_t static_num_skills_known{};
             static_num_skills_known = num_skills_known;
             const auto [res, absolute] = do_scrolling_menu(
