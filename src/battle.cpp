@@ -846,7 +846,10 @@ std::optional<turn_result> skill_use_menu(
       = [](const std::array<skill_indexes, max_skills_per_char>& skill_list) noexcept {
            for (const auto&& [i, s] : std::views::enumerate(skill_list)) {
               if (s != skill_indexes::attack) {
-                 write_at(text_screen_base, skills[std::to_underlying(s)].name, screen_tile_width - 20 + 1, 15);
+                 write_at(text_screen_base, skills[std::to_underlying(s)].name, screen_tile_width - 20 + 1, 15 + i);
+              }
+              else {
+                 write_at(text_screen_base, u8"(none)", screen_tile_width - 20 + 1, 15 + i);
               }
            }
         };
