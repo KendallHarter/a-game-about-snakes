@@ -340,7 +340,8 @@ should_soft_reset set_skills(
    int player_choice,
    std::array<std::array<skill_indexes, max_skills_per_char>, 4>& skill_list,
    const bitset<N>& learned_skills,
-   std::span<const skill_indexes> learn_set) noexcept
+   std::span<const skill_indexes> learn_set,
+   std::array<std::array<std::int8_t, max_skills_per_char>, 4>& targetting_memory) noexcept
 {
    std::int8_t first_choice_memory = 0;
    std::int8_t scrolling_menu_memory = 0;
@@ -444,6 +445,8 @@ should_soft_reset set_skills(
             else {
                // assign the skill to the slot
                skill_list[player_choice][skill_slot] = skills_in_menu[res];
+               // Reset targetting when setting a new skill
+               targetting_memory[player_choice][skill_slot] = -1;
             }
          }
       }
@@ -1241,7 +1244,12 @@ void run_map(const map_load_option& opt) noexcept
                      &char_cursor_memory,
                      [](gba::keypad_status& k, int i) noexcept {
                         return set_skills(
-                           k, i, current_data.player_skills, current_data.skills_learned[i], skill_skills);
+                           k,
+                           i,
+                           current_data.player_skills,
+                           current_data.skills_learned[i],
+                           skill_skills,
+                           current_data.skill_target_cursor_memory);
                      })
                   == should_soft_reset::yes) {
                   return;
@@ -1254,7 +1262,13 @@ void run_map(const map_load_option& opt) noexcept
                      keypad,
                      &char_cursor_memory,
                      [](gba::keypad_status& k, int i) noexcept {
-                        return set_skills(k, i, current_data.player_magic, current_data.magic_learned[i], magic_skills);
+                        return set_skills(
+                           k,
+                           i,
+                           current_data.player_magic,
+                           current_data.magic_learned[i],
+                           magic_skills,
+                           current_data.magic_target_cursor_memory);
                      })
                   == should_soft_reset::yes) {
                   return;
