@@ -1020,6 +1020,7 @@ void run_map(const map_load_option& opt) noexcept
 
          case events::clear_textbox: {
             clear_screen(text_screen_base);
+            clear_screen(high_priority_text_screen_base);
          } break;
 
          case events::yes_no: {

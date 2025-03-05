@@ -12,7 +12,6 @@ with open(f'{assets_dir}/battles.yaml') as f:
 seen_files = set()
 
 for battle in battles.values():
-   graphic = battle['background']
    seen_files.add(f'{battle["background"]}')
 
 print(';'.join(seen_files), end='')

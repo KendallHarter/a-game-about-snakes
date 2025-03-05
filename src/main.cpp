@@ -10,6 +10,7 @@
 #include "generated/bg_pal0.hpp"
 #include "generated/font.hpp"
 #include "generated/legal_text.hpp"
+#include "generated/snake_walk.hpp"
 #include "generated/test_map.hpp"
 #include "generated/title.hpp"
 #include "generated/title_song.hpp"
@@ -210,7 +211,9 @@ int main()
          }
          if (!soft_reset) {
             map_engine::init();
-            map_engine::run_map(map_engine::load_map{120, 72, events::map_names::test_map, 0, nullptr});
+            // map_engine::run_map(map_engine::load_map{120, 72, events::map_names::test_map, 0, nullptr});
+            map_engine::run_map(
+               map_engine::load_map{144, 344, events::map_names::test_map, 0, animations::walk_up_idle});
          }
       }
       else if (selection == 1) {

@@ -13,7 +13,7 @@ attack:
   target_type: single
   dead_targetting: cannot_target
 
-# Special case pass ability for enemies
+# Special case pass ability
 pass:
   name: Pass
   atk_mult: 0
@@ -47,6 +47,7 @@ potion:
   min_random_mult: 1
   max_random_mult: 1
   desc: Heals 75% of HP to one
+
 big_potion:
   name: Big Potion
   atk_mult: 0
@@ -64,6 +65,7 @@ big_potion:
   min_random_mult: 1
   max_random_mult: 1
   desc: Heals 75% of HP to party
+
 reviver:
   name: Reviver
   atk_mult: 0
@@ -81,6 +83,7 @@ reviver:
   min_random_mult: 1
   max_random_mult: 1
   desc: Revives one with 100% HP
+
 rejuvenator:
   name: Rejuvenator
   atk_mult: 0
@@ -99,6 +102,40 @@ rejuvenator:
   max_random_mult: 1
   desc: Fully heal and revive party
 
+# Skills
+heavy_punch:
+  name: Heavy Punch
+  atk_mult: 3
+  def_mult: 1
+  hit_mult: 0.75
+  evade_mult: 1
+  speed_mult: 0.25
+  mp_cost: 2
+  exp_cost: 10
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: single
+  dead_targetting: cannot_target
+  desc: A strong but slow blow
+
+# Magic
+magic_attack:
+  name: Magic Attack
+  atk_mult: 1
+  def_mult: 1
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  mp_cost: 2
+  exp_cost: 5
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: enemy
+  target_type: single
+  dead_targetting: cannot_target
+  desc: A normal attack, but magical
+
 # Other
 attack_all:
   name: Attack All
@@ -114,6 +151,7 @@ attack_all:
   default_target: enemy
   target_type: party
   dead_targetting: cannot_target
+
 attack_self:
   name: Attack Self
   atk_mult: 1
@@ -128,6 +166,7 @@ attack_self:
   default_target: enemy
   target_type: self
   dead_targetting: cannot_target
+
 revive_all:
   name: Revive All
   atk_mult: -1
@@ -142,18 +181,3 @@ revive_all:
   default_target: enemy
   target_type: all
   dead_targetting: can_only_target
-magic_attack:
-  name: Magic Attack
-  atk_mult: 1
-  def_mult: 1
-  hit_mult: 1
-  evade_mult: 1
-  speed_mult: 1
-  mp_cost: 2
-  exp_cost: 0
-  atk_stat: m_attack
-  def_stat: m_defense
-  default_target: enemy
-  target_type: single
-  dead_targetting: cannot_target
-  desc: A normal attack, but magical

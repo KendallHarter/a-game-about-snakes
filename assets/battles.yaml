@@ -1,6 +1,6 @@
-test_battle:
-  enemies: [test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy, test_enemy]
-  background: test_background
-test_one_enemy:
-  enemies: [test_enemy]
-  background: test_background
+evil_tree_battle:
+  enemies: [evil_tree]
+  background: grass
+first_boss_battle:
+  enemies: [first_boss]
+  background: grass

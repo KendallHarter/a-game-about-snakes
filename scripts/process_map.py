@@ -55,7 +55,9 @@ def set_properties(to_create, obj, name):
          to_create.on_load_event = "none"
    # Some error checking
    if not all((x in seen_props for x in CLASS_TO_EXPECTED_PROPERTIES[name])):
-      sys.exit(f"Did not see all expected attributes on object {obj['id']} of type {name}")
+      set_names = set(CLASS_TO_EXPECTED_PROPERTIES[name])
+      missing_names = set_names - set(seen_props)
+      sys.exit(f"Did not see all expected attributes on object {obj['id']} of type {name}; missing: {missing_names}")
    if "event" in seen_props:
       event_name = to_create.event
       if event_name not in events:
