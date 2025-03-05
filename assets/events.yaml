@@ -38,6 +38,9 @@ water_potion:
   -
     - You look in the water again, hoping to find another potion, but there's nothing there.
 
+evil_tree_sign:
+  - The tree ahead sure is suspicious.
+
 evil_tree_event:
   - "Hello, I am an evil tree; we will have to fight now."
   - "{battle}(evil_tree)"
@@ -55,6 +58,8 @@ first_boss:
   - "{battle}(first_boss)"
   - "{set_flag}(first_boss_beaten)"
   - "{erase_self}"
+  - "{give_item}(potion)"
+  - "{give_item}(big_potion)"
 
 two_evil_trees:
   - "Guess what? Now there are TWO evil trees!"
