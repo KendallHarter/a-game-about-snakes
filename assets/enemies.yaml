@@ -11,8 +11,8 @@ evil_tree:
     evasion: 0
     accuracy: 7
     speed: 7
-    exp: 100
-    gold: 50
+    exp: 50
+    gold: 25
   ai: >
     set_target random_player attack;
     if_else_percent 50 {
@@ -40,8 +40,8 @@ first_boss:
     evasion: 5
     accuracy: 10
     speed: 10
-    exp: 300
-    gold: 300
+    exp: 150
+    gold: 50
   ai: >
     set_target random_player attack;
     use_skill attack_all;

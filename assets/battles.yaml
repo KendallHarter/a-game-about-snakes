@@ -1,6 +1,11 @@
-evil_tree_battle:
+evil_tree:
   enemies: [evil_tree]
   background: grass
-first_boss_battle:
+
+two_evil_trees:
+  enemies: [evil_tree, evil_tree]
+  background: grass
+
+first_boss:
   enemies: [first_boss]
   background: grass

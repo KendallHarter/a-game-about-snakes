@@ -25,6 +25,10 @@ snake_in_the_way:
 set_move_snakes:
   - "{set_flag}(move_snakes_in_the_way)"
 
+win_game:
+  - Finally, I can enjoy my favorite pink puddle.
+  - "{win_game}"
+
 water_potion:
   - "{if_else_flag_not_set}(water_potion_obtained)"
   -
@@ -36,7 +40,7 @@ water_potion:
 
 evil_tree_event:
   - "Hello, I am an evil tree; we will have to fight now."
-  - "{battle}(evil_tree_battle)"
+  - "{battle}(evil_tree)"
 
 first_boss_init:
   - "{if_flag_set}(first_boss_beaten)"
@@ -48,9 +52,13 @@ first_boss:
     I am not really a snake!!!
 
     I am the first boss OF DOOM!!!
-  - "{battle}(first_boss_battle)"
+  - "{battle}(first_boss)"
   - "{set_flag}(first_boss_beaten)"
   - "{erase_self}"
+
+two_evil_trees:
+  - "Guess what? Now there are TWO evil trees!"
+  - "{battle}(two_evil_trees)"
 
 # Tutorial Section
 tutorial_sign:
@@ -107,6 +115,13 @@ tutorial_walking:
   - Ever want to take in the scenery a little bit?
   - Just hold down the B Button and you'll move more slowly.
   - And in battle, you can press the L Button to pass your turn.
+
+tutorial_items:
+  - Ever in a pinch during battle?
+  - Don't forget to use items to recover your HP!
+  - >
+    And don't worry about wasting them - your items will replenish at the end
+    at the end of every fight.
 
 tutorial_quick_save:
   - If you're the kind of person to constantly save the game, don't worry!

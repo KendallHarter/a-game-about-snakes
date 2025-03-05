@@ -3,6 +3,7 @@
 #include "generated/bg_pal0.hpp"
 #include "generated/events.hpp"
 #include "generated/font_mapping.hpp"
+#include "generated/game_won.hpp"
 #include "generated/learn_skills.hpp"
 #include "generated/maps_by_index.hpp"
 #include "generated/obj_pal0.hpp"
@@ -1162,6 +1163,25 @@ void run_map(const map_load_option& opt) noexcept
                }
                keypad.update();
             }
+         } break;
+
+         case events::win_game: {
+            display_bitmap(bitmap_game_won);
+            keypad.update();
+            while (!keypad.a_pressed() && !keypad.r_held()) {
+               if (keypad.soft_reset_buttons_held()) {
+                  return return_to_title{};
+               }
+               keypad.update();
+            }
+            init();
+            init_sprites();
+            for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {
+               walk->handler.refresh(gba::obj{i});
+            }
+            step_walkers(move_walkers::no);
+            reset_screen();
+            enable_screen();
          } break;
          }
       }

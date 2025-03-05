@@ -623,6 +623,7 @@ process_maps(test_map test_map2)
 
 process_bitmap_image(title)
 process_bitmap_image(game_over)
+process_bitmap_image(game_won)
 
 process_screen(file_select)
 process_screen(naming_screen)
@@ -662,7 +663,7 @@ add_dependencies(a_game_about_snakes
    enemy_graphics
    battle_backgrounds
    battles
-   game_over title
+   game_over title game_won
    file_select naming_screen set_skills learn_skills
    title_song
    enemy_ai_get_args
