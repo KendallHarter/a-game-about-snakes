@@ -36,6 +36,8 @@ public:
       return data_[loc] & (1 << shift_no);
    }
 
+   constexpr bool is_clear(std::size_t bit_no) const noexcept { return !is_set(bit_no); }
+
    constexpr std::size_t count() const noexcept
    {
       return std::ranges::fold_left(data_, std::size_t{0}, [](auto sum, auto val) { return sum + std::popcount(val); });

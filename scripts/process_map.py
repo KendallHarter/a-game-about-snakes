@@ -22,6 +22,9 @@ with open(input_file) as f:
 with open(event_file) as f:
    events = json.load(f)
 
+# Get the base name of the event
+events = {name.split('#')[0]: i for name, i in events.items()}
+
 assert "none" not in events
 events["none"] = 0
 

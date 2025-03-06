@@ -1,19 +1,12 @@
 ### First map events
-start_game_event:
-  - "{if_else_flag_not_set}(game_started)"
-  -
-    - "I can't wait to go see my favorite pink puddle."
-    - "I'm sure everything will go perfectly and nothing bad will happen."
-    - "{clear_textbox}"
-    - "{move_player}(0, -127, 3)"
-    - "{move_player}(0, -80, 3)"
-    - "Oh no."
-    - "{set_flag}(game_started)"
-  -
-    # The undisclosed reason is engine limitations that I should fix eventually but
-    # probably won't (if an event occurs, even if it does nothing, no movement can occur)
-    - "I can't hang around here anymore for undisclosed reasons."
-    - "{move_player}(0, -10, 3)"
+start_game_event#game_started:
+  - "I can't wait to go see my favorite pink puddle."
+  - "I'm sure everything will go perfectly and nothing bad will happen."
+  - "{clear_textbox}"
+  - "{move_player}(0, -127, 3)"
+  - "{move_player}(0, -80, 3)"
+  - "Oh no."
+  - "{set_flag}(game_started)"
 
 snake_in_the_way:
   - "{if_else_flag_not_set}(move_snakes_in_the_way)"

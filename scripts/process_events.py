@@ -78,6 +78,8 @@ def build_flag_list(event_list):
             if command == "set_flag":
                event_flags[args[0]] = len(event_flags)
 
+deactivate_flags = []
+
 build_flag_list(events.values())
 
 # First element is the id of the command
@@ -275,6 +277,14 @@ def process_event(event_name: str, event) -> str:
 for id, (event_name, event) in enumerate(events.items()):
    event_name_to_id[event_name] = 1 + id
    events_data.append(process_event(event_name, event))
+   try:
+      flag = event_name.split('#')[1]
+      if flag not in event_flags:
+         sys.exit(f"Illegal deactivation flag {flag} in event {event_name}")
+      deactivate_flags.append(event_flags[flag])
+   except IndexError:
+      deactivate_flags.append(0xFFFF)
+
 
 with open(header_output_file, 'w') as f:
    f.write(f"#ifndef GLOBAL_EVENTS_HPP\n")
@@ -359,12 +369,12 @@ with open(header_output_file, 'w') as f:
          grouped = common.grouped(event, 4)
          hex_seqs = ["u8'" + "".join(x) + "'" for x in grouped]
          f.write(f"inline constexpr char8_t event{i}_data[]{{{','.join(hex_seqs)}}};\n")
-   f.write(f"inline constexpr std::span<const char8_t> data[]{{\n")
+   f.write(f"inline constexpr event_data data[]{{\n")
    for i, event in enumerate(events_data):
       if len(event) == 0:
-         f.write(f'{{}},\n')
+         f.write(f'{{0xFFFF, {{}}}},\n')
       else:
-         f.write(f"event{i}_data,\n")
+         f.write(f"{{{deactivate_flags[i - 1]}, event{i}_data}},\n")
    f.write(f"}};\n")
    # Do some sanity checking
    for battle_name in battle_names.keys():

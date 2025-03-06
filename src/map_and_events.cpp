@@ -542,7 +542,7 @@ should_soft_reset learn_skills(
       else {
          // learn the skill if possible
          const auto& to_learn = skills[std::to_underlying(skills_in_menu[res])];
-         if (!learned_skills.is_set(absolute) && to_learn.exp_cost <= current_data.player_exp[player_choice]) {
+         if (learned_skills.is_clear(absolute) && to_learn.exp_cost <= current_data.player_exp[player_choice]) {
             current_data.player_exp[player_choice] -= to_learn.exp_cost;
             learned_skills.set(absolute);
             // Set the skill if there's a free spot
@@ -1200,10 +1200,17 @@ void run_map(const map_load_option& opt) noexcept
    };
 
    // Run init events (only when not loading from files)
+   const auto event_is_active = [&](const event_data& cur_event) noexcept {
+      return cur_event.deactivate_flag_index == 0xFFFF
+          || current_data.event_flags.is_clear(cur_event.deactivate_flag_index);
+   };
    if (std::holds_alternative<load_map>(opt)) {
       for (auto& walk : event_walkers) {
          // We ignore what happens in here (for now?)
-         (void)handle_event(events::data[walk.base->init_event_index], &walk);
+         const auto& event = events::data[walk.base->init_event_index];
+         if (event_is_active(event)) {
+            (void)handle_event(events::data[walk.base->init_event_index].data, &walk);
+         }
       }
    }
 
@@ -1443,40 +1450,47 @@ void run_map(const map_load_option& opt) noexcept
                }
 
                if (collision(collide_box, {walk->x, walk->y + 8, 8, 8})) {
-                  save_backup();
-                  static constexpr std::pair<const obj_animation_frame*, const obj_animation_frame*> anim_to_opposite[]{
-                     {animations::walk_down, animations::walk_up_idle},
-                     {animations::walk_down_idle, animations::walk_up_idle},
-                     {animations::walk_up, animations::walk_down_idle},
-                     {animations::walk_up_idle, animations::walk_down_idle},
-                     {animations::walk_right, animations::walk_left_idle},
-                     {animations::walk_right_idle, animations::walk_left_idle},
-                     {animations::walk_left, animations::walk_right_idle},
-                     {animations::walk_left_idle, animations::walk_right_idle},
-                  };
-
-                  const auto& [dummy, to_anim]
-                     = *(std::begin(anim_to_opposite) + std::distance(std::begin(anim_to_offsets), offset));
-                  (void)dummy;
-
-                  walk->handler.change_animation(gba::obj{i * 2}, to_anim);
-                  // process walkers so animations update
-                  step_walkers(move_walkers::yes);
-                  update_screen();
                   const auto event_no = walk->base->event_index;
                   const auto cur_event = events::data[event_no];
-                  event_result = handle_event(cur_event, walk);
-                  break;
+                  if (event_is_active(cur_event)) {
+                     save_backup();
+                     static constexpr std::pair<const obj_animation_frame*, const obj_animation_frame*>
+                        anim_to_opposite[]{
+                           {animations::walk_down, animations::walk_up_idle},
+                           {animations::walk_down_idle, animations::walk_up_idle},
+                           {animations::walk_up, animations::walk_down_idle},
+                           {animations::walk_up_idle, animations::walk_down_idle},
+                           {animations::walk_right, animations::walk_left_idle},
+                           {animations::walk_right_idle, animations::walk_left_idle},
+                           {animations::walk_left, animations::walk_right_idle},
+                           {animations::walk_left_idle, animations::walk_right_idle},
+                        };
+
+                     const auto& [dummy, to_anim]
+                        = *(std::begin(anim_to_opposite) + std::distance(std::begin(anim_to_offsets), offset));
+                     (void)dummy;
+
+                     walk->handler.change_animation(gba::obj{i * 2}, to_anim);
+                     // process walkers so animations update
+                     step_walkers(move_walkers::yes);
+                     update_screen();
+                     event_result = handle_event(cur_event.data, walk);
+                     break;
+                  }
                }
             }
 
+            // Interaction events
             if (!event_occurred()) {
                for (const auto& inter : map.event_layers[event_layer_no].interact_trigger_events) {
-                  if (collision(collide_box, {inter.x, inter.y, inter.width, inter.height})) {
-                     // Pass player as a dummy parameter to prevent warnings
-                     save_backup();
-                     event_result = handle_event(events::data[inter.event_index], &player);
-                     break;
+                  const auto& cur_event = events::data[inter.event_index];
+                  if (event_is_active(cur_event)) {
+                     if (collision(collide_box, {inter.x, inter.y, inter.width, inter.height})) {
+                        // Pass player as a dummy parameter to prevent warnings
+                        save_backup();
+                        event_result = handle_event(cur_event.data, &player);
+                        break;
+                     }
                   }
                }
             }
@@ -1484,12 +1498,16 @@ void run_map(const map_load_option& opt) noexcept
             // TODO: Treasure chests?
          }
 
+         // Collide events
          if (!event_occurred()) {
             for (const auto& event : map.event_layers[event_layer_no].collide_trigger_events) {
-               if (collision({player.x, player.y + 8, 8, 8}, {event.x, event.y, event.width, event.height})) {
-                  save_backup();
-                  event_result = handle_event(events::data[event.event_index], &player);
-                  break;
+               const auto& cur_event = events::data[event.event_index];
+               if (event_is_active(cur_event)) {
+                  if (collision({player.x, player.y + 8, 8, 8}, {event.x, event.y, event.width, event.height})) {
+                     save_backup();
+                     event_result = handle_event(cur_event.data, &player);
+                     break;
+                  }
                }
             }
          }

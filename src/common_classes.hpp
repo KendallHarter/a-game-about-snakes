@@ -102,6 +102,12 @@ struct trigger_event {
    std::uint16_t event_index;
 };
 
+// The event data iteself
+struct event_data {
+   std::uint16_t deactivate_flag_index;
+   std::span<const char8_t> data;
+};
+
 struct treasure_chest {
    std::uint16_t x;
    std::uint16_t y;
