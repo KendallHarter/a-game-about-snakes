@@ -119,6 +119,22 @@ heavy_punch:
   dead_targetting: cannot_target
   desc: A strong but slow blow
 
+piercing_cry:
+  name: Piercing Cry
+  atk_mult: 0.75
+  def_mult: 0.25
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  mp_cost: 5
+  exp_cost: 50
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: party
+  dead_targetting: cannot_target
+  desc: A defense piercing cry
+
 # Magic
 magic_attack:
   name: Magic Attack

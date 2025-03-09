@@ -9,3 +9,7 @@ two_evil_trees:
 first_boss:
   enemies: [first_boss]
   background: grass
+
+first_boss2:
+  enemies: [first_boss2, evil_tree, evil_tree, evil_tree]
+  background: grass

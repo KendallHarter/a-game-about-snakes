@@ -464,8 +464,8 @@ with open(output_file, 'w') as f:
       f.write(f'{{.name=u8"{data["name"]}", .stats={{\n')
       for stat in STAT_ORDER:
          f.write(f'.{stat} = {data["stats"][stat]},')
-      f.write(f'\n}},.exp={{{data["stats"]["exp"]}}},.gold={{{data["stats"]["gold"]}}},.palette={{std::to_array({name}::palette)}}\n')
-      f.write(f',.sprite={{std::to_array({name}::sprite)}},.ai={{enemy_ai::ai_{i}}}}},\n')
+      f.write(f'\n}},.exp={{{data["stats"]["exp"]}}},.gold={{{data["stats"]["gold"]}}},.palette={{std::to_array({data["graphic"]}::palette)}}\n')
+      f.write(f',.sprite={{std::to_array({data["graphic"]}::sprite)}},.ai={{enemy_ai::ai_{i}}}}},\n')
    f.write('};\n')
    f.write('enum struct enemy_indexes : std::uint16_t {\n')
    for i, name in enemies_enum_data:

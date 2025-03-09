@@ -3,7 +3,7 @@ start_game_event#game_started:
   - "I can't wait to go see my favorite pink puddle."
   - "I'm sure everything will go perfectly and nothing bad will happen."
   - "{clear_textbox}"
-  - "{move_player}(0, -127, 3)"
+  - "{move_player}(0, -126, 3)"
   - "{move_player}(0, -80, 3)"
   - "Oh no."
   - "{set_flag}(game_started)"
@@ -57,6 +57,20 @@ first_boss:
 two_evil_trees:
   - "Guess what? Now there are TWO evil trees!"
   - "{battle}(two_evil_trees)"
+
+first_boss2_init:
+  - "{if_flag_set}(first_boss2_beaten)"
+  -
+    - "{erase_self}"
+
+first_boss2:
+  - Yo what up I'm back already BUT I brought some friends.
+  - "{battle}(first_boss2)"
+  - "{set_flag}(first_boss2_beaten)"
+  - Oh, shoot, it was not enough.
+  - "{erase_self}"
+  - "{give_item}(potion)"
+  - "{give_item}(big_potion)"
 
 # Tutorial Section
 tutorial_sign:
