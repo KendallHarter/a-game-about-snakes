@@ -67,10 +67,41 @@ first_boss2:
   - Yo what up I'm back already BUT I brought some friends.
   - "{battle}(first_boss2)"
   - "{set_flag}(first_boss2_beaten)"
-  - Oh, shoot, it was not enough.
+  - Oh shoot, it was not enough.
   - "{erase_self}"
   - "{give_item}(potion)"
   - "{give_item}(big_potion)"
+
+final_evil_trees:
+  - >
+    Oh man, can you believe it?
+
+    FOUR evil trees!!!
+
+    BUT THIS TIME THERE'S THE LEADER TOO!!!
+  - "{battle}(evil_tree_boss)"
+
+warn_sign1:
+  - Ahead is DANGER!!
+
+warn_sign2:
+  - But no seriously there's DANGER!!
+
+warn_sign3:
+  - "LAST WARNING: DANGER!!"
+
+warn_sign4:
+  - "Nah, it's just a magic portal/hole, have fun!"
+
+map1_hole:
+  - "{yes_no}"
+  -
+    - "Jump in the magic weird two-way hole?"
+  -
+    - "TODO: Implement another map"
+  -
+    - "Someone's a scardy-cat."
+
 
 # Tutorial Section
 tutorial_sign:

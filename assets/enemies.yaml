@@ -2,7 +2,7 @@ evil_tree:
   graphic: evil_tree
   name: Evil Tree
   stats:
-    max_hp: 100
+    max_hp: 75
     max_mp: 20
     attack: 20
     defense: 1
@@ -11,8 +11,37 @@ evil_tree:
     evasion: 0
     accuracy: 7
     speed: 7
-    exp: 50
+    exp: 40
     gold: 25
+  ai: >
+    set_target random_player attack;
+    if_else_percent 50 {
+      if_else_percent 50 {
+        use_skill magic_attack;
+      }
+      else {
+        use_skill attack;
+      }
+    }
+    else {
+      use_skill attack_all;
+    }
+
+evil_tree_boss:
+  graphic: evil_tree_boss
+  name: Evil Tree Leader
+  stats:
+    max_hp: 20
+    max_mp: 200
+    attack: 50
+    defense: 50
+    m_attack: 100
+    m_defense: 50
+    evasion: 0
+    accuracy: 20
+    speed: 13
+    exp: 200
+    gold: 100
   ai: >
     set_target random_player attack;
     if_else_percent 50 {

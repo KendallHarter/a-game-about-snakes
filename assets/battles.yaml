@@ -11,5 +11,9 @@ first_boss:
   background: grass
 
 first_boss2:
-  enemies: [first_boss2, evil_tree, evil_tree, evil_tree]
+  enemies: [first_boss2, evil_tree, evil_tree]
+  background: grass
+
+evil_tree_boss:
+  enemies: [evil_tree_boss, evil_tree, evil_tree, evil_tree]
   background: grass
