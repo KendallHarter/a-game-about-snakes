@@ -821,11 +821,6 @@ void run_map(const map_load_option& opt) noexcept
 
    const auto save_backup = [&]() noexcept { do_save(backup_data); };
 
-   // Save data on entry to new maps (TODO: Is this a good idea?)
-   if (std::holds_alternative<load_map>(opt)) {
-      save_backup();
-   }
-
    const auto sort_walkers_by_y
       = [&]() noexcept { std::ranges::sort(walker_pointers, std::greater<>{}, [](const auto& w) { return w->y; }); };
    const auto init_sprites = [&]() noexcept {
@@ -1241,6 +1236,11 @@ void run_map(const map_load_option& opt) noexcept
       }
    }
 
+   // Save data on entry to new maps (TODO: Is this a good idea?)
+   if (std::holds_alternative<load_map>(opt)) {
+      save_backup();
+   }
+
    std::int8_t start_menu_default_choice = 0;
    std::int8_t char_cursor_memory = 0;
 
@@ -1417,6 +1417,10 @@ void run_map(const map_load_option& opt) noexcept
       }
       else {
          // Movement of player character
+         const auto reset_player_movement = [&]() {
+            player.y_change = 0;
+            player.x_change = 0;
+         };
          const int change_amount = keypad.b_held() ? 1 : 3;
          if (keypad.up_held()) {
             player.y_change = -change_amount;
@@ -1469,6 +1473,7 @@ void run_map(const map_load_option& opt) noexcept
                   const auto event_no = walk->base->event_index;
                   const auto cur_event = events::data[event_no];
                   if (event_is_active(cur_event)) {
+                     reset_player_movement();
                      save_backup();
                      static constexpr std::pair<const obj_animation_frame*, const obj_animation_frame*>
                         anim_to_opposite[]{
@@ -1502,6 +1507,7 @@ void run_map(const map_load_option& opt) noexcept
                   const auto& cur_event = events::data[inter.event_index];
                   if (event_is_active(cur_event)) {
                      if (collision(collide_box, {inter.x, inter.y, inter.width, inter.height})) {
+                        reset_player_movement();
                         // Pass player as a dummy parameter to prevent warnings
                         save_backup();
                         event_result = handle_event(cur_event.data, &player);
@@ -1520,6 +1526,7 @@ void run_map(const map_load_option& opt) noexcept
                const auto& cur_event = events::data[event.event_index];
                if (event_is_active(cur_event)) {
                   if (collision({player.x, player.y + 8, 8, 8}, {event.x, event.y, event.width, event.height})) {
+                     reset_player_movement();
                      save_backup();
                      event_result = handle_event(cur_event.data, &player);
                      break;

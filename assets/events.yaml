@@ -177,3 +177,28 @@ map2_hole:
 map2_warpback:
   - "{set_flag}(warp1_open)"
   - "{change_map}(test_map, 120, 408, 0)"
+
+something_event_init:
+  - "{if_flag_set}(something_moved)"
+  -
+    - "{teleport_self}(24, -8)"
+
+something_event:
+  - "{if_else_flag_not_set}(something_moved)"
+  -
+    - A mysterious thing...
+    - Oh shoot there it goes.
+    - "{move_self}(0, -8, 1)"
+    - "{move_self}(16, 0, 1)"
+    - "{change_direction}(down)"
+    - "{set_flag}(something_moved)"
+  -
+    - "{change_direction}(down)"
+    - It remains motionless...
+
+ultimate_snake:
+  - "{if_else_flag_set}(something_moved)"
+  -
+    - "My powers have been drained..."
+  -
+    - "I am the ultimate snake!!!"

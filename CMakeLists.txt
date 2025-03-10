@@ -156,7 +156,7 @@ function(process_animation animation_name #[[input_dirs...]])
    list(LENGTH input_names num_dirs_plus_1)
    math(EXPR num_dirs "${num_dirs_plus_1} - 1")
    foreach(i RANGE ${num_dirs})
-      list(GET input_name ${i} input_names)
+      list(GET input_names ${i} input_name)
       list(GET palette_dirs ${i} palette_dir)
       process_paletted_image_inner(
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${palette_dir}/palette.png"
@@ -602,7 +602,7 @@ add_custom_target(generate_font_mapping
 
 # Do main stuff
 
-process_animation(walk obj_pal0/snake)
+process_animation(walk obj_pal0/snake obj_pal0/something)
 
 process_paletted_image(font bg_pal0)
 process_paletted_image(variable_width_font bg_pal0)

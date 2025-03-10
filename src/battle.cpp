@@ -159,16 +159,14 @@ single_target_result select_single_target(
    };
 
    auto [targetting_enemies, x, y] = [&]() noexcept {
+      const bool targetting_enemies = target == default_target::enemy;
       if (default_index == -1) {
-         const bool targetting_enemies = target == default_target::enemy;
-
          const auto [x, y] = targetting_enemies ? find_first_valid_enemy() : find_first_valid_player();
          return std::make_tuple(targetting_enemies, x, y);
       }
       else {
          static constexpr std::pair<std::int8_t, std::int8_t> index_to_enemy_x_y[]{
             {3, 0}, {3, 1}, {2, 0}, {2, 1}, {1, 0}, {1, 1}, {0, 0}, {0, 1}};
-         const bool targetting_enemies = default_index < std::ssize(enemies);
          const int x = targetting_enemies ? index_to_enemy_x_y[default_index].first : 0;
          const int y
             = targetting_enemies ? index_to_enemy_x_y[default_index].second : default_index - std::ssize(enemies);
