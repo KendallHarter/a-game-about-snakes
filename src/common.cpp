@@ -514,7 +514,7 @@ std::array<char8_t, 7> attack_defense_mult_to_char(attack_defense_mult multiplie
       ' ');
    // There's probably a better way of doing this, but this works
    if (multiplier.is_negative()) {
-      int loc = std::ssize(to_ret);
+      int loc = std::ssize(to_ret) - 1;
       while (to_ret[loc] != u8' ') {
          loc -= 1;
       }
