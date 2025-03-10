@@ -42,15 +42,7 @@ struct save_data_header {
 };
 
 struct save_data {
-   static inline constexpr std::array<std::int8_t, 4> default_target_cursor_memory{{-1, -1, -1, -1}};
    static inline constexpr std::array<std::int8_t, 4> default_cursor_memory{{0, 0, 0, 0}};
-
-   constexpr save_data() noexcept
-   {
-      std::ranges::fill(skill_target_cursor_memory, default_target_cursor_memory);
-      std::ranges::fill(magic_target_cursor_memory, default_target_cursor_memory);
-      std::ranges::fill(item_target_cursor_memory, default_target_cursor_memory);
-   }
 
    std::array<char, 4> exists_text{};
    std::uint64_t frame_count{};
@@ -75,10 +67,6 @@ struct save_data {
    std::array<bitset<std::size(magic_skills)>, 4> magic_learned{};
    // Memory cursors for battles
    std::array<std::int8_t, 4> battle_memory_cursor = default_cursor_memory;
-   std::array<std::int8_t, 4> attack_memory_cursor = default_target_cursor_memory;
-   std::array<std::array<std::int8_t, max_skills_per_char>, 4> skill_target_cursor_memory{};
-   std::array<std::array<std::int8_t, max_skills_per_char>, 4> magic_target_cursor_memory{};
-   std::array<std::array<std::int8_t, number_of_items>, 4> item_target_cursor_memory{};
    std::array<std::int8_t, 4> skill_cursor_memory = default_cursor_memory;
    std::array<std::int8_t, 4> magic_cursor_memory = default_cursor_memory;
    std::array<std::int8_t, 4> item_cursor_memory = default_cursor_memory;
@@ -99,7 +87,7 @@ static_assert(std::is_standard_layout_v<save_data_header>);
 static_assert(std::is_standard_layout_v<global_save_data>);
 static_assert(std::is_standard_layout_v<save_data>);
 
-// Have to manually do this since there's no reflection yet
+// Ensure save_data_header is layout compatible with the start of save_data
 static_assert(offsetof(save_data_header, exists_text) == offsetof(save_data, exists_text));
 static_assert(offsetof(save_data_header, frame_count) == offsetof(save_data, frame_count));
 static_assert(offsetof(save_data_header, player_one_name) == offsetof(save_data, player_names));

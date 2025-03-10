@@ -26,6 +26,15 @@
 
 namespace {
 
+constexpr std::array<std::int8_t, 4> default_target_cursor_memory{{-1, -1, -1, -1}};
+
+// Some unfortunate globals, but they were moved from save data so it'd be difficult to
+// rework them to be not global
+constinit std::array<std::int8_t, 4> attack_memory_cursor = default_target_cursor_memory;
+constinit std::array<std::array<std::int8_t, max_skills_per_char>, 4> skill_target_cursor_memory;
+constinit std::array<std::array<std::int8_t, max_skills_per_char>, 4> magic_target_cursor_memory;
+constinit std::array<std::array<std::int8_t, number_of_items>, 4> item_target_cursor_memory;
+
 constexpr auto base_y = 32;
 constexpr auto player_x = 180;
 constexpr std::pair<std::int16_t, std::int16_t> enemy_locs[]{
@@ -860,7 +869,8 @@ std::optional<turn_result> skill_use_menu(
    const std::array<std::uint16_t, std::ssize(enemy_locs)>& battle_enemies,
    int current_player_menu,
    const std::array<skill_indexes, max_skills_per_char>& skill_list,
-   speed_info s_info) noexcept
+   speed_info s_info,
+   std::array<std::array<std::int8_t, max_skills_per_char>, 4>& targetting_memory) noexcept
 {
    static constexpr auto display_skills
       = [](const std::array<skill_indexes, max_skills_per_char>& skill_list) noexcept {
@@ -929,7 +939,7 @@ std::optional<turn_result> skill_use_menu(
                   battle_enemies,
                   current_player_menu,
                   skill_used,
-                  current_data.skill_target_cursor_memory[current_player_menu][skill_choice])) {
+                  targetting_memory[current_player_menu][skill_choice])) {
                // MP deduction is handled later - no need do to it now
                return *result;
             }
@@ -942,6 +952,11 @@ std::optional<turn_result> skill_use_menu(
 
 battle_result do_battle(events::battle_names battle) noexcept
 {
+   // Reset targetting memory
+   std::ranges::fill(skill_target_cursor_memory, default_target_cursor_memory);
+   std::ranges::fill(magic_target_cursor_memory, default_target_cursor_memory);
+   std::ranges::fill(item_target_cursor_memory, default_target_cursor_memory);
+
    {
       using namespace gba::lcd_opt;
       gba::lcd.set_options(gba::lcd_options{}.set(forced_blank::on));
@@ -1188,7 +1203,7 @@ battle_result do_battle(events::battle_names battle) noexcept
                   battle_enemies,
                   current_player_menu,
                   skills[std::to_underlying(skill_indexes::attack)],
-                  current_data.attack_memory_cursor[current_player_menu]);
+                  attack_memory_cursor[current_player_menu]);
             case skill_choice:
                return skill_use_menu(
                   keypad,
@@ -1196,7 +1211,8 @@ battle_result do_battle(events::battle_names battle) noexcept
                   battle_enemies,
                   current_player_menu,
                   current_data.player_skills[current_player_menu],
-                  speeds);
+                  speeds,
+                  skill_target_cursor_memory);
             case magic_choice:
                return skill_use_menu(
                   keypad,
@@ -1204,7 +1220,8 @@ battle_result do_battle(events::battle_names battle) noexcept
                   battle_enemies,
                   current_player_menu,
                   current_data.player_magic[current_player_menu],
-                  speeds);
+                  speeds,
+                  magic_target_cursor_memory);
             case item_choice: {
                while (true) {
                   draw_text_box(text_screen_base, screen_tile_width - 21, 14, 21, 6);
@@ -1238,7 +1255,7 @@ battle_result do_battle(events::battle_names battle) noexcept
                            battle_enemies,
                            current_player_menu,
                            skills[std::to_underlying(item_skills[item_choice])],
-                           current_data.item_target_cursor_memory[current_player_menu][item_choice])) {
+                           item_target_cursor_memory[current_player_menu][item_choice])) {
                         item_counts[item_choice] -= 1;
                         return *result;
                      }

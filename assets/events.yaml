@@ -100,8 +100,10 @@ map1_hole:
   -
     - "TODO: Implement another map"
   -
-    - "Someone's a scardy-cat."
+    - "Someone's a scaredy-cat."
 
+snake_statue:
+  - "A mysterious statue of a snake..."
 
 # Tutorial Section
 tutorial_sign:

@@ -11,6 +11,7 @@
 #include "generated/obj_pal2.hpp"
 #include "generated/obj_pal3.hpp"
 #include "generated/obj_pal4.hpp"
+#include "generated/obj_pal5.hpp"
 #include "generated/set_skills.hpp"
 #include "generated/skills.hpp"
 #include "generated/snake_walk.hpp"
@@ -144,7 +145,7 @@ void draw_char_status() noexcept
 should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice) noexcept
 {
    int stat_choice = 0;
-   // Three tuple of: stat name, stat pointer, stat EXP cost
+   // Three tuple of: stat name, stat pointer, base stat EXP cost
    static constexpr std::tuple<const char8_t*, std::uint16_t base_stats::*, std::uint8_t> stat_info[]{
       {u8"Max HP", &base_stats::max_hp, 3},
       {u8"Max MP", &base_stats::max_mp, 5},
@@ -155,6 +156,11 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
       {u8"Evade", &base_stats::evasion, 5},
       {u8"Accuracy", &base_stats::accuracy, 2},
       {u8"Speed", &base_stats::speed, 50}};
+   static constexpr auto calc_skill_cost
+      = [](const int change, const int base_amount, const int base_cost) noexcept -> unsigned {
+      const auto cost = static_cast<unsigned>(base_cost + base_cost * (change / base_amount));
+      return std::ranges::min(cost, 99999u);
+   };
    static constexpr int max_choice = std::ssize(stat_info) - 1;
    auto& cur_stats = current_data.player_stats[player_choice];
    auto& cur_exp = current_data.player_exp[player_choice];
@@ -178,7 +184,11 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
       std::array<char8_t, 5> exp_buffer;
       write_num_to_buffer(cur_exp > max_display_exp ? max_display_exp : cur_exp, exp_buffer, ' ');
       write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 2);
-      const auto cur_cost = std::get<2>(stat_info[stat_choice]);
+      const auto stat_ptr = std::get<1>(stat_info[stat_choice]);
+      const auto base_cost = std::get<2>(stat_info[stat_choice]);
+      const auto cur_stat = current_data.player_stats[player_choice].stats.*stat_ptr;
+      const auto base_stat = starting_player_stats[player_choice].stats.*stat_ptr;
+      const auto cur_cost = calc_skill_cost(cur_stat - base_stat, base_stat, base_cost);
       write_num_to_buffer(cur_cost, exp_buffer, ' ');
       write_at_n(high_priority_text_screen_base, exp_buffer.data(), exp_buffer.size(), 9, 4);
    };
@@ -239,15 +249,18 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
       }
 
       const auto stat_ptr = std::get<1>(stat_info[stat_choice]);
-      const auto stat_cost = std::get<2>(stat_info[stat_choice]);
+      const auto base_cost = std::get<2>(stat_info[stat_choice]);
+      const auto cur_stat = current_data.player_stats[player_choice].stats.*stat_ptr;
+      const auto base_stat = starting_player_stats[player_choice].stats.*stat_ptr;
+      const auto stat_cost = calc_skill_cost(cur_stat - base_stat, base_stat, base_cost);
       if (
          (keypad.left_held() && keypad.r_held()) || keypad.left_pressed()
          || (keypad.left_held() && after_countdown == 0)) {
          const auto min_stat = player_base_stats.*stat_ptr;
          auto& cur_stat = cur_stats.stats.*stat_ptr;
          if (cur_stat > min_stat) {
+            current_data.player_exp[player_choice] += calc_skill_cost(cur_stat - base_stat - 1, base_stat, base_cost);
             cur_stats.stats.*stat_ptr -= 1;
-            current_data.player_exp[player_choice] += stat_cost;
             cur_stats.cur_hp = cur_stats.stats.max_hp;
             cur_stats.cur_mp = cur_stats.stats.max_mp;
             // if (cur_stats.cur_hp > cur_stats.stats.max_hp) {
@@ -262,7 +275,9 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
       else if (
          (keypad.right_held() && keypad.r_held()) || keypad.right_pressed()
          || (keypad.right_held() && after_countdown == 0)) {
-         if (current_data.player_exp[player_choice] >= stat_cost && cur_stats.stats.*stat_ptr != max_stats.*stat_ptr) {
+         if (
+            current_data.player_exp[player_choice] >= static_cast<unsigned>(stat_cost)
+            && cur_stats.stats.*stat_ptr != max_stats.*stat_ptr) {
             cur_stats.stats.*stat_ptr += 1;
             current_data.player_exp[player_choice] -= stat_cost;
             draw_hp_mp(cur_stats, player_choice * height_per_char + 2);
@@ -341,8 +356,7 @@ should_soft_reset set_skills(
    int player_choice,
    std::array<std::array<skill_indexes, max_skills_per_char>, 4>& skill_list,
    const bitset<N>& learned_skills,
-   std::span<const skill_indexes> learn_set,
-   std::array<std::array<std::int8_t, max_skills_per_char>, 4>& targetting_memory) noexcept
+   std::span<const skill_indexes> learn_set) noexcept
 {
    std::int8_t first_choice_memory = 0;
    std::int8_t scrolling_menu_memory = 0;
@@ -414,6 +428,12 @@ should_soft_reset set_skills(
                         }
                      }
                   }
+                  // Clear old skill names
+                  for (int y = 0; y < static_cast<int>(skills_in_menu.max_size()); ++y) {
+                     for (int x = 0; x < screen_tile_width - 3; ++x) {
+                        write_at(text_screen_base, u8' ', 2 + x, 7 + y);
+                     }
+                  }
                   // Write skill names
                   for (int y = 0; y < std::ssize(skills_in_menu); ++y) {
                      write_at(text_screen_base, skills[std::to_underlying(skills_in_menu[y])].name, 2, 7 + y);
@@ -446,8 +466,6 @@ should_soft_reset set_skills(
             else {
                // assign the skill to the slot
                skill_list[player_choice][skill_slot] = skills_in_menu[res];
-               // Reset targetting when setting a new skill
-               targetting_memory[player_choice][skill_slot] = -1;
             }
          }
       }
@@ -488,6 +506,12 @@ should_soft_reset learn_skills(
                skills_in_menu.push_back(static_learn_set[i]);
                if (skills_in_menu.size() == skills_in_menu.max_size()) {
                   break;
+               }
+            }
+            // Clear old skill names
+            for (int y = 0; y < static_cast<int>(skills_in_menu.max_size()); ++y) {
+               for (int x = 0; x < screen_tile_width - 3; ++x) {
+                  write_at(text_screen_base, u8' ', 2 + x, 4 + y);
                }
             }
             // Write skill names
@@ -689,6 +713,7 @@ void init() noexcept
    gba::dma3_copy(std::begin(obj_pal2::palette), std::end(obj_pal2::palette), gba::obj_palette_addr32(2));
    gba::dma3_copy(std::begin(obj_pal3::palette), std::end(obj_pal3::palette), gba::obj_palette_addr32(3));
    gba::dma3_copy(std::begin(obj_pal4::palette), std::end(obj_pal4::palette), gba::obj_palette_addr32(4));
+   gba::dma3_copy(std::begin(obj_pal5::palette), std::end(obj_pal5::palette), gba::obj_palette_addr32(5));
    // Copy map tiles in
    gba::dma3_copy(std::begin(bg_pal0::test_tileset), std::end(bg_pal0::test_tileset), gba::bg_char_tile_loc32(128));
    {
@@ -1280,12 +1305,7 @@ void run_map(const map_load_option& opt) noexcept
                      &char_cursor_memory,
                      [](gba::keypad_status& k, int i) noexcept {
                         return set_skills(
-                           k,
-                           i,
-                           current_data.player_skills,
-                           current_data.skills_learned[i],
-                           skill_skills,
-                           current_data.skill_target_cursor_memory);
+                           k, i, current_data.player_skills, current_data.skills_learned[i], skill_skills);
                      })
                   == should_soft_reset::yes) {
                   return;
@@ -1298,13 +1318,7 @@ void run_map(const map_load_option& opt) noexcept
                      keypad,
                      &char_cursor_memory,
                      [](gba::keypad_status& k, int i) noexcept {
-                        return set_skills(
-                           k,
-                           i,
-                           current_data.player_magic,
-                           current_data.magic_learned[i],
-                           magic_skills,
-                           current_data.magic_target_cursor_memory);
+                        return set_skills(k, i, current_data.player_magic, current_data.magic_learned[i], magic_skills);
                      })
                   == should_soft_reset::yes) {
                   return;
