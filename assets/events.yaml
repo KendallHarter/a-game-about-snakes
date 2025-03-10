@@ -38,12 +38,7 @@ evil_tree_event:
   - "Hello, I am an evil tree; we will have to fight now."
   - "{battle}(evil_tree)"
 
-first_boss_init:
-  - "{if_flag_set}(first_boss_beaten)"
-  -
-    - "{erase_self}"
-
-first_boss:
+first_boss#first_boss_beaten:
   - >
     I am not really a snake!!!
 
@@ -58,12 +53,7 @@ two_evil_trees:
   - "Guess what? Now there are TWO evil trees!"
   - "{battle}(two_evil_trees)"
 
-first_boss2_init:
-  - "{if_flag_set}(first_boss2_beaten)"
-  -
-    - "{erase_self}"
-
-first_boss2:
+first_boss2#first_boss2_beaten:
   - Yo what up I'm back already BUT I brought some friends.
   - "{battle}(first_boss2)"
   - "{set_flag}(first_boss2_beaten)"
@@ -98,9 +88,14 @@ map1_hole:
   -
     - "Jump in the magic weird two-way hole?"
   -
-    - "TODO: Implement another map"
+    - "{change_map}(second_map, 128, 416, 0)"
   -
     - "Someone's a scaredy-cat."
+
+snake_statue1_init:
+  - "{if_flag_set}(warp1_open)"
+  -
+    - "{erase_self}"
 
 snake_statue:
   - "A mysterious statue of a snake..."
@@ -149,7 +144,7 @@ tutorial_turn_order:
   - Have you noticed the box on the far-right side of the screen in battle?
   - That's the turn order, from top to bottom!
   - >
-    Certain skills or magic may be powerful, but have a low speed
+    Certain skills or magic may be powerful but have a low speed
     multiplier, meaning it'll take longer for your turn to come around
     again.
   - >
@@ -174,3 +169,11 @@ tutorial_quick_save:
     This game automatically quick saves before the start of every event,
     meaning you should never lose a great amount of progress.
   - Don't forget to save every once in a while though, just in case!
+
+### Second map events
+map2_hole:
+  - "{change_map}(test_map, 584, 224, 0)"
+
+map2_warpback:
+  - "{set_flag}(warp1_open)"
+  - "{change_map}(test_map, 120, 408, 0)"

@@ -176,10 +176,10 @@ with open(output_file, 'w') as f:
       def to_cpp(type_, name, list_):
          if list_:
             init_list = common.to_cpp_array([x.to_cpp() for x in list_])
-            f.write(f"inline constexpr {type_} {name}_events_{i}[]{init_list};\n")
+            f.write(f"inline constexpr {type_} {output_name}_{name}_events_{i}[]{init_list};\n")
             if name == "walker":
-               f.write(f"static_assert(std::size({name}_events_{i}) < max_num_walkers - 1);\n")
-            return f"{name}_events_{i}"
+               f.write(f"static_assert(std::size({output_name}_{name}_events_{i}) < max_num_walkers - 1);\n")
+            return f"{output_name}_{name}_events_{i}"
          else:
             return '{}'
 

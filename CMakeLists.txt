@@ -620,7 +620,7 @@ process_music(test_song2)
 process_music(test_song3)
 process_music(title_song)
 
-process_maps(test_map test_map2)
+process_maps(test_map second_map)
 
 process_bitmap_image(title)
 process_bitmap_image(game_over)
@@ -656,7 +656,7 @@ add_dependencies(a_game_about_snakes
    obj_pal0 obj_pal1 obj_pal2 obj_pal3 obj_pal4 obj_pal5
    bg_pal0
    test_tileset
-   test_map test_map2
+   test_map second_map
    font
    variable_width_font
    generate_font_width

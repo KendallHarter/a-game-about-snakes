@@ -737,6 +737,10 @@ void init() noexcept
 
 void run_map(const map_load_option& opt) noexcept
 {
+   static constexpr auto event_is_active = [&](const event_data& cur_event) noexcept {
+      return cur_event.deactivate_flag_index == 0xFFFF
+          || current_data.event_flags.is_clear(cur_event.deactivate_flag_index);
+   };
    const auto dir_to_anim = [](direction dir) {
       switch (dir) {
       case direction::up: return animations::walk_up_idle;
@@ -791,13 +795,15 @@ void run_map(const map_load_option& opt) noexcept
    }
    else {
       for (const auto& [i, event] : std::views::enumerate(map.event_layers[event_layer_no].walker_events)) {
-         event_walkers.push_back(walker{
-            event.x,
-            event.y,
-            i,
-            &event,
-            obj_animation_handler{
-               gba::obj{1 + i}, static_cast<std::uint16_t>(2 + 2 * i), event.default_anim, event.graphics}});
+         if (event_is_active(events::data[event.event_index])) {
+            event_walkers.push_back(walker{
+               event.x,
+               event.y,
+               i,
+               &event,
+               obj_animation_handler{
+                  gba::obj{1 + i}, static_cast<std::uint16_t>(2 + 2 * i), event.default_anim, event.graphics}});
+         }
       }
    }
 
@@ -1225,10 +1231,6 @@ void run_map(const map_load_option& opt) noexcept
    };
 
    // Run init events (only when not loading from files)
-   const auto event_is_active = [&](const event_data& cur_event) noexcept {
-      return cur_event.deactivate_flag_index == 0xFFFF
-          || current_data.event_flags.is_clear(cur_event.deactivate_flag_index);
-   };
    if (std::holds_alternative<load_map>(opt)) {
       for (auto& walk : event_walkers) {
          // We ignore what happens in here (for now?)

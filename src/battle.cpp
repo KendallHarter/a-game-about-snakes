@@ -592,6 +592,9 @@ should_reset apply_damage_and_show_animations(
          if (keypad.soft_reset_buttons_held()) {
             return should_reset::yes;
          }
+         if (keypad.r_held()) {
+            break;
+         }
          wait_one_frame();
       }
    }
@@ -1141,14 +1144,14 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    // take the speed_info by value since we'd end up making a copy of it anyways
    const auto player_turn = [&](int current_player_menu, const speed_info& speeds) noexcept -> turn_result {
-      draw_turn_prediction(produce_turn_prediction(speeds, enemies, current_player_menu + std::ssize(enemy_locs)));
-
       // Turn on turn prediction layer and then turn it off when the turn is over
       gba::lcd.set_options(gba::preserve, gba::lcd_options{}.set(gba::lcd_opt::display_bg2::on));
       auto dummy = on_scope_exit{
          []() { gba::lcd.set_options(gba::preserve, gba::lcd_options{}.set(gba::lcd_opt::display_bg2::off)); }};
 
       while (true) {
+         // Redraw each time in-case skills changed it
+         draw_turn_prediction(produce_turn_prediction(speeds, enemies, current_player_menu + std::ssize(enemy_locs)));
          // In case of menus and such
          update_hp_mp_displays();
 
@@ -1420,6 +1423,9 @@ battle_result do_battle(events::battle_names battle) noexcept
          if (counter >= speed_mod) {
             counter %= speed_mod;
             if (can_act(index, enemies)) {
+               // Reset speed
+               speed = index < std::ssize(enemies) ? enemies[index].stats.speed
+                                                   : current_data.player_stats[index - std::ssize(enemies)].stats.speed;
                const auto result = handle_turn(index, counter_and_speed);
                if (std::holds_alternative<soft_reset>(result)) {
                   return battle_result::soft_reset;
