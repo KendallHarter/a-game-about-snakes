@@ -197,3 +197,18 @@ revive_all:
   default_target: enemy
   target_type: all
   dead_targetting: can_only_target
+
+pink_calamity:
+  name: Pink Calamity
+  atk_mult: 15
+  def_mult: 0
+  hit_mult: 15
+  evade_mult: 0
+  speed_mult: 3.75
+  mp_cost: 0
+  exp_cost: 0
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: party
+  dead_targetting: cannot_target

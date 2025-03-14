@@ -86,7 +86,7 @@ first_boss2:
     m_attack: 0
     m_defense: 0
     evasion: 5
-    accuracy: 10
+    accuracy: 20
     speed: 15
     exp: 150
     gold: 50
@@ -94,3 +94,22 @@ first_boss2:
     set_target random_player attack;
     use_skill attack_all;
     use_skill piercing_cry;
+
+ultimate_snake:
+  graphic: pink_snake
+  name: Ultimate Snake
+  stats:
+    max_hp: 20000
+    max_mp: 50000
+    attack: 2000
+    defense: 1000
+    m_attack: 2000
+    m_defense: 1000
+    evasion: 500
+    accuracy: 1000
+    speed: 200
+    exp: 65535
+    gold: 65535
+  ai: >
+    set_target random_player attack;
+    use_skill pink_calamity;

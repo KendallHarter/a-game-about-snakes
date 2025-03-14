@@ -17,3 +17,7 @@ first_boss2:
 evil_tree_boss:
   enemies: [evil_tree_boss, evil_tree, evil_tree, evil_tree]
   background: grass
+
+ultimate_snake:
+  enemies: [ultimate_snake]
+  background: grass

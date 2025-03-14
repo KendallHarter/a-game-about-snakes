@@ -1,0 +1,15 @@
+[package]
+name = "battle_anim_editor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+iced = { version = "0.13.1", features = ["advanced", "canvas", "tokio", "image"] }
+rfd = "0.15.3"
+
+[lints.clippy]
+all = { level = "warn", priority = -1}
+pedantic = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+too_many_lines = "allow"

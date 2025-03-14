@@ -1,0 +1,451 @@
+#![cfg_attr(all(target_os = "windows", not(debug_assertions),), windows_subsystem = "windows")]
+
+fn main() -> iced::Result {
+   iced::application(
+      "Battle Animation Editor",
+      BattleAnimEditor::update,
+      BattleAnimEditor::view,
+   )
+   .antialiasing(true)
+   .centered()
+   .resizable(true)
+   .window_size((1000.0, 650.0))
+   .subscription(&BattleAnimEditor::subscription)
+   .run()
+}
+
+struct KeyFrame {
+   delta_x: i8,
+   delta_x_str: String,
+   delta_y: i8,
+   delta_y_str: String,
+   length: u8,
+   length_str: String,
+   image_path: String,
+   image: Option<iced::widget::image::Handle>,
+}
+
+impl Default for KeyFrame {
+   fn default() -> Self {
+      Self {
+         delta_x: 0,
+         delta_x_str: String::new(),
+         delta_y: 0,
+         delta_y_str: String::new(),
+         length: 1,
+         length_str: "1".into(),
+         image_path: String::new(),
+         image: None,
+      }
+   }
+}
+
+struct BattleAnimEditor {
+   enemy_sprite: iced::widget::image::Handle,
+   player_sprite: iced::widget::image::Handle,
+   target_group: bool,
+   red: f32,
+   green: f32,
+   blue: f32,
+   start_x: i8,
+   start_x_str: String,
+   start_y: i8,
+   start_y_str: String,
+   key_frames: Vec<KeyFrame>,
+   is_playing: bool,
+   is_looping: bool,
+   active_key_frame: usize,
+   cur_anim_frame: usize,
+}
+
+impl Default for BattleAnimEditor {
+   fn default() -> Self {
+      Self {
+         enemy_sprite: iced::widget::image::Handle::from_bytes(include_bytes!("../assets/enemy.png").as_slice()),
+         player_sprite: iced::widget::image::Handle::from_bytes(include_bytes!("../assets/player.png").as_slice()),
+         target_group: false,
+         red: 0.5,
+         green: 0.5,
+         blue: 0.5,
+         start_x: 0,
+         start_x_str: String::new(),
+         start_y: 0,
+         start_y_str: String::new(),
+         key_frames: vec![],
+         is_playing: false,
+         is_looping: true,
+         active_key_frame: 0,
+         cur_anim_frame: 0,
+      }
+   }
+}
+
+#[derive(Clone, Debug)]
+enum Message {
+   SelectEnemyFile,
+   SelectPlayerFile,
+   EnemyFileSelected(Option<rfd::FileHandle>),
+   PlayerFileSelected(Option<rfd::FileHandle>),
+   TargetGroup(bool),
+   IsLooping(bool),
+   RedChanged(f32),
+   GreenChanged(f32),
+   BlueChanged(f32),
+   PlayStop,
+   NewKeyFrame,
+   DeltaXChanged(String),
+   DeltaYChanged(String),
+   FrameLengthChanged(String),
+   StartXChanged(String),
+   StartYChanged(String),
+   LoadKeyFrameImage,
+   KeyFrameImageSelected(Option<rfd::FileHandle>),
+   RemoveKeyFrameImage,
+   KeyFrameChanged(usize),
+   DeleteKeyFrame,
+   Tick,
+}
+
+impl BattleAnimEditor {
+   fn update(&mut self, message: Message) -> iced::Task<Message> {
+      match message {
+         Message::SelectEnemyFile => {
+            return iced::Task::perform(rfd::AsyncFileDialog::new().pick_file(), Message::EnemyFileSelected);
+         }
+         Message::SelectPlayerFile => {
+            return iced::Task::perform(rfd::AsyncFileDialog::new().pick_file(), Message::PlayerFileSelected);
+         }
+         Message::EnemyFileSelected(file_handle) => {
+            if let Some(handle) = file_handle {
+               self.enemy_sprite = iced::widget::image::Handle::from_path(handle.path());
+            }
+         }
+         Message::PlayerFileSelected(file_handle) => {
+            if let Some(handle) = file_handle {
+               self.player_sprite = iced::widget::image::Handle::from_path(handle.path());
+            }
+         }
+         Message::TargetGroup(t) => {
+            self.target_group = t;
+         }
+         Message::IsLooping(b) => {
+            self.is_looping = b;
+         }
+         Message::RedChanged(val) => {
+            self.red = val;
+         }
+         Message::GreenChanged(val) => {
+            self.green = val;
+         }
+         Message::BlueChanged(val) => {
+            self.blue = val;
+         }
+         Message::PlayStop => {
+            self.is_playing = !self.is_playing;
+            self.cur_anim_frame = 0;
+         }
+         Message::NewKeyFrame => {
+            self.key_frames.push(KeyFrame::default());
+            self.active_key_frame = self.key_frames.len() - 1;
+         }
+         Message::DeltaXChanged(s) => {
+            if let Ok(val) = s.parse::<i8>() {
+               self.cur_frame_mut().delta_x = val;
+            }
+            self.cur_frame_mut().delta_x_str = s;
+         }
+         Message::DeltaYChanged(s) => {
+            if let Ok(val) = s.parse::<i8>() {
+               self.cur_frame_mut().delta_y = val;
+            }
+            self.cur_frame_mut().delta_y_str = s;
+         }
+         Message::FrameLengthChanged(s) => {
+            if let Ok(val) = s.parse::<u8>() {
+               if val > 0 {
+                  self.cur_frame_mut().length = val;
+                  self.cur_anim_frame = 0;
+               }
+            }
+            self.cur_frame_mut().length_str = s;
+         }
+         Message::StartXChanged(s) => {
+            if let Ok(val) = s.parse::<i8>() {
+               self.start_x = val;
+            }
+            self.start_x_str = s;
+         }
+         Message::StartYChanged(s) => {
+            if let Ok(val) = s.parse::<i8>() {
+               self.start_y = val;
+            }
+            self.start_y_str = s;
+         }
+         Message::LoadKeyFrameImage => {
+            return iced::Task::perform(rfd::AsyncFileDialog::new().pick_file(), Message::KeyFrameImageSelected);
+         }
+         Message::KeyFrameImageSelected(file_handle) => {
+            if let Some(handle) = file_handle {
+               self.cur_frame_mut().image = Some(iced::widget::image::Handle::from_path(handle.path()));
+               self.cur_frame_mut().image_path = handle.path().to_string_lossy().to_string();
+            }
+         }
+         Message::RemoveKeyFrameImage => {
+            self.cur_frame_mut().image = None;
+            self.cur_frame_mut().image_path = String::new();
+         }
+         Message::KeyFrameChanged(frame) => {
+            self.active_key_frame = frame;
+         }
+         Message::DeleteKeyFrame => {
+            self.key_frames.remove(self.active_key_frame);
+            self.active_key_frame = if self.active_key_frame == 0 {
+               0
+            } else {
+               self.active_key_frame - 1
+            };
+         }
+         Message::Tick => {
+            self.cur_anim_frame += 1;
+            if self.cur_anim_frame
+               >= self
+                  .key_frames
+                  .iter()
+                  .map(|x| usize::from(x.length))
+                  .reduce(|acc, l| acc + l)
+                  .unwrap_or(1)
+            {
+               self.cur_anim_frame = 0;
+               if !self.is_looping {
+                  self.is_playing = false;
+               }
+            }
+         }
+      }
+      iced::Task::none()
+   }
+
+   fn cur_frame(&self) -> &KeyFrame {
+      &self.key_frames[self.active_key_frame]
+   }
+
+   fn cur_frame_mut(&mut self) -> &mut KeyFrame {
+      &mut self.key_frames[self.active_key_frame]
+   }
+
+   fn view(&self) -> iced::Element<Message> {
+      let controls = iced::widget::row![
+         iced::widget::button("Select Enemy Sprite").on_press(Message::SelectEnemyFile),
+         iced::widget::button("Select Player Sprite").on_press(Message::SelectPlayerFile),
+         iced::widget::checkbox("Target Group", self.target_group).on_toggle(Message::TargetGroup),
+         iced::widget::checkbox("Loop", self.is_looping).on_toggle(Message::IsLooping),
+         iced::widget::button(if self.is_playing { "Stop" } else { "Play" }).on_press(Message::PlayStop)
+      ]
+      .spacing(10)
+      .padding(10)
+      .align_y(iced::Center);
+
+      let color = iced::widget::row![
+         iced::widget::slider(0.0..=1.0, self.red, Message::RedChanged).step(0.01),
+         iced::widget::slider(0.0..=1.0, self.green, Message::GreenChanged).step(0.01),
+         iced::widget::slider(0.0..=1.0, self.blue, Message::BlueChanged).step(0.01),
+      ]
+      .spacing(10)
+      .padding(10)
+      .align_y(iced::Center);
+
+      let graphics_and_controls = iced::widget::column![
+         iced::widget::canvas(self).width(iced::Fill).height(iced::Fill),
+         controls,
+         color,
+      ]
+      .align_x(iced::Center);
+
+      let bottom_controls = iced::widget::column![
+         iced::widget::button("Add Key Frame").on_press(Message::NewKeyFrame),
+         Self::make_str_input("Start X", &self.start_x_str, Message::StartXChanged),
+         Self::make_str_input("Start Y", &self.start_y_str, Message::StartYChanged),
+      ]
+         .align_x(iced::Center)
+         .padding(10);
+      let key_frame_controls = if self.key_frames.is_empty() {
+         bottom_controls
+      } else {
+         // This is a limitation of Iced as far as I can tell so allow the cast
+         #[allow(clippy::cast_precision_loss)]
+         let max_slider = (self.key_frames.len() - 1) as f64;
+         // I don't like this clone but I couldn't figure out how to avoid it
+         let img = self
+            .cur_frame()
+            .image
+            .clone()
+            .unwrap_or(iced::widget::image::Handle::from_rgba(0, 0, [0u8].as_slice()));
+         iced::widget::column![
+            iced::widget::text!("Keyframe: {}/{}", self.active_key_frame + 1, self.key_frames.len()),
+            iced::widget::image(img).width(32).height(32),
+            #[allow(
+               clippy::cast_possible_truncation,
+               clippy::cast_sign_loss,
+               clippy::cast_precision_loss
+            )]
+            iced::widget::slider(0.0..=max_slider, self.active_key_frame as f64, |a: f64| {
+               Message::KeyFrameChanged(a as usize)
+            })
+            .width(100),
+            Self::make_str_input("Delta X", &self.cur_frame().delta_x_str, Message::DeltaXChanged,),
+            Self::make_str_input("Delta Y", &self.cur_frame().delta_y_str, Message::DeltaYChanged,),
+            Self::make_str_input(
+               "Frame Length",
+               &self.cur_frame().length_str,
+               Message::FrameLengthChanged
+            ),
+            iced::widget::button("Load Image").on_press(Message::LoadKeyFrameImage),
+            iced::widget::button("Remove Image").on_press(Message::RemoveKeyFrameImage),
+            iced::widget::button("Delete Key Frame").on_press(Message::DeleteKeyFrame),
+         ]
+         .push(bottom_controls)
+         .align_x(iced::Center)
+         .padding(10)
+         .spacing(10)
+      };
+
+      iced::widget::row![key_frame_controls, graphics_and_controls]
+         .align_y(iced::Center)
+         .spacing(10)
+         .into()
+   }
+
+   fn make_str_input<'a>(
+      name: &'a str,
+      value: &'a str,
+      to_gen: impl Fn(String) -> Message + 'a,
+   ) -> iced::Element<'a, Message> {
+      iced::widget::row![name, iced::widget::text_input(name, value).on_input(to_gen).width(100)]
+         .align_y(iced::Center)
+         .spacing(5)
+         .into()
+   }
+
+   fn subscription(&self) -> iced::Subscription<Message> {
+      if self.is_playing {
+         iced::time::every(iced::time::Duration::from_millis(16)).map(|_| Message::Tick)
+      } else {
+         iced::Subscription::none()
+      }
+   }
+}
+
+impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
+   type State = ();
+
+   fn draw(
+      &self,
+      _state: &Self::State,
+      renderer: &iced::Renderer,
+      _theme: &iced::Theme,
+      bounds: iced::Rectangle,
+      _cursor: iced::mouse::Cursor,
+   ) -> Vec<iced::widget::canvas::Geometry> {
+      const BASE_Y: u16 = 32;
+      const PLAYER_X: u16 = 180;
+      const ENEMY_LOCS: &[(u16, u16)] = &[
+         (128, BASE_Y),
+         (128, BASE_Y + 44),
+         (88, BASE_Y),
+         (88, BASE_Y + 44),
+         (48, BASE_Y),
+         (48, BASE_Y + 44),
+         (8, BASE_Y),
+         (8, BASE_Y + 44),
+      ];
+      const PLAYER_LOCS: &[(u16, u16)] = &[
+         (PLAYER_X, BASE_Y),
+         (PLAYER_X, BASE_Y + 20),
+         (PLAYER_X, BASE_Y + 40),
+         (PLAYER_X, BASE_Y + 60),
+      ];
+      // I don't think map can be used here because iter() loses information
+      const PLAYER_ANIM_LOCS: &[(u16, u16)] = &[
+         (PLAYER_X - 8, BASE_Y - 8),
+         (PLAYER_X - 8, BASE_Y + 20 - 8),
+         (PLAYER_X - 8, BASE_Y + 40 - 8),
+         (PLAYER_X - 8, BASE_Y + 60 - 8),
+      ];
+      const WIDTH: u16 = 240;
+      const HEIGHT: u16 = 160;
+      let mut frame = iced::widget::canvas::Frame::new(renderer, bounds.size());
+      frame.fill_rectangle(
+         iced::Point::new(0.0, 0.0),
+         bounds.size(),
+         iced::Color::from_rgb(self.red, self.green, self.blue),
+      );
+      let scale_x = (bounds.size().width / f32::from(WIDTH)).floor();
+      let scale_y = (bounds.size().height / f32::from(HEIGHT)).floor();
+      let scale = f32::min(scale_x, scale_y);
+      if scale > 0.0 {
+         const ANIM_SIZE: iced::Size = iced::Size::new(32.0, 32.0);
+         const ENEMY_SIZE: iced::Size = iced::Size::new(32.0, 32.0);
+         const PLAYER_SIZE: iced::Size = iced::Size::new(8.0, 16.0);
+         let x_off = (bounds.size().width - f32::from(WIDTH) * scale) / 2.0;
+         let y_off = (bounds.size().height - f32::from(HEIGHT) * scale) / 2.0;
+         frame.stroke_rectangle(
+            iced::Point::new(x_off, y_off),
+            iced::Size::new(f32::from(WIDTH) * scale, f32::from(HEIGHT) * scale),
+            iced::widget::canvas::Stroke::default().with_color(iced::Color::WHITE),
+         );
+         for (img, locs, size) in [
+            (&self.enemy_sprite, ENEMY_LOCS, ENEMY_SIZE),
+            (&self.player_sprite, PLAYER_LOCS, PLAYER_SIZE),
+         ] {
+            for (x, y) in locs {
+               frame.draw_image(
+                  iced::Rectangle::new(
+                     iced::Point::new(x_off + f32::from(*x) * scale, y_off + f32::from(*y) * scale),
+                     size * scale,
+                  ),
+                  iced::advanced::image::Image::new(img).filter_method(iced::advanced::image::FilterMethod::Nearest),
+               );
+            }
+         }
+         if self.is_playing && self.key_frames[0].image.is_some() {
+            let locs: Vec<_> = if self.target_group {
+               PLAYER_ANIM_LOCS.iter().chain(ENEMY_LOCS.iter()).collect()
+            }
+            else {
+               PLAYER_ANIM_LOCS.iter().take(1).chain(ENEMY_LOCS.iter().take(1)).collect()
+            };
+            for (x, y) in locs {
+               let mut x = (f32::from(*x) + f32::from(self.start_x)) * scale;
+               let mut y = (f32::from(*y) + f32::from(self.start_y)) * scale;
+               let mut cur_frame_index = 0;
+               let mut start_frame = 0;
+               let mut final_img = self.key_frames[0].image.as_ref().unwrap();
+               // This feels kinda gross; there might be a better way of doing it
+               for frame_no in 0..self.cur_anim_frame {
+                  let mut cur_frame = &self.key_frames[cur_frame_index];
+                  if frame_no - start_frame >= cur_frame.length.into() {
+                     cur_frame_index += 1;
+                     start_frame += usize::from(cur_frame.length);
+                     cur_frame = &self.key_frames[cur_frame_index];
+                     if let Some(img) = &cur_frame.image {
+                        final_img = img;
+                     }
+                  }
+                  x += f32::from(cur_frame.delta_x);
+                  y += f32::from(cur_frame.delta_y);
+               }
+               frame.draw_image(
+                  iced::Rectangle::new(iced::Point::new(x_off + x, y_off + y), ANIM_SIZE * scale),
+                  iced::advanced::image::Image::new(final_img).filter_method(iced::advanced::image::FilterMethod::Nearest),
+               );
+            }
+         }
+         frame.fill_rectangle(
+            iced::Point::new(x_off, y_off + (f32::from(HEIGHT) - 8.0 * 6.0) * scale),
+            iced::Size::new(f32::from(WIDTH) * scale, 6.0 * 8.0 * scale),
+            iced::Color::WHITE,
+         );
+      }
+      vec![frame.into_geometry()]
+   }
+}

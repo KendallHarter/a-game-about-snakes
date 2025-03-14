@@ -57,7 +57,7 @@ first_boss2#first_boss2_beaten:
   - Yo what up I'm back already BUT I brought some friends.
   - "{battle}(first_boss2)"
   - "{set_flag}(first_boss2_beaten)"
-  - Oh shoot, it was not enough.
+  - Even friendship was not powerful enough to defeat you.
   - "{erase_self}"
   - "{give_item}(potion)"
   - "{give_item}(big_potion)"
@@ -115,6 +115,11 @@ tutorial_stats:
 
       Most stats are self-explanatory,
       but speed determines how often you get a turn and nothing else.
+    - >
+      You can even check stats during battle by pressing the Select Button
+      while targetting something!
+
+      NOTE: This is not yet implemented.
   -
     - Well, I think they're cool...
 
@@ -181,24 +186,38 @@ map2_warpback:
 something_event_init:
   - "{if_flag_set}(something_moved)"
   -
-    - "{teleport_self}(24, -8)"
+    - "{teleport_self}(16, -8)"
 
 something_event:
   - "{if_else_flag_not_set}(something_moved)"
   -
+    - "{change_direction}(down)"
     - A mysterious thing...
     - Oh shoot there it goes.
-    - "{move_self}(0, -8, 1)"
-    - "{move_self}(16, 0, 1)"
+    - "{teleport_self}(16, -8)"
     - "{change_direction}(down)"
     - "{set_flag}(something_moved)"
   -
     - "{change_direction}(down)"
-    - It remains motionless...
+    - "It's returning home."
+    - "{teleport_self}(-16, 8)"
+    - "{unset_flag}(something_moved)"
 
 ultimate_snake:
   - "{if_else_flag_set}(something_moved)"
   -
-    - "My powers have been drained..."
+    - >
+      My powers have been drained...
+
+      I am too weak to fight now.
   -
     - "I am the ultimate snake!!!"
+    - "{yes_no}"
+    -
+      - "Dare you to fight me?"
+    -
+      - "You fool!"
+      - "{battle}(ultimate_snake)"
+      - "Wow, you, uh, really weren't supposed to win that fight."
+    -
+      - "A wise decision."

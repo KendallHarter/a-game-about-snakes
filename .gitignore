@@ -11,6 +11,9 @@ __pycache__
 # Weird WSL files
 *.Identifier
 
+# Rust stuff
+target/
+
 # Prerequisites
 *.d
 
