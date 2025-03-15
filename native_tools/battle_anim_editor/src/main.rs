@@ -574,7 +574,13 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
                   .collect()
             };
             for (x, y) in locs {
-               let mut x = (f32::from(*x) + f32::from(self.start_x)) * scale;
+               // This is dumb and inefficient but it's easy so whatever
+               let x_change_mult = if PLAYER_ANIM_LOCS.contains(&(*x, *y)) {
+                  -1.0
+               } else {
+                  1.0
+               };
+               let mut x = (f32::from(*x) + f32::from(self.start_x) * x_change_mult) * scale;
                let mut y = (f32::from(*y) + f32::from(self.start_y)) * scale;
                let mut cur_frame_index = 0;
                let mut start_frame = 0;
@@ -590,7 +596,7 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
                         final_img = img;
                      }
                   }
-                  x += f32::from(cur_frame.delta_x) * scale;
+                  x += f32::from(cur_frame.delta_x) * x_change_mult * scale;
                   y += f32::from(cur_frame.delta_y) * scale;
                }
                frame.draw_image(

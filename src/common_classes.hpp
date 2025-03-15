@@ -35,6 +35,30 @@ struct obj_animation_frame {
    bool change_palette() const noexcept { return various_data & 0b0100'0000; }
 };
 
+// Represents a single "keyframe" of a battle animation
+struct battle_anim_keyframe {
+   // Which frame of the animation to use
+   std::uint8_t frame_graphics;
+
+   // Duration in frames
+   std::uint8_t duration;
+
+   // The x change per frame
+   std::int8_t delta_x;
+
+   // The y change per frame
+   std::int8_t delta_y;
+};
+
+// Represents a battle animation
+struct battle_anim {
+   std::int8_t start_x_offset;
+   std::int8_t start_y_offset;
+   std::span<const std::uint32_t, 8> palette;
+   const std::uint8_t* graphics;
+   std::span<const battle_anim_keyframe> keyframes;
+};
+
 // Represents a single note in a song
 struct song_note {
    // The (MIDI) index of the note to play
