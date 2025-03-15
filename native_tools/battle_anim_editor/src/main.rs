@@ -14,6 +14,7 @@ fn main() -> iced::Result {
    .run()
 }
 
+#[derive(Clone)]
 struct KeyFrame {
    delta_x: i8,
    delta_x_str: String,
@@ -23,6 +24,23 @@ struct KeyFrame {
    length_str: String,
    image_path: String,
    image: Option<iced::widget::image::Handle>,
+}
+
+#[derive(serde::Deserialize, serde::Serialize)]
+struct SaveFrame {
+   delta_x: i8,
+   delta_y: i8,
+   length: u8,
+   // TODO: Make this path relative
+   image_path: String,
+   image_name: String,
+}
+
+#[derive(serde::Deserialize, serde::Serialize)]
+struct SaveData {
+   frames: Vec<SaveFrame>,
+   start_x: i8,
+   start_y: i8,
 }
 
 impl Default for KeyFrame {
@@ -104,6 +122,10 @@ enum Message {
    KeyFrameChanged(usize),
    DeleteKeyFrame,
    Tick,
+   SaveButton,
+   LoadButton,
+   SaveFile(Option<rfd::FileHandle>),
+   LoadFile(Option<rfd::FileHandle>),
 }
 
 impl BattleAnimEditor {
@@ -220,6 +242,67 @@ impl BattleAnimEditor {
                   self.is_playing = false;
                }
             }
+         },
+         Message::SaveButton => {
+            return iced::Task::perform(rfd::AsyncFileDialog::new().save_file(), Message::SaveFile);
+         }
+         Message::LoadButton => {
+            return iced::Task::perform(rfd::AsyncFileDialog::new().pick_file(), Message::LoadFile);
+         }
+         Message::SaveFile(file_handle) => {
+            if let Some(handle) = file_handle {
+               let file = match std::fs::File::create(handle.path()) {
+                  Err(why) => panic!("Couldn't save: {why}"),
+                  Ok(file) => file,
+               };
+               let to_write = SaveData {
+                  frames: self.key_frames.clone().iter_mut().map(|f| {
+                     SaveFrame {
+                        delta_x: f.delta_x,
+                        delta_y: f.delta_y,
+                        length: f.length,
+                        image_name: std::path::Path::new(&f.image_path).file_name().unwrap().to_string_lossy().to_string(),
+                        image_path: f.image_path.clone(),
+                     }
+                  }).collect(),
+                  start_x: self.start_x,
+                  start_y: self.start_y,
+               };
+               match &serde_json::to_writer_pretty(file, &to_write) {
+                  Err(why) => panic!("Couldn't save: {why}"),
+                  Ok(()) => println!("Saved"),
+               }
+            }
+         }
+         Message::LoadFile(file_handle) => {
+            use serde::Deserialize;
+            if let Some(handle) = file_handle {
+               let file = match std::fs::File::open(handle.path()) {
+                  Err(why) => panic!("Couldn't save: {why}"),
+                  Ok(file) => file,
+               };
+               let mut de = serde_json::Deserializer::from_reader(file);
+               let data = SaveData::deserialize(&mut de).unwrap();
+               // There's gotta be a better way to do this...
+               self.start_x = data.start_x;
+               self.start_x_str = self.start_x.to_string();
+               self.start_y = data.start_y;
+               self.start_y_str = self.start_y.to_string();
+               self.cur_anim_frame = 0;
+               self.is_playing = false;
+               self.key_frames = data.frames.iter().map(|f| {
+                  KeyFrame {
+                     delta_x: f.delta_x,
+                     delta_x_str: f.delta_x.to_string(),
+                     delta_y: f.delta_y,
+                     delta_y_str: f.delta_y.to_string(),
+                     length: f.length,
+                     length_str: f.length.to_string(),
+                     image_path: f.image_path.clone(),
+                     image: Some(iced::widget::image::Handle::from_path(&f.image_path)),
+                  }
+               }).collect();
+            }
          }
       }
       iced::Task::none()
@@ -265,9 +348,15 @@ impl BattleAnimEditor {
          iced::widget::button("Add Key Frame").on_press(Message::NewKeyFrame),
          Self::make_str_input("Start X", &self.start_x_str, Message::StartXChanged),
          Self::make_str_input("Start Y", &self.start_y_str, Message::StartYChanged),
+         iced::widget::row![
+            iced::widget::button("Save").on_press(Message::SaveButton),
+            iced::widget::button("Load").on_press(Message::LoadButton)
+         ]
+         .align_y(iced::Center)
+         .spacing(10)
       ]
          .align_x(iced::Center)
-         .padding(10);
+         .spacing(10);
       let key_frame_controls = if self.key_frames.is_empty() {
          bottom_controls
       } else {
@@ -431,8 +520,8 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
                         final_img = img;
                      }
                   }
-                  x += f32::from(cur_frame.delta_x);
-                  y += f32::from(cur_frame.delta_y);
+                  x += f32::from(cur_frame.delta_x) * scale;
+                  y += f32::from(cur_frame.delta_y) * scale;
                }
                frame.draw_image(
                   iced::Rectangle::new(iced::Point::new(x_off + x, y_off + y), ANIM_SIZE * scale),

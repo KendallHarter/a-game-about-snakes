@@ -3,6 +3,7 @@ tools/
 .vscode/
 __pycache__
 .mypy_cache/
+ignore/
 
 # MuseScore
 .mscbackup/
