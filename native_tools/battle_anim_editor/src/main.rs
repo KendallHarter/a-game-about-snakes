@@ -241,7 +241,7 @@ impl BattleAnimEditor {
                   self.is_playing = false;
                }
             }
-         },
+         }
          Message::SaveButton => {
             return iced::Task::perform(rfd::AsyncFileDialog::new().save_file(), Message::SaveFile);
          }
@@ -255,16 +255,25 @@ impl BattleAnimEditor {
                   Ok(file) => file,
                };
                let to_write = SaveData {
-                  frames: self.key_frames.clone().iter_mut().map(|f| {
-                     let rel_path = pathdiff::diff_paths(&f.image_path, handle.path().parent().unwrap()).unwrap();
-                     SaveFrame {
-                        delta_x: f.delta_x,
-                        delta_y: f.delta_y,
-                        length: f.length,
-                        image_name: std::path::Path::new(&f.image_path).file_name().unwrap().to_string_lossy().to_string(),
-                        image_path: rel_path.to_string_lossy().to_string().replace('\\', "/"),
-                     }
-                  }).collect(),
+                  frames: self
+                     .key_frames
+                     .clone()
+                     .iter_mut()
+                     .map(|f| {
+                        let rel_path = pathdiff::diff_paths(&f.image_path, handle.path().parent().unwrap()).unwrap();
+                        SaveFrame {
+                           delta_x: f.delta_x,
+                           delta_y: f.delta_y,
+                           length: f.length,
+                           image_name: std::path::Path::new(&f.image_path)
+                              .file_name()
+                              .unwrap()
+                              .to_string_lossy()
+                              .to_string(),
+                           image_path: rel_path.to_string_lossy().to_string().replace('\\', "/"),
+                        }
+                     })
+                     .collect(),
                   start_x: self.start_x,
                   start_y: self.start_y,
                };
@@ -289,20 +298,29 @@ impl BattleAnimEditor {
                self.start_y_str = self.start_y.to_string();
                self.cur_anim_frame = 0;
                self.is_playing = false;
-               self.key_frames = data.frames.iter().map(|f| {
-                  // Rebase the relative path to the path of the loaded file
-                  let image_path: std::path::PathBuf = [handle.path().parent().unwrap().to_path_buf(), std::path::PathBuf::from(&f.image_path)].iter().collect();
-                  KeyFrame {
-                     delta_x: f.delta_x,
-                     delta_x_str: f.delta_x.to_string(),
-                     delta_y: f.delta_y,
-                     delta_y_str: f.delta_y.to_string(),
-                     length: f.length,
-                     length_str: f.length.to_string(),
-                     image_path: f.image_path.clone(),
-                     image: Some(iced::widget::image::Handle::from_path(image_path)),
-                  }
-               }).collect();
+               self.key_frames = data
+                  .frames
+                  .iter()
+                  .map(|f| {
+                     // Rebase the relative path to the path of the loaded file
+                     let image_path: std::path::PathBuf = [
+                        handle.path().parent().unwrap().to_path_buf(),
+                        std::path::PathBuf::from(&f.image_path),
+                     ]
+                     .iter()
+                     .collect();
+                     KeyFrame {
+                        delta_x: f.delta_x,
+                        delta_x_str: f.delta_x.to_string(),
+                        delta_y: f.delta_y,
+                        delta_y_str: f.delta_y.to_string(),
+                        length: f.length,
+                        length_str: f.length.to_string(),
+                        image_path: f.image_path.clone(),
+                        image: Some(iced::widget::image::Handle::from_path(image_path)),
+                     }
+                  })
+                  .collect();
             }
          }
       }
@@ -356,8 +374,8 @@ impl BattleAnimEditor {
          .align_y(iced::Center)
          .spacing(10)
       ]
-         .align_x(iced::Center)
-         .spacing(10);
+      .align_x(iced::Center)
+      .spacing(10);
       let key_frame_controls = if self.key_frames.is_empty() {
          bottom_controls
       } else {
@@ -500,9 +518,12 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
          if self.is_playing && self.key_frames[0].image.is_some() {
             let locs: Vec<_> = if self.target_group {
                PLAYER_ANIM_LOCS.iter().chain(ENEMY_LOCS.iter()).collect()
-            }
-            else {
-               PLAYER_ANIM_LOCS.iter().take(1).chain(ENEMY_LOCS.iter().take(1)).collect()
+            } else {
+               PLAYER_ANIM_LOCS
+                  .iter()
+                  .take(1)
+                  .chain(ENEMY_LOCS.iter().take(1))
+                  .collect()
             };
             for (x, y) in locs {
                let mut x = (f32::from(*x) + f32::from(self.start_x)) * scale;
@@ -526,7 +547,8 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
                }
                frame.draw_image(
                   iced::Rectangle::new(iced::Point::new(x_off + x, y_off + y), ANIM_SIZE * scale),
-                  iced::advanced::image::Image::new(final_img).filter_method(iced::advanced::image::FilterMethod::Nearest),
+                  iced::advanced::image::Image::new(final_img)
+                     .filter_method(iced::advanced::image::FilterMethod::Nearest),
                );
             }
          }
