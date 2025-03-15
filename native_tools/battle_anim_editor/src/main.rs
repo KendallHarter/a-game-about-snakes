@@ -31,7 +31,6 @@ struct SaveFrame {
    delta_x: i8,
    delta_y: i8,
    length: u8,
-   // TODO: Make this path relative
    image_path: String,
    image_name: String,
 }
@@ -257,12 +256,13 @@ impl BattleAnimEditor {
                };
                let to_write = SaveData {
                   frames: self.key_frames.clone().iter_mut().map(|f| {
+                     let rel_path = pathdiff::diff_paths(&f.image_path, handle.path().parent().unwrap()).unwrap();
                      SaveFrame {
                         delta_x: f.delta_x,
                         delta_y: f.delta_y,
                         length: f.length,
                         image_name: std::path::Path::new(&f.image_path).file_name().unwrap().to_string_lossy().to_string(),
-                        image_path: f.image_path.clone(),
+                        image_path: rel_path.to_string_lossy().to_string().replace('\\', "/"),
                      }
                   }).collect(),
                   start_x: self.start_x,
@@ -278,11 +278,10 @@ impl BattleAnimEditor {
             use serde::Deserialize;
             if let Some(handle) = file_handle {
                let file = match std::fs::File::open(handle.path()) {
-                  Err(why) => panic!("Couldn't save: {why}"),
+                  Err(why) => panic!("Couldn't load: {why}"),
                   Ok(file) => file,
                };
-               let mut de = serde_json::Deserializer::from_reader(file);
-               let data = SaveData::deserialize(&mut de).unwrap();
+               let data = SaveData::deserialize(&mut serde_json::Deserializer::from_reader(file)).unwrap();
                // There's gotta be a better way to do this...
                self.start_x = data.start_x;
                self.start_x_str = self.start_x.to_string();
@@ -291,6 +290,8 @@ impl BattleAnimEditor {
                self.cur_anim_frame = 0;
                self.is_playing = false;
                self.key_frames = data.frames.iter().map(|f| {
+                  // Rebase the relative path to the path of the loaded file
+                  let image_path: std::path::PathBuf = [handle.path().parent().unwrap().to_path_buf(), std::path::PathBuf::from(&f.image_path)].iter().collect();
                   KeyFrame {
                      delta_x: f.delta_x,
                      delta_x_str: f.delta_x.to_string(),
@@ -299,7 +300,7 @@ impl BattleAnimEditor {
                      length: f.length,
                      length_str: f.length.to_string(),
                      image_path: f.image_path.clone(),
-                     image: Some(iced::widget::image::Handle::from_path(&f.image_path)),
+                     image: Some(iced::widget::image::Handle::from_path(image_path)),
                   }
                }).collect();
             }
