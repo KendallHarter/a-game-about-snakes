@@ -1,5 +1,12 @@
 #![cfg_attr(all(target_os = "windows", not(debug_assertions),), windows_subsystem = "windows")]
 
+// Trying to use rcd::MessageDialogue to show errors resulted in them
+// not showing and the application hanging... not sure why
+// Just use panics instead for the moment
+// It seems like it spawns in the background, see:
+// https://discourse.iced.rs/t/running-a-task-to-its-completion/552
+// Figure out how to fix this eventually
+
 fn main() -> iced::Result {
    iced::application(
       "Battle Animation Editor",
@@ -250,77 +257,118 @@ impl BattleAnimEditor {
          }
          Message::SaveFile(file_handle) => {
             if let Some(handle) = file_handle {
-               let file = match std::fs::File::create(handle.path()) {
-                  Err(why) => panic!("Couldn't save: {why}"),
-                  Ok(file) => file,
-               };
-               let to_write = SaveData {
-                  frames: self
-                     .key_frames
-                     .clone()
-                     .iter_mut()
-                     .map(|f| {
-                        let rel_path = pathdiff::diff_paths(&f.image_path, handle.path().parent().unwrap()).unwrap();
-                        SaveFrame {
-                           delta_x: f.delta_x,
-                           delta_y: f.delta_y,
-                           length: f.length,
-                           image_name: std::path::Path::new(&f.image_path)
-                              .file_name()
-                              .unwrap()
-                              .to_string_lossy()
-                              .to_string(),
-                           image_path: rel_path.to_string_lossy().to_string().replace('\\', "/"),
-                        }
-                     })
-                     .collect(),
-                  start_x: self.start_x,
-                  start_y: self.start_y,
-               };
-               match &serde_json::to_writer_pretty(file, &to_write) {
-                  Err(why) => panic!("Couldn't save: {why}"),
-                  Ok(()) => println!("Saved"),
+               if let Some(file) = match std::fs::File::create(handle.path()) {
+                  Err(why) => {
+                     panic!("{why}");
+                     // rfd::MessageDialog::new()
+                     //    .set_title("Save Error")
+                     //    .set_level(rfd::MessageLevel::Error)
+                     //    .set_buttons(rfd::MessageButtons::Ok)
+                     //       .set_description(why.to_string())
+                     //       .show();
+                     // None
+                  }
+                  Ok(file) => Some(file),
+               } {
+                  let to_write = SaveData {
+                     frames: self
+                        .key_frames
+                        .clone()
+                        .iter_mut()
+                        .map(|f| {
+                           let rel_path = pathdiff::diff_paths(&f.image_path, handle.path().parent().unwrap()).unwrap();
+                           SaveFrame {
+                              delta_x: f.delta_x,
+                              delta_y: f.delta_y,
+                              length: f.length,
+                              image_name: std::path::Path::new(&f.image_path)
+                                 .file_name()
+                                 .unwrap()
+                                 .to_string_lossy()
+                                 .to_string(),
+                              image_path: rel_path.to_string_lossy().to_string().replace('\\', "/"),
+                           }
+                        })
+                        .collect(),
+                     start_x: self.start_x,
+                     start_y: self.start_y,
+                  };
+                  match &serde_json::to_writer_pretty(file, &to_write) {
+                     Err(why) => {
+                        panic!("{why}");
+                        // rfd::MessageDialog::new()
+                        //    .set_title("Save Error")
+                        //    .set_level(rfd::MessageLevel::Error)
+                        //    .set_buttons(rfd::MessageButtons::Ok)
+                        //    .set_description(why.to_string())
+                        //    .show();
+                     }
+                     Ok(()) => println!("Saved"),
+                  }
                }
             }
          }
          Message::LoadFile(file_handle) => {
             use serde::Deserialize;
             if let Some(handle) = file_handle {
-               let file = match std::fs::File::open(handle.path()) {
-                  Err(why) => panic!("Couldn't load: {why}"),
-                  Ok(file) => file,
-               };
-               let data = SaveData::deserialize(&mut serde_json::Deserializer::from_reader(file)).unwrap();
-               // There's gotta be a better way to do this...
-               self.start_x = data.start_x;
-               self.start_x_str = self.start_x.to_string();
-               self.start_y = data.start_y;
-               self.start_y_str = self.start_y.to_string();
-               self.cur_anim_frame = 0;
-               self.is_playing = false;
-               self.key_frames = data
-                  .frames
-                  .iter()
-                  .map(|f| {
-                     // Rebase the relative path to the path of the loaded file
-                     let image_path: std::path::PathBuf = [
-                        handle.path().parent().unwrap().to_path_buf(),
-                        std::path::PathBuf::from(&f.image_path),
-                     ]
-                     .iter()
-                     .collect();
-                     KeyFrame {
-                        delta_x: f.delta_x,
-                        delta_x_str: f.delta_x.to_string(),
-                        delta_y: f.delta_y,
-                        delta_y_str: f.delta_y.to_string(),
-                        length: f.length,
-                        length_str: f.length.to_string(),
-                        image_path: f.image_path.clone(),
-                        image: Some(iced::widget::image::Handle::from_path(image_path)),
+               if let Some(file) = match std::fs::File::open(handle.path()) {
+                  Err(why) => {
+                     panic!("{why}");
+                     // rfd::MessageDialog::new()
+                     //    .set_title("Load Error")
+                     //    .set_level(rfd::MessageLevel::Error)
+                     //    .set_buttons(rfd::MessageButtons::Ok)
+                     //    .set_description(why.to_string())
+                     //    .show();
+                     // None
+                  }
+                  Ok(file) => Some(file),
+               } {
+                  if let Some(data) = match SaveData::deserialize(&mut serde_json::Deserializer::from_reader(file)) {
+                     Err(why) => {
+                        panic!("{why}");
+                        // rfd::MessageDialog::new()
+                        //    .set_title("Load Error")
+                        //    .set_level(rfd::MessageLevel::Error)
+                        //    .set_buttons(rfd::MessageButtons::Ok)
+                        //    .set_description(why.to_string())
+                        //    .show();
+                        // None
                      }
-                  })
-                  .collect();
+                     Ok(data) => Some(data),
+                  } {
+                     // There's gotta be a better way to do this...
+                     self.start_x = data.start_x;
+                     self.start_x_str = self.start_x.to_string();
+                     self.start_y = data.start_y;
+                     self.start_y_str = self.start_y.to_string();
+                     self.cur_anim_frame = 0;
+                     self.is_playing = false;
+                     self.key_frames = data
+                        .frames
+                        .iter()
+                        .map(|f| {
+                           // Rebase the relative path to the path of the loaded file
+                           let image_path: std::path::PathBuf = [
+                              handle.path().parent().unwrap().to_path_buf(),
+                              std::path::PathBuf::from(&f.image_path),
+                           ]
+                           .iter()
+                           .collect();
+                           KeyFrame {
+                              delta_x: f.delta_x,
+                              delta_x_str: f.delta_x.to_string(),
+                              delta_y: f.delta_y,
+                              delta_y_str: f.delta_y.to_string(),
+                              length: f.length,
+                              length_str: f.length.to_string(),
+                              image_path: f.image_path.clone(),
+                              image: Some(iced::widget::image::Handle::from_path(image_path)),
+                           }
+                        })
+                        .collect();
+                  }
+               }
             }
          }
       }
