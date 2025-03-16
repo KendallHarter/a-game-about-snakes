@@ -14,11 +14,12 @@ fi
 #    exit 1
 # fi
 
+cargo fmt
+
 for i in ${changed_files}; do
    if [[ "$i" =~ .*\.(cpp|hpp) ]]; then
       clang-format -i "$i"
       git add "$i"
    fi
+   git add "$i"
 done
-
-cargo fmt

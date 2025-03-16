@@ -301,7 +301,11 @@ impl BattleAnimEditor {
                         .clone()
                         .iter_mut()
                         .map(|f| {
-                           let rel_path = pathdiff::diff_paths(std::path::absolute(std::path::Path::new(&f.image_path)).unwrap(), handle.path().parent().unwrap()).unwrap();
+                           let rel_path = pathdiff::diff_paths(
+                              std::path::absolute(std::path::Path::new(&f.image_path)).unwrap(),
+                              handle.path().parent().unwrap(),
+                           )
+                           .unwrap();
                            SaveFrame {
                               delta_x: f.delta_x,
                               delta_y: f.delta_y,
@@ -421,8 +425,7 @@ impl BattleAnimEditor {
          // There's probably a way to avoid this copy???
          let pixels: Vec<_> = img_data.pixels().flat_map(|p| p.0).collect();
          iced::widget::image::Handle::from_rgba(32, 32, pixels)
-      }
-      else {
+      } else {
          panic!("unsupported format");
       }
    }
@@ -614,11 +617,7 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
             let locs: Vec<_> = if self.target_group {
                PLAYER_LOCS.iter().chain(ENEMY_LOCS.iter()).collect()
             } else {
-               PLAYER_LOCS
-                  .iter()
-                  .take(1)
-                  .chain(ENEMY_LOCS.iter().take(1))
-                  .collect()
+               PLAYER_LOCS.iter().take(1).chain(ENEMY_LOCS.iter().take(1)).collect()
             };
             for (x, y) in locs {
                // This is dumb and inefficient but it's easy so whatever
