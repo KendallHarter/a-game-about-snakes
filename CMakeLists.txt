@@ -42,16 +42,18 @@ endif()
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 # Test to see if cv2 is installed and error if not
-execute_process(
-   COMMAND "${Python3_EXECUTABLE}" -c "import cv2"
-   RESULT_VARIABLE cv2_installed
-   OUTPUT_QUIET
-   ERROR_QUIET
-)
+foreach(lib "cv2" "PIL")
+   execute_process(
+      COMMAND "${Python3_EXECUTABLE}" -c "import ${lib}"
+      RESULT_VARIABLE python_lib_installed
+      OUTPUT_QUIET
+      ERROR_QUIET
+   )
 
-if (NOT ${cv2_installed} EQUAL 0)
-   message(FATAL_ERROR "CV2 must be installed for Python3! See https://pypi.org/project/opencv-python/")
-endif()
+   if (NOT ${python_lib_installed} EQUAL 0)
+      message(FATAL_ERROR "${lib} must be installed for Python3!")
+   endif()
+endforeach()
 
 ##########################
 # Functions and macros
@@ -321,6 +323,61 @@ function(process_paletted_image_list image_list dir_name image_name)
 
    add_custom_target("${dir_name}"
       DEPENDS ${outputs}
+   )
+endfunction()
+
+# Battle Animation Processing
+function(process_battle_animation anim_name)
+   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${anim_name}/")
+   configure_file(
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/battle_animations/${anim_name}/palette.png"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${anim_name}/palette.png"
+      COPYONLY
+   )
+
+   add_custom_command(
+      COMMAND
+         "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_battle_animation.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/battle_animations/${anim_name}/anim.json"
+         "${anim_name}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/"
+         "${anim_name}_graphic"
+         "${anim_name}_palette"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${anim_name}/graphic.png"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${anim_name}.hpp"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_battle_animation.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/battle_animations/${anim_name}/anim.json"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
+      OUTPUT
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${anim_name}/graphic.png"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${anim_name}.hpp"
+      VERBATIM
+   )
+
+   process_paletted_image_inner(
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${anim_name}/palette.png"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${anim_name}/graphic.png"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}/${anim_name}_graphic.hpp"
+   )
+
+   process_palette_loc(
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${anim_name}/palette.png"
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}/${anim_name}_palette.hpp"
+      "${anim_name}_palette"
+   )
+
+   add_custom_target("battle_anim_${anim_name}_first_step"
+      DEPENDS
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${anim_name}.hpp"
+   )
+
+   add_custom_target("battle_anim_${anim_name}"
+      DEPENDS
+         "battle_anim_${anim_name}_first_step"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}/${anim_name}_graphic.hpp"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${dir_name}/${anim_name}_palette.hpp"
    )
 endfunction()
 
@@ -642,6 +699,8 @@ process_screen(learn_skills)
 
 process_sample("424_E's Bassoon E3" 20220 26128 64 test_sound)
 
+process_battle_animation(attack)
+
 add_executable(a_game_about_snakes
    src/main.cpp
    src/map_and_events.cpp
@@ -663,6 +722,7 @@ target_include_directories(a_game_about_snakes
 add_dependencies(a_game_about_snakes
    walk
    obj_pal0 obj_pal1 obj_pal2 obj_pal3 obj_pal4 obj_pal5
+   battle_anim_attack
    bg_pal0
    test_tileset
    test_map second_map

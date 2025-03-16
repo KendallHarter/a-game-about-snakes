@@ -40,7 +40,6 @@ struct SaveFrame {
    delta_y: i8,
    length: u8,
    image_path: String,
-   image_name: String,
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -310,11 +309,6 @@ impl BattleAnimEditor {
                               delta_x: f.delta_x,
                               delta_y: f.delta_y,
                               length: f.length,
-                              image_name: std::path::Path::new(&f.image_path)
-                                 .file_name()
-                                 .unwrap()
-                                 .to_string_lossy()
-                                 .to_string(),
                               image_path: rel_path.to_string_lossy().to_string().replace('\\', "/"),
                            }
                         })

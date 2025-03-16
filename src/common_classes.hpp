@@ -56,8 +56,8 @@ struct battle_anim {
    std::int8_t enemy_start_y_offset;
    std::int8_t player_start_x_offset;
    std::int8_t player_start_y_offset;
-   std::array<const std::uint32_t, 8> palette;
-   const std::uint8_t* graphics;
+   std::array<std::uint32_t, 8> palette;
+   const std::uint32_t* graphics;
    std::span<const battle_anim_keyframe> keyframes;
 };
 
