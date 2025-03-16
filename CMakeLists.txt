@@ -15,7 +15,7 @@ add_compile_options($<$<CONFIG:Debug>:-Og>)
 # We're always going to be GCC based so can just add these
 # Disable ABI change warnings because we don't care about them
 # Using add_compile_options doesn't seem to work right...?
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -nostdlib++ -Wall -Wextra -Wpedantic -Wno-psabi")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wpedantic -Wno-psabi")
 
 ######################
 # External programs
@@ -682,12 +682,15 @@ add_dependencies(a_game_about_snakes
    test_sound
 )
 
-# add_executable(music_tester gba_tools/music_tester.cpp)
-# fix_gba_target(music_tester)
-# target_include_directories(music_tester
-#    PRIVATE
-#       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
-#       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
-# add_dependencies(music_tester
-#    bg_pal0 test_song test_song2 test_song3 font
-# )
+target_compile_options(a_game_about_snakes PUBLIC "-nostdlib++")
+target_link_options(a_game_about_snakes PUBLIC "-nostdlib++")
+
+add_executable(music_tester gba_tools/music_tester.cpp)
+fix_gba_target(music_tester)
+target_include_directories(music_tester
+   PRIVATE
+      "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/")
+add_dependencies(music_tester
+   bg_pal0 test_song test_song2 test_song3 font
+)

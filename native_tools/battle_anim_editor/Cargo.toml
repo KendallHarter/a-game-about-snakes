@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 iced = { version = "0.13.1", features = ["advanced", "canvas", "tokio", "image"] }
+image = "0.25.5"
 pathdiff = "0.2.3"
 rfd = "0.15.3"
 serde = { version = "1.0.219", features = ["derive"] }

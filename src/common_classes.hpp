@@ -52,9 +52,11 @@ struct battle_anim_keyframe {
 
 // Represents a battle animation
 struct battle_anim {
-   std::int8_t start_x_offset;
-   std::int8_t start_y_offset;
-   std::span<const std::uint32_t, 8> palette;
+   std::int8_t enemy_start_x_offset;
+   std::int8_t enemy_start_y_offset;
+   std::int8_t player_start_x_offset;
+   std::int8_t player_start_y_offset;
+   std::array<const std::uint32_t, 8> palette;
    const std::uint8_t* graphics;
    std::span<const battle_anim_keyframe> keyframes;
 };

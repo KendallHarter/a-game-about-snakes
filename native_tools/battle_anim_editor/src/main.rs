@@ -46,8 +46,10 @@ struct SaveFrame {
 #[derive(serde::Deserialize, serde::Serialize)]
 struct SaveData {
    frames: Vec<SaveFrame>,
-   start_x: i8,
-   start_y: i8,
+   enemy_x: i8,
+   enemy_y: i8,
+   player_x: i8,
+   player_y: i8,
 }
 
 impl Default for KeyFrame {
@@ -72,10 +74,14 @@ struct BattleAnimEditor {
    red: f32,
    green: f32,
    blue: f32,
-   start_x: i8,
-   start_x_str: String,
-   start_y: i8,
-   start_y_str: String,
+   enemy_start_x: i8,
+   enemy_x_str: String,
+   enemy_start_y: i8,
+   enemy_y_str: String,
+   player_start_x: i8,
+   player_x_str: String,
+   player_start_y: i8,
+   player_y_str: String,
    key_frames: Vec<KeyFrame>,
    is_playing: bool,
    is_looping: bool,
@@ -92,10 +98,14 @@ impl Default for BattleAnimEditor {
          red: 0.5,
          green: 0.5,
          blue: 0.5,
-         start_x: 0,
-         start_x_str: String::new(),
-         start_y: 0,
-         start_y_str: String::new(),
+         enemy_start_x: 0,
+         enemy_x_str: String::new(),
+         enemy_start_y: 0,
+         enemy_y_str: String::new(),
+         player_start_x: 0,
+         player_x_str: String::new(),
+         player_start_y: 0,
+         player_y_str: String::new(),
          key_frames: vec![],
          is_playing: false,
          is_looping: true,
@@ -121,8 +131,10 @@ enum Message {
    DeltaXChanged(String),
    DeltaYChanged(String),
    FrameLengthChanged(String),
-   StartXChanged(String),
-   StartYChanged(String),
+   EnemyStartXChanged(String),
+   EnemyStartYChanged(String),
+   PlayerStartXChanged(String),
+   PlayerStartYChanged(String),
    LoadKeyFrameImage,
    KeyFrameImageSelected(Option<rfd::FileHandle>),
    RemoveKeyFrameImage,
@@ -198,24 +210,36 @@ impl BattleAnimEditor {
             }
             self.cur_frame_mut().length_str = s;
          }
-         Message::StartXChanged(s) => {
+         Message::EnemyStartXChanged(s) => {
             if let Ok(val) = s.parse::<i8>() {
-               self.start_x = val;
+               self.enemy_start_x = val;
             }
-            self.start_x_str = s;
+            self.enemy_x_str = s;
          }
-         Message::StartYChanged(s) => {
+         Message::EnemyStartYChanged(s) => {
             if let Ok(val) = s.parse::<i8>() {
-               self.start_y = val;
+               self.enemy_start_y = val;
             }
-            self.start_y_str = s;
+            self.enemy_y_str = s;
+         }
+         Message::PlayerStartXChanged(s) => {
+            if let Ok(val) = s.parse::<i8>() {
+               self.player_start_x = val;
+            }
+            self.player_x_str = s;
+         }
+         Message::PlayerStartYChanged(s) => {
+            if let Ok(val) = s.parse::<i8>() {
+               self.player_start_y = val;
+            }
+            self.player_y_str = s;
          }
          Message::LoadKeyFrameImage => {
             return iced::Task::perform(rfd::AsyncFileDialog::new().pick_file(), Message::KeyFrameImageSelected);
          }
          Message::KeyFrameImageSelected(file_handle) => {
             if let Some(handle) = file_handle {
-               self.cur_frame_mut().image = Some(iced::widget::image::Handle::from_path(handle.path()));
+               self.cur_frame_mut().image = Some(Self::load_key_frame(handle.path()));
                self.cur_frame_mut().image_path = handle.path().to_string_lossy().to_string();
             }
          }
@@ -277,7 +301,7 @@ impl BattleAnimEditor {
                         .clone()
                         .iter_mut()
                         .map(|f| {
-                           let rel_path = pathdiff::diff_paths(&f.image_path, handle.path().parent().unwrap()).unwrap();
+                           let rel_path = pathdiff::diff_paths(std::path::absolute(std::path::Path::new(&f.image_path)).unwrap(), handle.path().parent().unwrap()).unwrap();
                            SaveFrame {
                               delta_x: f.delta_x,
                               delta_y: f.delta_y,
@@ -291,8 +315,10 @@ impl BattleAnimEditor {
                            }
                         })
                         .collect(),
-                     start_x: self.start_x,
-                     start_y: self.start_y,
+                     enemy_x: self.enemy_start_x,
+                     enemy_y: self.enemy_start_y,
+                     player_x: self.player_start_x,
+                     player_y: self.player_start_y,
                   };
                   match &serde_json::to_writer_pretty(file, &to_write) {
                      Err(why) => {
@@ -339,11 +365,15 @@ impl BattleAnimEditor {
                      Ok(data) => Some(data),
                   } {
                      // There's gotta be a better way to do this...
-                     self.start_x = data.start_x;
-                     self.start_x_str = self.start_x.to_string();
-                     self.start_y = data.start_y;
-                     self.start_y_str = self.start_y.to_string();
+                     self.enemy_start_x = data.enemy_x;
+                     self.enemy_x_str = self.enemy_start_x.to_string();
+                     self.enemy_start_y = data.enemy_y;
+                     self.enemy_y_str = self.enemy_start_y.to_string();
                      self.cur_anim_frame = 0;
+                     self.player_start_x = data.player_x;
+                     self.player_x_str = self.player_start_x.to_string();
+                     self.player_start_y = data.player_y;
+                     self.player_y_str = self.player_start_y.to_string();
                      self.is_playing = false;
                      self.key_frames = data
                         .frames
@@ -364,7 +394,7 @@ impl BattleAnimEditor {
                               length: f.length,
                               length_str: f.length.to_string(),
                               image_path: f.image_path.clone(),
-                              image: Some(iced::widget::image::Handle::from_path(image_path)),
+                              image: Some(Self::load_key_frame(&image_path)),
                            }
                         })
                         .collect();
@@ -374,6 +404,27 @@ impl BattleAnimEditor {
          }
       }
       iced::Task::none()
+   }
+
+   fn load_key_frame(path: &std::path::Path) -> iced::widget::image::Handle {
+      // Make all pixels of the top-left corner color transparent
+      let data = image::ImageReader::open(path).unwrap().decode().unwrap();
+      if let image::DynamicImage::ImageRgba8(mut img_data) = data {
+         assert_eq!(img_data.width(), 32);
+         assert_eq!(img_data.height(), 32);
+         let upper_corner = img_data.get_pixel(0, 0).to_owned();
+         for pixel in img_data.pixels_mut() {
+            if *pixel == upper_corner {
+               pixel[3] = 0;
+            }
+         }
+         // There's probably a way to avoid this copy???
+         let pixels: Vec<_> = img_data.pixels().flat_map(|p| p.0).collect();
+         iced::widget::image::Handle::from_rgba(32, 32, pixels)
+      }
+      else {
+         panic!("unsupported format");
+      }
    }
 
    fn cur_frame(&self) -> &KeyFrame {
@@ -414,8 +465,10 @@ impl BattleAnimEditor {
 
       let bottom_controls = iced::widget::column![
          iced::widget::button("Add Key Frame").on_press(Message::NewKeyFrame),
-         Self::make_str_input("Start X", &self.start_x_str, Message::StartXChanged),
-         Self::make_str_input("Start Y", &self.start_y_str, Message::StartYChanged),
+         Self::make_str_input("Enemy X", &self.enemy_x_str, Message::EnemyStartXChanged),
+         Self::make_str_input("Enemy Y", &self.enemy_y_str, Message::EnemyStartYChanged),
+         Self::make_str_input("Player X", &self.player_x_str, Message::PlayerStartXChanged),
+         Self::make_str_input("Player Y", &self.player_y_str, Message::PlayerStartYChanged),
          iced::widget::row![
             iced::widget::button("Save").on_press(Message::SaveButton),
             iced::widget::button("Load").on_press(Message::LoadButton)
@@ -521,13 +574,6 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
          (PLAYER_X, BASE_Y + 40),
          (PLAYER_X, BASE_Y + 60),
       ];
-      // I don't think map can be used here because iter() loses information
-      const PLAYER_ANIM_LOCS: &[(u16, u16)] = &[
-         (PLAYER_X - 8, BASE_Y - 8),
-         (PLAYER_X - 8, BASE_Y + 20 - 8),
-         (PLAYER_X - 8, BASE_Y + 40 - 8),
-         (PLAYER_X - 8, BASE_Y + 60 - 8),
-      ];
       const WIDTH: u16 = 240;
       const HEIGHT: u16 = 160;
       let mut frame = iced::widget::canvas::Frame::new(renderer, bounds.size());
@@ -566,9 +612,9 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
          }
          if self.is_playing && self.key_frames[0].image.is_some() {
             let locs: Vec<_> = if self.target_group {
-               PLAYER_ANIM_LOCS.iter().chain(ENEMY_LOCS.iter()).collect()
+               PLAYER_LOCS.iter().chain(ENEMY_LOCS.iter()).collect()
             } else {
-               PLAYER_ANIM_LOCS
+               PLAYER_LOCS
                   .iter()
                   .take(1)
                   .chain(ENEMY_LOCS.iter().take(1))
@@ -576,13 +622,13 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
             };
             for (x, y) in locs {
                // This is dumb and inefficient but it's easy so whatever
-               let x_change_mult = if PLAYER_ANIM_LOCS.contains(&(*x, *y)) {
-                  -1.0
+               let (x_change_mult, x_off2, y_off2) = if PLAYER_LOCS.contains(&(*x, *y)) {
+                  (-1.0, self.player_start_x, self.player_start_y)
                } else {
-                  1.0
+                  (1.0, self.enemy_start_x, self.enemy_start_y)
                };
-               let mut x = (f32::from(*x) + f32::from(self.start_x) * x_change_mult) * scale;
-               let mut y = (f32::from(*y) + f32::from(self.start_y)) * scale;
+               let mut x = (f32::from(*x) + f32::from(x_off2)) * scale;
+               let mut y = (f32::from(*y) + f32::from(y_off2)) * scale;
                let mut cur_frame_index = 0;
                let mut start_frame = 0;
                let mut final_img = self.key_frames[0].image.as_ref().unwrap();
