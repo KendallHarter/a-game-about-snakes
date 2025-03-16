@@ -80,6 +80,7 @@ function(process_paletted_image_inner palette_loc input_loc output_name)
          "${output_name}"
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_paletted_image.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
          "${palette_loc}"
          "${input_loc}"
       VERBATIM
@@ -121,6 +122,7 @@ function(process_animation animation_name #[[input_dirs...]])
 
       list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${input_name}/${input_name}_${animation_name}.png")
       list(APPEND output_files "${CMAKE_CURRENT_BINARY_DIR}/generated/graphics/${input_name}/${input_name}_${animation_name}.json")
+      list(APPEND image_files "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${input_name}_${animation_name}.hpp")
 
       # Input location then output location
       list(APPEND python_args "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/${input}")
@@ -148,6 +150,7 @@ function(process_animation animation_name #[[input_dirs...]])
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_animation.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/animations/${animation_name}.yaml"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
          ${anim_depends}
       VERBATIM
    )
@@ -167,8 +170,8 @@ function(process_animation animation_name #[[input_dirs...]])
 
    add_custom_target("${animation_name}"
       DEPENDS
-         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${input_name}_${animation_name}.hpp"
          ${output_files}
+         ${image_files}
    )
 endfunction()
 
@@ -181,6 +184,7 @@ function(process_palette_loc palette_loc output_loc palette_name)
          "${output_loc}"
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_palette.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
          "${palette_loc}"
       VERBATIM
    )
@@ -217,6 +221,7 @@ function(process_music music_name)
       DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/music/${music_name}/${music_name}.mscz"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_song.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
    )
 
    add_custom_target("${music_name}"
@@ -234,6 +239,7 @@ function(process_map map_name)
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${map_name}.hpp"
       DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/maps/${map_name}.json"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_map.py"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/events.json"
@@ -253,6 +259,7 @@ function(process_screen screen_name)
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/screens/${screen_name}.json"
          "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${screen_name}.hpp"
       DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_screen.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/screens/${screen_name}.json"
       VERBATIM
@@ -282,6 +289,7 @@ function(process_bitmap_image image_name)
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/bitmap_to_raw.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/scripts/data_to_c_array.py"
          "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bitmaps/${image_name}.png"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
       VERBATIM
    )
 
@@ -347,6 +355,7 @@ add_custom_command(
    DEPENDS
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_skills.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
    VERBATIM
 )
 

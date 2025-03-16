@@ -7,8 +7,8 @@ def to_cpp_array(a_list: list) -> str:
 
 def make_gba_color(r: int, g: int, b: int) -> int:
    def conv(val):
-      low_val = 0
-      return int(low_val + round((31 - low_val) * val / 255))
+      low_val = 0.0
+      return int(low_val + round((31.0 - low_val) * val / 255.0))
 
    return (conv(r) << 10) + (conv(g) << 5) + (conv(b) << 0)
 

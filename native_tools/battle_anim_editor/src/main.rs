@@ -18,6 +18,7 @@ fn main() -> iced::Result {
    .resizable(true)
    .window_size((1000.0, 650.0))
    .subscription(&BattleAnimEditor::subscription)
+   .theme(|_| iced::Theme::Dark)
    .run()
 }
 

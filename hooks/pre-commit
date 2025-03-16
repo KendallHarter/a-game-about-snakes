@@ -20,3 +20,5 @@ for i in ${changed_files}; do
       git add "$i"
    fi
 done
+
+cargo fmt

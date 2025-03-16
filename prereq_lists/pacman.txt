@@ -1,0 +1,5 @@
+cmake
+sox
+libgig
+qt5
+python-opencv
