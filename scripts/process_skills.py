@@ -11,6 +11,11 @@ output_file = sys.argv[2]
 with open(f'{assets_dir}/skills.yaml') as f:
    skills = yaml.safe_load(f)
 
+anim_deps = []
+for data in skills.values():
+   if 'anim' in data:
+      anim_deps.append(data['anim'])
+
 VALID_STATS = {'cur_hp', 'cur_mp', 'max_hp', 'max_mp', 'attack', 'defense', 'm_attack', 'm_defense', 'speed', 'hit'}
 VALID_DEFAULT_TARGETS = {'enemy', 'ally'}
 VALID_TARGET_TYPE = {'single', 'party', 'self', 'all'}
@@ -23,6 +28,8 @@ with open(output_file, 'w') as f:
    f.write(f'#define {header_guard}_HPP\n')
    f.write(f'#include "common_classes.hpp"\n')
    f.write(f'#include "constants.hpp"\n')
+   for anim in anim_deps:
+      f.write(f'#include "generated/{anim}.hpp"\n')
    f.write('enum struct skill_indexes : std::uint8_t {\n')
    for i, name in enumerate(skills.keys()):
       f.write(f'{name} = {i},\n')
@@ -79,6 +86,10 @@ with open(output_file, 'w') as f:
          skill_desc = f'u8"{skill["desc"]}"'
       else:
          skill_desc = 'nullptr'
+      if 'anim' in skill:
+         anim = f'&battle_animations::{skill["anim"]}'
+      else:
+         anim = 'nullptr'
       f.write(f'''{{
          .attack_multiplier = attack_defense_mult{{static_cast<double>({skill["atk_mult"]})}},
          .defense_multiplier = attack_defense_mult{{static_cast<double>({skill["def_mult"]})}},
@@ -98,6 +109,7 @@ with open(output_file, 'w') as f:
          .exp_cost = {skill["exp_cost"]},
          .name = {skill_name},
          .description = {skill_desc},
+         .anim = {anim},
       }},''')
    f.write('};\n')
    f.write('#endif\n')

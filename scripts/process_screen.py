@@ -54,6 +54,6 @@ with open(output_file, 'w') as f:
    f.write(f"#define SCREEN_{header_guard}_HPP\n")
    f.write(f"#include <cstdint>\n")
    f.write(f"namespace screens {{\n")
-   f.write(f"inline constexpr std::uint16_t {output_name}[]{common.to_cpp_array(output_tiles)};")
+   f.write(f"inline constexpr std::uint16_t {output_name}[]{common.to_cpp_array(output_tiles)};\n")
    f.write(f"}}\n")
    f.write(f"#endif\n")

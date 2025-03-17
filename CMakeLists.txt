@@ -402,6 +402,18 @@ foreach(dir
 endforeach()
 
 # Process skills
+execute_process(
+   COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/get_skills_anim_deps.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/assets/"
+   OUTPUT_VARIABLE skill_anim_deps
+   COMMAND_ERROR_IS_FATAL ANY
+)
+
+foreach(anim ${skill_anim_deps})
+   list(APPEND anim_output_names "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${anim}.hpp")
+endforeach()
+
 add_custom_command(
    OUTPUT
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/skills.hpp"
@@ -412,7 +424,8 @@ add_custom_command(
    DEPENDS
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/process_skills.py"
       "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
-         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
+      ${anim_output_names}
    VERBATIM
 )
 

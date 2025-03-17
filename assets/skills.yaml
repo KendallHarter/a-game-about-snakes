@@ -12,6 +12,7 @@ attack:
   default_target: enemy
   target_type: single
   dead_targetting: cannot_target
+  anim: attack
 
 # Special case pass ability
 pass:
@@ -167,6 +168,7 @@ attack_all:
   default_target: enemy
   target_type: party
   dead_targetting: cannot_target
+  anim: attack
 
 attack_self:
   name: Attack Self

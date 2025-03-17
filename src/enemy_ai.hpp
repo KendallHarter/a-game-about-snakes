@@ -21,10 +21,9 @@ struct self_target_choice {
    int index;
 };
 
-using user_skill_and_target = std::tuple<
-   combatant&,
-   const skill&,
-   std::variant<single_target_choice, party_target_choice, all_target_choice, self_target_choice>>;
+using target = std::variant<single_target_choice, party_target_choice, all_target_choice, self_target_choice>;
+
+using user_skill_and_target = std::tuple<combatant&, const skill&, target>;
 
 struct turn_reset {};
 struct display_text {

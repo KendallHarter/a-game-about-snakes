@@ -269,6 +269,7 @@ struct skill {
    std::uint16_t exp_cost;
    const char8_t* name;
    const char8_t* description;
+   const battle_anim* anim;
 
    constexpr stat attack_stat() const noexcept { return static_cast<stat>(attack_defense_stat & 0b0000'0111); }
 

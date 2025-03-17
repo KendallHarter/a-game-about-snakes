@@ -60,6 +60,7 @@ constexpr auto tile_hollow_arrow = tile_arrow + 1;
 constexpr auto tile_start_damage_nums = start_free_sprite_tile + 2;
 constexpr auto tile_start_healing_nums = tile_start_damage_nums + 10;
 constexpr auto tile_start_miss = tile_start_healing_nums + 10;
+constexpr auto start_battle_anim_tile = tile_start_miss + 3;
 
 constexpr auto background_screen_base = gba::bg_opt::screen_base_block::b58;
 constexpr auto text_screen_base = gba::bg_opt::screen_base_block::b60;
@@ -949,6 +950,134 @@ std::optional<turn_result> skill_use_menu(
    }
 }
 
+should_reset play_battle_animation(
+   const skill& skill_used,
+   std::array<combatant, 8>& enemies,
+   gba::keypad_status& keypad,
+   const target& t,
+   int start_obj,
+   int obj_tile,
+   int palette_no) noexcept
+{
+   struct play_info {
+      int x;
+      int y;
+      int frame = 0;
+      int keyframe = 0;
+   };
+   std::array<play_info, 12> play_infos;
+
+   const auto& to_play = *skill_used.anim;
+   // Fill in the locations
+   for (const auto&& [i, loc] : std::views::enumerate(enemy_locs)) {
+      play_infos[i].x = loc.first + to_play.enemy_start_x_offset;
+      play_infos[i].y = loc.second + to_play.enemy_start_y_offset;
+   }
+   for (const auto&& [i, loc] : std::views::enumerate(player_locs)) {
+      play_infos[std::size(enemy_locs) + i].x = loc.first + to_play.player_start_x_offset;
+      play_infos[std::size(enemy_locs) + i].y = loc.second + to_play.player_start_y_offset;
+   }
+
+   const auto set_obj_x_y = [&](int obj_no, int x, int y) noexcept {
+      using namespace gba::obj_opt;
+      gba::obj{obj_no}.set_x_and_attr1(x, gba::obj_attr1_options{}.set(size::s32x32));
+      gba::obj{obj_no}.set_y_and_attr0(
+         y, gba::obj_attr0_options{}.set(shape::square).set(colors_pal::c16_p16).set(display::enable));
+      gba::obj{obj_no}.set_tile_and_attr2(
+         obj_tile, gba::obj_attr2_options{}.set(palette_num{palette_no}).set(priority::p2));
+   };
+
+   const auto step_single = [&](int index) noexcept -> bool {
+      if (!can_target(
+             index >= std::ssize(enemy_locs) ? current_data.player_stats[index - std::ssize(enemy_locs)]
+                                             : enemies[index],
+             skill_used.dead_targetting_type())) {
+         return false;
+      }
+      auto& info = play_infos[index];
+      set_obj_x_y(start_obj + index, info.x, info.y);
+      const auto& keyframe = to_play.keyframes[info.keyframe];
+      const auto x_change = keyframe.delta_x;
+      // negate the x change for players
+      info.x += index >= std::ssize(enemy_locs) ? -x_change : x_change;
+      info.y += keyframe.delta_y;
+      info.frame += 1;
+      if (info.frame >= keyframe.duration) {
+         info.frame = 0;
+         info.keyframe += 1;
+      }
+      return info.keyframe >= std::ssize(to_play.keyframes);
+   };
+
+   const auto load_graphics = [&](int index) noexcept {
+      const auto offset_size = 32 * 32 / tile_uint32_size;
+      gba::dma3_copy(
+         to_play.graphics + offset_size * play_infos[index].keyframe,
+         to_play.graphics + (1 + play_infos[index].keyframe) * offset_size,
+         gba::obj_tile_addr32(obj_tile));
+   };
+
+   const auto dummy = on_scope_exit{[&]() {
+      for (const auto&& i : std::views::iota(0, std::ssize(enemy_locs) + std::ssize(player_locs))) {
+         gba::obj{start_obj + i}.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
+      }
+   }};
+
+   const auto target_visitor = overload_set{
+      [&](single_target_choice choice) noexcept {
+         load_graphics(choice.index);
+         return step_single(choice.index);
+      },
+      [&](party_target_choice choice) noexcept {
+         if (choice.targetting_enemies) {
+            load_graphics(0);
+            return [&]<std::size_t... I>(std::index_sequence<I...>) {
+               return (step_single(I) || ...);
+            }(std::make_index_sequence<std::size(enemy_locs)>{});
+         }
+         else {
+            load_graphics(std::ssize(enemy_locs));
+            return [&]<std::size_t... I>(std::index_sequence<I...>) {
+               return (step_single(std::size(enemy_locs) + I) || ...);
+            }(std::make_index_sequence<std::size(player_locs)>{});
+         }
+      },
+      [&](all_target_choice) noexcept {
+         load_graphics(0);
+         return [&]<std::size_t... I>(std::index_sequence<I...>) {
+            return (step_single(I) && ...);
+         }(std::make_index_sequence<std::size(enemy_locs) + std::size(player_locs)>{});
+      },
+      [&](self_target_choice choice) noexcept {
+         load_graphics(choice.index);
+         return step_single(choice.index);
+      }};
+
+   // init frame
+   std::ranges::copy(to_play.palette, gba::obj_palette_addr32(palette_no));
+
+   while (true) {
+      keypad.update();
+      if (keypad.r_held()) {
+         return should_reset::no;
+      }
+      else if (keypad.a_pressed()) {
+         return should_reset::no;
+      }
+      else if (keypad.soft_reset_buttons_held()) {
+         return should_reset::yes;
+      }
+
+      if (std::visit(target_visitor, t)) {
+         break;
+      }
+
+      wait_one_frame();
+   }
+
+   return should_reset::no;
+}
+
 } // end anonymous namespace
 
 battle_result do_battle(events::battle_names battle) noexcept
@@ -990,11 +1119,11 @@ battle_result do_battle(events::battle_names battle) noexcept
       gba::dma3_copy(std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::bg_char_tile_loc32(0));
       gba::dma3_copy(std::begin(battle_bg.palette), std::end(battle_bg.palette), gba::bg_palette_addr32(1));
       background_bg.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(background_screen_base).set(priority::p2));
+         gba::bg_options{}.set(screen_size::text_256x256).set(background_screen_base).set(priority::p3));
       background_bg.set_scroll(0, 0);
       text_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p1));
       text_bg.set_scroll(0, 0);
-      turn_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(turn_screen_base).set(priority::p1));
+      turn_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(turn_screen_base).set(priority::p2));
       turn_bg.set_scroll(0, 0);
       enemy_stats_bg.set_options(
          gba::bg_options{}.set(screen_size::text_256x256).set(enemy_stats_screen_base).set(priority::p0));
@@ -1029,7 +1158,7 @@ battle_result do_battle(events::battle_names battle) noexcept
          enemy_obj.set_attr0(gba::obj_attr0_options{}.set(shape::square).set(display::enable));
          enemy_obj.set_attr1(gba::obj_attr1_options{}.set(size::s32x32).set(vflip::disable).set(hflip::disable));
          enemy_obj.set_loc(loc.first, loc.second);
-         enemy_obj.set_tile_and_attr2(16 * i, gba::obj_attr2_options{}.set(palette_num{i}).set(priority::p0));
+         enemy_obj.set_tile_and_attr2(16 * i, gba::obj_attr2_options{}.set(palette_num{i}).set(priority::p2));
          gba::dma3_copy(std::begin(enemy_pal), std::end(enemy_pal), gba::obj_palette_addr32(i));
          gba::dma3_copy(std::begin(enemy_sprite), std::end(enemy_sprite), gba::obj_tile_addr32(16 * i));
       }
@@ -1041,7 +1170,7 @@ battle_result do_battle(events::battle_names battle) noexcept
       const auto player_obj = gba::obj{static_cast<int>(127 - i - std::ssize(enemy_locs))};
       player_obj.set_attr0(gba::obj_attr0_options{}.set(display::enable).set(shape::vertical));
       player_obj.set_attr1(gba::obj_attr1_options{}.set(size::v8x16).set(vflip::disable).set(hflip::disable));
-      player_obj.set_attr2(gba::obj_attr2_options{}.set(palette_num{8 + i}).set(priority::p0));
+      player_obj.set_attr2(gba::obj_attr2_options{}.set(palette_num{8 + i}).set(priority::p2));
       player_obj.set_loc(loc.first, loc.second);
       // We do this to set-up the player graphics
       obj_animation_handler dummy{
@@ -1120,15 +1249,16 @@ battle_result do_battle(events::battle_names battle) noexcept
 
    {
       using namespace gba::lcd_opt;
-      gba::lcd.set_options(gba::lcd_options{}
-                              .set(display_bg0::on)
-                              .set(display_bg1::on)
-                              .set(display_bg2::off)
-                              .set(display_bg3::off)
-                              .set(display_obj::on)
-                              .set(bg_mode::mode_0)
-                              .set(forced_blank::off)
-                              .set(obj_char_mapping::one_dimensional));
+      gba::lcd.set_options(
+         gba::lcd_options{}
+            .set(display_bg0::on)
+            .set(display_bg1::on)
+            .set(display_bg2::off)
+            .set(display_bg3::off)
+            .set(display_obj::on)
+            .set(bg_mode::mode_0)
+            .set(forced_blank::off)
+            .set(obj_char_mapping::one_dimensional));
    }
 
    draw_text_box(turn_screen_base, screen_tile_width - 4, 3, 4, 11);
@@ -1334,10 +1464,16 @@ battle_result do_battle(events::battle_names battle) noexcept
    };
 
    const auto handle_skill_usage = [&](const user_skill_and_target& info) noexcept -> should_reset {
-      const auto& [user, skill, target] = info;
+      const auto& [user, skill_used, target] = info;
+
+      // disable all arrows
+      for (int i = 0; i < std::ssize(enemy_locs) + std::ssize(player_locs); ++i) {
+         const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
+         arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
+      }
 
       // Special case for pass
-      if (&skill == &skills[std::to_underlying(skill_indexes::pass)]) {
+      if (&skill_used == &skills[std::to_underlying(skill_indexes::pass)]) {
          return should_reset::no;
       }
 
@@ -1348,46 +1484,68 @@ battle_result do_battle(events::battle_names battle) noexcept
             const auto& skill_target = target.index < std::ssize(enemy_locs)
                                         ? enemies[target.index]
                                         : current_data.player_stats[target.index - std::ssize(enemy_locs)];
-            damage_numbers[target.index] = calc_damage(user, skill_target, skill);
+            damage_numbers[target.index] = calc_damage(user, skill_target, skill_used);
+            if (skill_used.anim) {
+               return play_battle_animation(
+                  skill_used, enemies, keypad, target, first_damage_obj, start_battle_anim_tile, 14);
+            }
+            return should_reset::no;
          },
          [&](party_target_choice target) noexcept {
             if (target.targetting_enemies) {
                for (const auto& [i, enemy] : std::views::enumerate(enemies)) {
-                  if (can_target(enemy, skill.dead_targetting_type())) {
-                     damage_numbers[i] = calc_damage(user, enemy, skill);
+                  if (can_target(enemy, skill_used.dead_targetting_type())) {
+                     damage_numbers[i] = calc_damage(user, enemy, skill_used);
                   }
                }
+               if (skill_used.anim) {
+                  return play_battle_animation(
+                     skill_used, enemies, keypad, target, first_damage_obj, start_battle_anim_tile, 14);
+               }
+               return should_reset::no;
             }
             else {
                for (const auto& [i, player] : std::views::enumerate(current_data.player_stats)) {
-                  if (can_target(player, skill.dead_targetting_type())) {
-                     damage_numbers[std::ssize(enemy_locs) + i] = calc_damage(user, player, skill);
+                  if (can_target(player, skill_used.dead_targetting_type())) {
+                     damage_numbers[std::ssize(enemy_locs) + i] = calc_damage(user, player, skill_used);
                   }
                }
+               if (skill_used.anim) {
+                  return play_battle_animation(
+                     skill_used, enemies, keypad, target, first_damage_obj, start_battle_anim_tile, 14);
+               }
+               return should_reset::no;
             }
          },
          [&](all_target_choice) noexcept {
             for (const auto& [i, enemy] : std::views::enumerate(enemies)) {
-               if (can_target(enemy, skill.dead_targetting_type())) {
-                  damage_numbers[i] = calc_damage(user, enemy, skill);
+               if (can_target(enemy, skill_used.dead_targetting_type())) {
+                  damage_numbers[i] = calc_damage(user, enemy, skill_used);
                }
             }
             for (const auto& [i, player] : std::views::enumerate(current_data.player_stats)) {
-               if (can_target(player, skill.dead_targetting_type())) {
-                  damage_numbers[std::ssize(enemy_locs) + i] = calc_damage(user, player, skill);
+               if (can_target(player, skill_used.dead_targetting_type())) {
+                  damage_numbers[std::ssize(enemy_locs) + i] = calc_damage(user, player, skill_used);
                }
             }
+            if (skill_used.anim) {
+               return play_battle_animation(
+                  skill_used, enemies, keypad, target, first_damage_obj, start_battle_anim_tile, 14);
+            }
+            return should_reset::no;
          },
-         [&](self_target_choice target) noexcept { damage_numbers[target.index] = calc_damage(user, user, skill); }};
+         [&](self_target_choice target) noexcept {
+            damage_numbers[target.index] = calc_damage(user, user, skill_used);
+            if (skill_used.anim) {
+               return play_battle_animation(
+                  skill_used, enemies, keypad, target, first_damage_obj, start_battle_anim_tile, 14);
+            }
+            return should_reset::no;
+         }};
 
-      std::visit(target_visitor, target);
-
-      // disable all arrows
-      for (int i = 0; i < std::ssize(enemy_locs) + std::ssize(player_locs); ++i) {
-         const auto arrow_obj = gba::obj{start_enemy_arrow_obj + i};
-         arrow_obj.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
+      if (std::visit(target_visitor, target) == should_reset::yes) {
+         return should_reset::yes;
       }
-
       if (show_damage_numbers(damage_numbers, first_damage_obj) == should_reset::yes) {
          return should_reset::yes;
       }
