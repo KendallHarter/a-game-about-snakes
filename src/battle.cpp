@@ -872,6 +872,7 @@ std::optional<turn_result> skill_use_menu(
    int current_player_menu,
    const std::array<skill_indexes, max_skills_per_char>& skill_list,
    speed_info s_info,
+   std::array<std::int8_t, 4>& cursor_memory,
    std::array<std::array<std::int8_t, max_skills_per_char>, 4>& targetting_memory) noexcept
 {
    static constexpr auto display_skills
@@ -902,7 +903,7 @@ std::optional<turn_result> skill_use_menu(
          15,
          menu_back_out::allowed,
          std::ssize(item_skills),
-         &current_data.item_cursor_memory[current_player_menu],
+         &cursor_memory[current_player_menu],
          1,
          [](std::int8_t choice) {
             const skill& cur_skill = skills[std::to_underlying((*static_skill_list_ptr)[choice])];
@@ -1343,6 +1344,7 @@ battle_result do_battle(events::battle_names battle) noexcept
                   current_player_menu,
                   current_data.player_skills[current_player_menu],
                   speeds,
+                  current_data.skill_cursor_memory,
                   skill_target_cursor_memory);
             case magic_choice:
                return skill_use_menu(
@@ -1352,6 +1354,7 @@ battle_result do_battle(events::battle_names battle) noexcept
                   current_player_menu,
                   current_data.player_magic[current_player_menu],
                   speeds,
+                  current_data.magic_cursor_memory,
                   magic_target_cursor_memory);
             case item_choice: {
                while (true) {

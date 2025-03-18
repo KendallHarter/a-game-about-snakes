@@ -402,6 +402,13 @@ foreach(dir
 endforeach()
 
 # Process skills
+set_property(
+   DIRECTORY
+   APPEND
+   PROPERTY CMAKE_CONFIGURE_DEPENDS
+   "${CMAKE_CURRENT_SOURCE_DIR}/assets/skills.yaml"
+)
+
 execute_process(
    COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/get_skills_anim_deps.py"
@@ -713,6 +720,8 @@ process_screen(learn_skills)
 process_sample("424_E's Bassoon E3" 20220 26128 64 test_sound)
 
 process_battle_animation(attack)
+process_battle_animation(magic_attack)
+process_battle_animation(pink_calamity)
 
 add_executable(a_game_about_snakes
    src/main.cpp
@@ -735,7 +744,7 @@ target_include_directories(a_game_about_snakes
 add_dependencies(a_game_about_snakes
    walk
    obj_pal0 obj_pal1 obj_pal2 obj_pal3 obj_pal4 obj_pal5
-   battle_anim_attack
+   battle_anim_attack battle_anim_magic_attack battle_anim_pink_calamity
    bg_pal0
    test_tileset
    test_map second_map

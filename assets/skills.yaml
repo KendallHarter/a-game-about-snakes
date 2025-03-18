@@ -152,6 +152,9 @@ magic_attack:
   target_type: single
   dead_targetting: cannot_target
   desc: A normal attack, but magical
+  anim: magic_attack
+  # TODO: Maybe support this
+  # pal_override: magic_attack
 
 # Other
 attack_all:
@@ -214,3 +217,4 @@ pink_calamity:
   default_target: enemy
   target_type: party
   dead_targetting: cannot_target
+  anim: pink_calamity
