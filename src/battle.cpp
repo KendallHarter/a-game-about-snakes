@@ -1012,9 +1012,11 @@ should_reset play_battle_animation(
 
    const auto load_graphics = [&](int index) noexcept {
       const auto offset_size = 32 * 32 / tile_uint32_size;
+      const auto keyframe_no = play_infos[index].keyframe;
+      const auto frame_graphics = to_play.keyframes[keyframe_no].frame_graphics;
       gba::dma3_copy(
-         to_play.graphics + offset_size * play_infos[index].keyframe,
-         to_play.graphics + (1 + play_infos[index].keyframe) * offset_size,
+         to_play.graphics + offset_size * frame_graphics,
+         to_play.graphics + (1 + frame_graphics) * offset_size,
          gba::obj_tile_addr32(obj_tile));
    };
 
