@@ -1046,7 +1046,7 @@ should_reset play_battle_animation(
       [&](all_target_choice) noexcept {
          load_graphics(0);
          return [&]<std::size_t... I>(std::index_sequence<I...>) {
-            return (step_single(I) && ...);
+            return (step_single(I) || ...);
          }(std::make_index_sequence<std::size(enemy_locs) + std::size(player_locs)>{});
       },
       [&](self_target_choice choice) noexcept {

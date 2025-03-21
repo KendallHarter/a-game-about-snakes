@@ -395,6 +395,7 @@ foreach(dir
    "music"
    "headers/generated/enemy_graphics"
    "headers/generated/battle_screens"
+   "headers/generated/battle_backgrounds"
    "downloads"
    "samples_wav"
 )
@@ -719,9 +720,17 @@ process_screen(learn_skills)
 
 process_sample("424_E's Bassoon E3" 20220 26128 64 test_sound)
 
-process_battle_animation(attack)
-process_battle_animation(magic_attack)
-process_battle_animation(pink_calamity)
+set(battle_animations
+   attack
+   magic_attack
+   pink_calamity
+   potion
+   better_healing
+)
+
+foreach(anim ${battle_animations})
+   process_battle_animation("${anim}")
+endforeach()
 
 add_executable(a_game_about_snakes
    src/main.cpp
@@ -736,7 +745,6 @@ add_executable(a_game_about_snakes
 )
 fix_gba_target(a_game_about_snakes)
 
-# target_link_libraries(a_game_about_snakes fmt::fmt)
 target_include_directories(a_game_about_snakes
    PRIVATE
       "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/"
@@ -744,7 +752,6 @@ target_include_directories(a_game_about_snakes
 add_dependencies(a_game_about_snakes
    walk
    obj_pal0 obj_pal1 obj_pal2 obj_pal3 obj_pal4 obj_pal5
-   battle_anim_attack battle_anim_magic_attack battle_anim_pink_calamity
    bg_pal0
    test_tileset
    test_map second_map
@@ -763,6 +770,10 @@ add_dependencies(a_game_about_snakes
    generate_font_mapping
    test_sound
 )
+
+foreach(anim ${battle_animations})
+   add_dependencies(a_game_about_snakes "battle_anim_${anim}")
+endforeach()
 
 target_compile_options(a_game_about_snakes PUBLIC "-nostdlib++")
 target_link_options(a_game_about_snakes PUBLIC "-nostdlib++")

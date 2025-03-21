@@ -48,6 +48,7 @@ potion:
   min_random_mult: 1
   max_random_mult: 1
   desc: Heals 75% of HP to one
+  anim: potion
 
 big_potion:
   name: Big Potion
@@ -66,6 +67,7 @@ big_potion:
   min_random_mult: 1
   max_random_mult: 1
   desc: Heals 75% of HP to party
+  anim: potion
 
 reviver:
   name: Reviver
@@ -79,11 +81,12 @@ reviver:
   atk_stat: attack
   def_stat: max_hp
   default_target: ally
-  target_type: party
+  target_type: single
   dead_targetting: can_only_target
   min_random_mult: 1
   max_random_mult: 1
   desc: Revives one with 100% HP
+  anim: better_healing
 
 rejuvenator:
   name: Rejuvenator
@@ -102,6 +105,7 @@ rejuvenator:
   min_random_mult: 1
   max_random_mult: 1
   desc: Fully heal and revive party
+  anim: better_healing
 
 # Skills
 heavy_punch:

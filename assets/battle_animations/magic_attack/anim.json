@@ -4,19 +4,22 @@
       "delta_x": 0,
       "delta_y": 0,
       "length": 5,
-      "image_path": "./frame0.png"
+      "image_path": "./frame0.png",
+      "image_name": "frame0.png"
     },
     {
       "delta_x": 0,
       "delta_y": 0,
       "length": 5,
-      "image_path": "./frame1.png"
+      "image_path": "./frame1.png",
+      "image_name": "frame1.png"
     },
     {
       "delta_x": 0,
       "delta_y": 0,
       "length": 5,
-      "image_path": "./frame2.png"
+      "image_path": "./frame2.png",
+      "image_name": "frame2.png"
     }
   ],
   "enemy_x": 0,

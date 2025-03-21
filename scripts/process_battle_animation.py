@@ -20,8 +20,8 @@ with open(animation_input) as f:
 # Gather up frame image information
 frame_image_list = []
 for frame in data["frames"]:
-   if frame["image_path"] not in frame_image_list:
-      frame_image_list.append(frame["image_path"])
+   if frame["image_name"] not in frame_image_list:
+      frame_image_list.append(frame["image_name"])
 
 # Write out all images vertically
 imgs = [Image.open(f'{assets_dir}/battle_animations/{anim_name}/{x}') for x in frame_image_list]
@@ -45,7 +45,7 @@ with open(output_loc, 'w') as f:
    f.write(f'inline constexpr battle_anim_keyframe {anim_name}_keyframes[]{{\n')
    for frame in data["frames"]:
       f.write(f'''{{
-         .frame_graphics = {frame_image_list.index(frame["image_path"])},
+         .frame_graphics = {frame_image_list.index(frame["image_name"])},
          .duration = {frame["length"]},
          .delta_x = {frame["delta_x"]},
          .delta_y = {frame["delta_y"]}
