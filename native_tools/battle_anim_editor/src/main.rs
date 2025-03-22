@@ -451,7 +451,7 @@ impl BattleAnimEditor {
          }
          // There's probably a way to avoid this copy???
          let pixels: Vec<_> = if reverse_image {
-            img_data.pixels().collect::<Vec<_>>().into_iter().rev().flat_map(|p| p.0).collect()
+            img_data.pixels().rev().flat_map(|p| p.0).collect()
          }
          else {
             img_data.pixels().flat_map(|p| p.0).collect()
