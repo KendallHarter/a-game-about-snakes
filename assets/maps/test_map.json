@@ -406,6 +406,11 @@
                          "value":"snake_in_the_way"
                         }, 
                         {
+                         "name":"on_load_event",
+                         "type":"string",
+                         "value":"snake_final_move_left"
+                        }, 
+                        {
                          "name":"palette_no",
                          "type":"int",
                          "value":1
@@ -434,6 +439,11 @@
                          "name":"event",
                          "type":"string",
                          "value":"snake_in_the_way"
+                        }, 
+                        {
+                         "name":"on_load_event",
+                         "type":"string",
+                         "value":"snake_final_move_right"
                         }, 
                         {
                          "name":"palette_no",

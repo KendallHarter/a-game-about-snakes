@@ -158,7 +158,9 @@ struct map_data {
    constexpr bool is_collision_tile(int x, int y) const noexcept
    {
       // Just use 129 (solid green tile) as the only non-collision for now
-      return low_priority_tiles[x + y * width] != 129;
+      // Also use another tile that's just solid yellow
+      const auto tile = low_priority_tiles[x + y * width];
+      return tile != 129 && tile != 129 + 18;
    }
 };
 

@@ -706,7 +706,7 @@ void walker::step(
 void init() noexcept
 {
    init_font();
-   disable_screen();
+   // disable_screen();
    // Copy palettes in
    gba::dma3_copy(std::begin(obj_pal0::palette), std::end(obj_pal0::palette), gba::obj_palette_addr32(0));
    gba::dma3_copy(std::begin(obj_pal1::palette), std::end(obj_pal1::palette), gba::obj_palette_addr32(1));
@@ -1396,7 +1396,7 @@ run_map_result run_map(const map_load_option& opt) noexcept
                      keypad.update();
                   }
                }
-               disable_screen();
+               // disable_screen();
                init();
                init_sprites();
                for (auto&& [i, walk] : std::views::enumerate(walker_pointers)) {

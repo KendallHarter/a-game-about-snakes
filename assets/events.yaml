@@ -15,6 +15,16 @@ snake_in_the_way:
   -
     - "Hello, we are no longer in the way."
 
+snake_final_move_left:
+  - "{if_flag_set}(warp1_open)"
+  -
+    - "{teleport_self}(-1, 0)"
+
+snake_final_move_right:
+  - "{if_flag_set}(warp1_open)"
+  -
+    - "{teleport_self}(1, 0)"
+
 set_move_snakes:
   - "{set_flag}(move_snakes_in_the_way)"
 
@@ -223,6 +233,15 @@ ultimate_snake:
       - "Wow, you, uh, really weren't supposed to win that fight."
     -
       - "A wise decision."
+
+map2_chilling:
+  - "Hey what up I'm just chillin' here."
+
+map2_chilling2:
+  - "I am also just chillin' here."
+
+boss2:
+  - "I will be the second boss eventually."
 
 end_second_map#warp1_open:
   - "{set_flag}(warp1_open)"

@@ -208,12 +208,9 @@ int main()
             for (auto&& [write_to, prompt] : std::views::zip(current_data.player_names, prompts)) {
                const auto result = do_naming_screen(prompt, max_name_len);
                if (std::holds_alternative<soft_reset_pressed>(result)) {
-                  soft_reset = true;
-                  break;
+                  return map_engine::result_return_to_title{};
                }
-               else {
-                  write_to = *std::get_if<std::array<char8_t, max_name_len>>(&result);
-               }
+               write_to = *std::get_if<std::array<char8_t, max_name_len>>(&result);
             }
             if (!soft_reset) {
                map_engine::init();

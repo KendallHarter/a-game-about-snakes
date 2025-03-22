@@ -979,12 +979,13 @@ should_reset play_battle_animation(
       play_infos[std::size(enemy_locs) + i].y = loc.second + to_play.player_start_y_offset;
    }
 
-   const auto set_obj_x_y = [&](int obj_no, int x, int y) noexcept {
+   const auto set_obj_x_y = [&](int index, int x, int y) noexcept {
       using namespace gba::obj_opt;
-      gba::obj{obj_no}.set_x_and_attr1(x, gba::obj_attr1_options{}.set(size::s32x32));
-      gba::obj{obj_no}.set_y_and_attr0(
+      const auto obj = gba::obj{start_obj + index};
+      obj.set_x_and_attr1(x, gba::obj_attr1_options{}.set(size::s32x32).set(hflip{index >= std::ssize(enemy_locs)}));
+      obj.set_y_and_attr0(
          y, gba::obj_attr0_options{}.set(shape::square).set(colors_pal::c16_p16).set(display::enable));
-      gba::obj{obj_no}.set_tile_and_attr2(
+      obj.set_tile_and_attr2(
          obj_tile, gba::obj_attr2_options{}.set(palette_num{palette_no}).set(priority::p2));
    };
 
@@ -996,7 +997,7 @@ should_reset play_battle_animation(
          return false;
       }
       auto& info = play_infos[index];
-      set_obj_x_y(start_obj + index, info.x, info.y);
+      set_obj_x_y(index, info.x, info.y);
       const auto& keyframe = to_play.keyframes[info.keyframe];
       const auto x_change = keyframe.delta_x;
       // negate the x change for players

@@ -20,7 +20,7 @@ with open(animation_input) as f:
 # Gather up frame image information
 frame_image_list = []
 for frame in data["frames"]:
-   if frame["image_name"] not in frame_image_list:
+   if frame["image_name"] not in frame_image_list and len(frame["image_name"]) > 0:
       frame_image_list.append(frame["image_name"])
 
 # Write out all images vertically
@@ -33,6 +33,14 @@ for img in imgs:
    y += img.height
 
 new_img.save(output_graphic)
+
+# If keyframes are empty convert them to use them to use the most recent one
+cur_img = data["frames"][0]["image_name"]
+for frame in data["frames"]:
+   if len(frame["image_name"]) == 0:
+      frame["image_name"] = cur_img
+   else:
+      cur_img = frame["image_name"]
 
 with open(output_loc, 'w') as f:
    guard = anim_name.upper()

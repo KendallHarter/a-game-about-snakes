@@ -1,0 +1,43 @@
+{
+  "frames": [
+    {
+      "delta_x": -1,
+      "delta_y": 0,
+      "length": 5,
+      "image_path": "frame0.png",
+      "image_name": "frame0.png"
+    },
+    {
+      "delta_x": -1,
+      "delta_y": 1,
+      "length": 2,
+      "image_path": "",
+      "image_name": ""
+    },
+    {
+      "delta_x": -1,
+      "delta_y": -1,
+      "length": 4,
+      "image_path": "",
+      "image_name": ""
+    },
+    {
+      "delta_x": -1,
+      "delta_y": 1,
+      "length": 2,
+      "image_path": "",
+      "image_name": ""
+    },
+    {
+      "delta_x": -1,
+      "delta_y": 0,
+      "length": 4,
+      "image_path": "",
+      "image_name": ""
+    }
+  ],
+  "enemy_x": 0,
+  "enemy_y": 0,
+  "player_x": -16,
+  "player_y": -8
+}

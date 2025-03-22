@@ -32,6 +32,7 @@ struct KeyFrame {
    length_str: String,
    image_path: String,
    image: Option<iced::widget::image::Handle>,
+   reversed_image: Option<iced::widget::image::Handle>,
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -63,6 +64,7 @@ impl Default for KeyFrame {
          length_str: "1".into(),
          image_path: String::new(),
          image: None,
+         reversed_image: None,
       }
    }
 }
@@ -239,12 +241,14 @@ impl BattleAnimEditor {
          }
          Message::KeyFrameImageSelected(file_handle) => {
             if let Some(handle) = file_handle {
-               self.cur_frame_mut().image = Some(Self::load_key_frame(handle.path()));
+               self.cur_frame_mut().image = Some(Self::load_key_frame(handle.path(), false));
+               self.cur_frame_mut().reversed_image = Some(Self::load_key_frame(handle.path(), true));
                self.cur_frame_mut().image_path = handle.path().to_string_lossy().to_string();
             }
          }
          Message::RemoveKeyFrameImage => {
             self.cur_frame_mut().image = None;
+            self.cur_frame_mut().reversed_image = None;
             self.cur_frame_mut().image_path = String::new();
          }
          Message::KeyFrameChanged(frame) => {
@@ -301,17 +305,28 @@ impl BattleAnimEditor {
                         .clone()
                         .iter_mut()
                         .map(|f| {
-                           let rel_path = pathdiff::diff_paths(
-                              std::path::absolute(std::path::Path::new(&f.image_path)).unwrap(),
-                              handle.path().parent().unwrap(),
-                           )
-                           .unwrap();
-                           SaveFrame {
-                              delta_x: f.delta_x,
-                              delta_y: f.delta_y,
-                              length: f.length,
-                              image_path: rel_path.to_string_lossy().to_string().replace('\\', "/"),
-                              image_name: rel_path.file_name().unwrap().to_string_lossy().to_string(),
+                           if f.image_path.is_empty() {
+                              SaveFrame {
+                                 delta_x: f.delta_x,
+                                 delta_y: f.delta_y,
+                                 length: f.length,
+                                 image_path: String::new(),
+                                 image_name: String::new(),
+                              }
+                           }
+                           else {
+                              let rel_path = pathdiff::diff_paths(
+                                 std::path::absolute(std::path::Path::new(&f.image_path)).unwrap(),
+                                 handle.path().parent().unwrap(),
+                              )
+                              .unwrap();
+                              SaveFrame {
+                                 delta_x: f.delta_x,
+                                 delta_y: f.delta_y,
+                                 length: f.length,
+                                 image_path: rel_path.to_string_lossy().to_string().replace('\\', "/"),
+                                 image_name: rel_path.file_name().unwrap().to_string_lossy().to_string(),
+                              }
                            }
                         })
                         .collect(),
@@ -380,21 +395,37 @@ impl BattleAnimEditor {
                         .iter()
                         .map(|f| {
                            // Rebase the relative path to the path of the loaded file
-                           let image_path: std::path::PathBuf = [
-                              handle.path().parent().unwrap().to_path_buf(),
-                              std::path::PathBuf::from(&f.image_path),
-                           ]
-                           .iter()
-                           .collect();
-                           KeyFrame {
-                              delta_x: f.delta_x,
-                              delta_x_str: f.delta_x.to_string(),
-                              delta_y: f.delta_y,
-                              delta_y_str: f.delta_y.to_string(),
-                              length: f.length,
-                              length_str: f.length.to_string(),
-                              image_path: image_path.clone().to_string_lossy().to_string(),
-                              image: Some(Self::load_key_frame(&image_path)),
+                           if f.image_path.is_empty() {
+                              KeyFrame {
+                                 delta_x: f.delta_x,
+                                 delta_x_str: f.delta_x.to_string(),
+                                 delta_y: f.delta_y,
+                                 delta_y_str: f.delta_y.to_string(),
+                                 length: f.length,
+                                 length_str: f.length.to_string(),
+                                 image_path: String::new(),
+                                 image: None,
+                                 reversed_image: None,
+                              }
+                           }
+                           else {
+                              let image_path: std::path::PathBuf = [
+                                 handle.path().parent().unwrap().to_path_buf(),
+                                 std::path::PathBuf::from(&f.image_path),
+                              ]
+                              .iter()
+                              .collect();
+                              KeyFrame {
+                                 delta_x: f.delta_x,
+                                 delta_x_str: f.delta_x.to_string(),
+                                 delta_y: f.delta_y,
+                                 delta_y_str: f.delta_y.to_string(),
+                                 length: f.length,
+                                 length_str: f.length.to_string(),
+                                 image_path: image_path.clone().to_string_lossy().to_string(),
+                                 image: Some(Self::load_key_frame(&image_path, false)),
+                                 reversed_image: Some(Self::load_key_frame(&image_path, true)),
+                              }
                            }
                         })
                         .collect();
@@ -406,7 +437,7 @@ impl BattleAnimEditor {
       iced::Task::none()
    }
 
-   fn load_key_frame(path: &std::path::Path) -> iced::widget::image::Handle {
+   fn load_key_frame(path: &std::path::Path, reverse_image: bool) -> iced::widget::image::Handle {
       // Make all pixels of the top-left corner color transparent
       let data = image::ImageReader::open(path).unwrap().decode().unwrap();
       if let image::DynamicImage::ImageRgba8(mut img_data) = data {
@@ -419,7 +450,13 @@ impl BattleAnimEditor {
             }
          }
          // There's probably a way to avoid this copy???
-         let pixels: Vec<_> = img_data.pixels().flat_map(|p| p.0).collect();
+         let pixels: Vec<_> = if reverse_image {
+            img_data.pixels().collect::<Vec<_>>().into_iter().rev().flat_map(|p| p.0).collect()
+         }
+         else {
+            img_data.pixels().flat_map(|p| p.0).collect()
+         };
+
          iced::widget::image::Handle::from_rgba(32, 32, pixels)
       } else {
          panic!("unsupported format");
@@ -617,16 +654,16 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
             };
             for (x, y) in locs {
                // This is dumb and inefficient but it's easy so whatever
-               let (x_change_mult, x_off2, y_off2) = if PLAYER_LOCS.contains(&(*x, *y)) {
-                  (-1.0, self.player_start_x, self.player_start_y)
+               let (is_player, x_change_mult, x_off2, y_off2) = if PLAYER_LOCS.contains(&(*x, *y)) {
+                  (true, -1.0, self.player_start_x, self.player_start_y)
                } else {
-                  (1.0, self.enemy_start_x, self.enemy_start_y)
+                  (false, 1.0, self.enemy_start_x, self.enemy_start_y)
                };
                let mut x = (f32::from(*x) + f32::from(x_off2)) * scale;
                let mut y = (f32::from(*y) + f32::from(y_off2)) * scale;
                let mut cur_frame_index = 0;
                let mut start_frame = 0;
-               let mut final_img = self.key_frames[0].image.as_ref().unwrap();
+               let mut final_img = if is_player { self.key_frames[0].reversed_image.as_ref().unwrap() } else { self.key_frames[0].image.as_ref().unwrap() };
                // This feels kinda gross; there might be a better way of doing it
                for frame_no in 0..self.cur_anim_frame {
                   let mut cur_frame = &self.key_frames[cur_frame_index];
@@ -635,7 +672,7 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
                      start_frame += usize::from(cur_frame.length);
                      cur_frame = &self.key_frames[cur_frame_index];
                      if let Some(img) = &cur_frame.image {
-                        final_img = img;
+                        final_img = if is_player { cur_frame.reversed_image.as_ref().unwrap() } else { img };
                      }
                   }
                   x += f32::from(cur_frame.delta_x) * x_change_mult * scale;

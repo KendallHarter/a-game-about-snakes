@@ -139,6 +139,7 @@ piercing_cry:
   target_type: party
   dead_targetting: cannot_target
   desc: A defense piercing cry
+  anim: piercing_cry
 
 # Magic
 magic_attack:

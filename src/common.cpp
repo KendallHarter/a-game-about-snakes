@@ -82,7 +82,7 @@ void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, 
 
 void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept
 {
-   gba::lcd.set_options(gba::lcd_options{}.set(gba::lcd_opt::forced_blank::on));
+   // gba::lcd.set_options(gba::lcd_options{}.set(gba::lcd_opt::forced_blank::on));
    disable_all_sprites();
    gba::dma3_copy(std::begin(bitmap), std::end(bitmap), gba::bg_char_tile_loc32(0));
    {
