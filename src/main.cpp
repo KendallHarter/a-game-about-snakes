@@ -172,6 +172,7 @@ int main()
       gba::keypad_status keypad;
       keypad.update();
       keypad.update();
+      bool reset = false;
       while (!keypad.a_pressed()) {
          keypad.update();
          if (keypad.down_pressed()) {
@@ -182,55 +183,71 @@ int main()
          }
          else if (keypad.l_pressed()) {
             show_legal_info(keypad);
-            goto rerun_main_loop;
+            reset = true;
          }
 
          selection = std::clamp(0, selection, max_selection);
          arrow_obj.set_y(110 + selection * 8);
       }
 
+      if (reset) {
+         continue;
+      }
+
       init_font();
-      if (selection == 0) {
-         current_data.reset();
-         current_data.player_stats = starting_player_stats;
-         static constexpr const char8_t* prompts[]{
-            u8"Name a green snake",
-            u8"Next, name a yellow snake",
-            u8"Then, name a red snake",
-            u8"Finally, name a blue snake"};
-         bool soft_reset = false;
-         for (auto&& [write_to, prompt] : std::views::zip(current_data.player_names, prompts)) {
-            const auto result = do_naming_screen(prompt, max_name_len);
-            if (std::holds_alternative<soft_reset_pressed>(result)) {
-               soft_reset = true;
-               break;
+      auto map_result = [&]() noexcept -> map_engine::run_map_result {
+         if (selection == 0) {
+            current_data.reset();
+            current_data.player_stats = starting_player_stats;
+            static constexpr const char8_t* prompts[]{
+               u8"Name a green snake",
+               u8"Next, name a yellow snake",
+               u8"Then, name a red snake",
+               u8"Finally, name a blue snake"};
+            bool soft_reset = false;
+            for (auto&& [write_to, prompt] : std::views::zip(current_data.player_names, prompts)) {
+               const auto result = do_naming_screen(prompt, max_name_len);
+               if (std::holds_alternative<soft_reset_pressed>(result)) {
+                  soft_reset = true;
+                  break;
+               }
+               else {
+                  write_to = *std::get_if<std::array<char8_t, max_name_len>>(&result);
+               }
             }
-            else {
-               write_to = *std::get_if<std::array<char8_t, max_name_len>>(&result);
+            if (!soft_reset) {
+               map_engine::init();
+               return map_engine::run_map(
+                  map_engine::load_map{144, 344, events::map_names::test_map, 0, animations::walk_up_idle});
             }
          }
-         if (!soft_reset) {
+         else if (selection == 1) {
+            const auto selection = select_save_file(file_must_exist::yes);
+            if (selection != menu_choice::b_pressed && selection != menu_choice::soft_reset_pressed) {
+               current_data = load_save_file(selection);
+               map_engine::init();
+               return map_engine::run_map(map_engine::load_from_save{&current_data});
+            }
+         }
+         else if (selection == 2) {
             map_engine::init();
-            // map_engine::run_map(map_engine::load_map{120, 72, events::map_names::test_map, 0, nullptr});
-            map_engine::run_map(
-               map_engine::load_map{144, 344, events::map_names::test_map, 0, animations::walk_up_idle});
+            current_data = backup_data;
+            return map_engine::run_map(map_engine::load_from_save{&current_data});
+         }
+         return map_engine::result_return_to_title{};
+      }();
+      while (true) {
+         // Could maybe do this with a visitor?
+         if (std::holds_alternative<map_engine::result_game_over>(map_result)) {
+            do_game_over();
+            break;
+         }
+         else if (std::holds_alternative<map_engine::result_return_to_title>(map_result)) {
+            break;
+         }
+         else if (std::holds_alternative<map_engine::load_map>(map_result)) {
+            map_result = map_engine::run_map(*std::get_if<map_engine::load_map>(&map_result));
          }
       }
-      else if (selection == 1) {
-         const auto selection = select_save_file(file_must_exist::yes);
-         if (selection != menu_choice::b_pressed && selection != menu_choice::soft_reset_pressed) {
-            current_data = load_save_file(selection);
-            map_engine::init();
-            map_engine::run_map(map_engine::load_from_save{&current_data});
-         }
-      }
-      else if (selection == 2) {
-         map_engine::init();
-         current_data = backup_data;
-         map_engine::run_map(map_engine::load_from_save{&current_data});
-      }
-      // clang-format off
-      rerun_main_loop:
-      // clang-format on
    }
 }

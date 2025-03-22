@@ -735,7 +735,7 @@ void init() noexcept
    text_bg.set_scroll(0, 0);
 }
 
-void run_map(const map_load_option& opt) noexcept
+run_map_result run_map(const map_load_option& opt) noexcept
 {
    static constexpr auto event_is_active = [&](const event_data& cur_event) noexcept {
       return cur_event.deactivate_flag_index == 0xFFFF
@@ -1250,7 +1250,7 @@ void run_map(const map_load_option& opt) noexcept
       keypad.update();
 
       if (keypad.soft_reset_buttons_held()) {
-         return;
+         return result_return_to_title{};
       }
 
       if (keypad.start_pressed()) {
@@ -1291,12 +1291,12 @@ void run_map(const map_load_option& opt) noexcept
 
             switch (choice) {
             case menu_choice::soft_reset_pressed: {
-               return;
+               return result_return_to_title{};
             } break;
 
             case stats_opt: {
                if (do_character_menu(keypad, &char_cursor_memory, stat_change_menu) == should_soft_reset::yes) {
-                  return;
+                  return result_return_to_title{};
                }
             } break;
 
@@ -1310,7 +1310,7 @@ void run_map(const map_load_option& opt) noexcept
                            k, i, current_data.player_skills, current_data.skills_learned[i], skill_skills);
                      })
                   == should_soft_reset::yes) {
-                  return;
+                  return result_return_to_title{};
                }
             } break;
 
@@ -1323,7 +1323,7 @@ void run_map(const map_load_option& opt) noexcept
                         return set_skills(k, i, current_data.player_magic, current_data.magic_learned[i], magic_skills);
                      })
                   == should_soft_reset::yes) {
-                  return;
+                  return result_return_to_title{};
                }
             } break;
 
@@ -1337,7 +1337,7 @@ void run_map(const map_load_option& opt) noexcept
                            k, i, current_data.skills_learned[i], current_data.player_skills, skill_skills);
                      })
                   == should_soft_reset::yes) {
-                  return;
+                  return result_return_to_title{};
                }
             } break;
 
@@ -1351,7 +1351,7 @@ void run_map(const map_load_option& opt) noexcept
                            k, i, current_data.magic_learned[i], current_data.player_magic, magic_skills);
                      })
                   == should_soft_reset::yes) {
-                  return;
+                  return result_return_to_title{};
                }
             } break;
 
@@ -1361,7 +1361,7 @@ void run_map(const map_load_option& opt) noexcept
                   // Do nothing
                }
                else if (save_choice == menu_choice::soft_reset_pressed) {
-                  return;
+                  return result_return_to_title{};
                }
                else {
                   do_save(current_data);
@@ -1542,7 +1542,7 @@ void run_map(const map_load_option& opt) noexcept
             update_screen();
          }
          else if (std::holds_alternative<game_over>(event_result)) {
-            return do_game_over();
+            return result_game_over{};
          }
          else if (std::holds_alternative<standard_ending>(event_result)) {
             // do nothing
@@ -1551,10 +1551,10 @@ void run_map(const map_load_option& opt) noexcept
             const auto& [map_index, x, y, event_layer] = *std::get_if<change_map>(&event_result);
             clear_screen(text_screen_base);
             init();
-            return run_map(load_map{x, y, map_index, event_layer, player.handler.current_animation()});
+            return load_map{x, y, map_index, event_layer, player.handler.current_animation()};
          }
          else if (std::holds_alternative<return_to_title>(event_result)) {
-            return;
+            return result_return_to_title{};
          }
       }
    }

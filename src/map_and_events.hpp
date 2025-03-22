@@ -79,7 +79,13 @@ struct load_from_save {
 
 using map_load_option = std::variant<load_map, load_from_save>;
 
-void run_map(const map_load_option& opt) noexcept;
+struct result_return_to_title {};
+
+struct result_game_over {};
+
+using run_map_result = std::variant<load_map, result_return_to_title, result_game_over>;
+
+run_map_result run_map(const map_load_option& opt) noexcept;
 
 } // namespace map_engine
 

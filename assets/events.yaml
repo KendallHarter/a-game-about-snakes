@@ -100,6 +100,9 @@ snake_statue1_init:
 snake_statue:
   - "A mysterious statue of a snake..."
 
+map1_warp_to_map2:
+  - "{change_map}(second_map, 544, 424, 0)"
+
 # Tutorial Section
 tutorial_sign:
   - Ahead lie the tutorial snakes. Heed their wisdom if you find yourself lost.
@@ -180,7 +183,6 @@ map2_hole:
   - "{change_map}(test_map, 584, 224, 0)"
 
 map2_warpback:
-  - "{set_flag}(warp1_open)"
   - "{change_map}(test_map, 120, 408, 0)"
 
 something_event_init:
@@ -221,3 +223,6 @@ ultimate_snake:
       - "Wow, you, uh, really weren't supposed to win that fight."
     -
       - "A wise decision."
+
+end_second_map#warp1_open:
+  - "{set_flag}(warp1_open)"

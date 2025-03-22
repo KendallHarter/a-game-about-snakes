@@ -840,6 +840,21 @@
                  "width":8,
                  "x":152,
                  "y":432
+                }, 
+                {
+                 "height":8,
+                 "id":72,
+                 "properties":[
+                        {
+                         "name":"event",
+                         "type":"string",
+                         "value":"map1_warp_to_map2"
+                        }],
+                 "template":"templates\/event.json",
+                 "type":"trigger",
+                 "width":8,
+                 "x":120,
+                 "y":424
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -848,10 +863,10 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":72,
+ "nextobjectid":73,
  "orientation":"orthogonal",
  "renderorder":"right-down",
- "tiledversion":"1.10.2",
+ "tiledversion":"1.11.2",
  "tileheight":8,
  "tilesets":[
         {
