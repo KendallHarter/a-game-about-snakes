@@ -124,6 +124,22 @@ heavy_punch:
   dead_targetting: cannot_target
   desc: A strong but slow blow
 
+blaster:
+  name: Blaster
+  atk_mult: .875
+  def_mult: 1
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1.25
+  mp_cost: 5
+  exp_cost: 20
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: single
+  dead_targetting: cannot_target
+  desc: A fast attack
+
 piercing_cry:
   name: Piercing Cry
   atk_mult: 0.75
@@ -160,6 +176,23 @@ magic_attack:
   anim: magic_attack
   # TODO: Maybe support this
   # pal_override: magic_attack
+
+weak_heal:
+  name: Weak Heal
+  atk_mult: -0.75
+  def_mult: 0
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 0.875
+  mp_cost: 10
+  exp_cost: 20
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: ally
+  target_type: single
+  dead_targetting: cannot_target
+  desc: A weak heal
+  anim: potion
 
 # Other
 attack_all:

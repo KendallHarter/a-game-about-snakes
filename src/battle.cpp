@@ -989,6 +989,16 @@ should_reset play_battle_animation(
          obj_tile, gba::obj_attr2_options{}.set(palette_num{palette_no}).set(priority::p2));
    };
 
+   const auto load_graphics = [&](int index) noexcept {
+      const auto offset_size = 32 * 32 / tile_uint32_size;
+      const auto keyframe_no = play_infos[index].keyframe;
+      const auto frame_graphics = to_play.keyframes[keyframe_no].frame_graphics;
+      gba::dma3_copy(
+         to_play.graphics + offset_size * frame_graphics,
+         to_play.graphics + (1 + frame_graphics) * offset_size,
+         gba::obj_tile_addr32(obj_tile));
+   };
+
    const auto step_single = [&](int index) noexcept -> bool {
       if (!can_target(
              index >= std::ssize(enemy_locs) ? current_data.player_stats[index - std::ssize(enemy_locs)]
@@ -996,6 +1006,10 @@ should_reset play_battle_animation(
              skill_used.dead_targetting_type())) {
          return false;
       }
+      // This is a bit wasteful, as it copies the graphics for each target
+      // but it's complicated to conditionally load for only one target,
+      // and this shouldn't have a noticable impact on performance
+      load_graphics(index);
       auto& info = play_infos[index];
       set_obj_x_y(index, info.x, info.y);
       const auto& keyframe = to_play.keyframes[info.keyframe];
@@ -1011,16 +1025,6 @@ should_reset play_battle_animation(
       return info.keyframe >= std::ssize(to_play.keyframes);
    };
 
-   const auto load_graphics = [&](int index) noexcept {
-      const auto offset_size = 32 * 32 / tile_uint32_size;
-      const auto keyframe_no = play_infos[index].keyframe;
-      const auto frame_graphics = to_play.keyframes[keyframe_no].frame_graphics;
-      gba::dma3_copy(
-         to_play.graphics + offset_size * frame_graphics,
-         to_play.graphics + (1 + frame_graphics) * offset_size,
-         gba::obj_tile_addr32(obj_tile));
-   };
-
    const auto dummy = on_scope_exit{[&]() {
       for (const auto&& i : std::views::iota(0, std::ssize(enemy_locs) + std::ssize(player_locs))) {
          gba::obj{start_obj + i}.set_attr0(gba::obj_attr0_options{}.set(gba::obj_opt::display::disable));
@@ -1029,31 +1033,26 @@ should_reset play_battle_animation(
 
    const auto target_visitor = overload_set{
       [&](single_target_choice choice) noexcept {
-         load_graphics(choice.index);
          return step_single(choice.index);
       },
       [&](party_target_choice choice) noexcept {
          if (choice.targetting_enemies) {
-            load_graphics(0);
             return [&]<std::size_t... I>(std::index_sequence<I...>) {
                return (step_single(I) || ...);
             }(std::make_index_sequence<std::size(enemy_locs)>{});
          }
          else {
-            load_graphics(std::ssize(enemy_locs));
             return [&]<std::size_t... I>(std::index_sequence<I...>) {
                return (step_single(std::size(enemy_locs) + I) || ...);
             }(std::make_index_sequence<std::size(player_locs)>{});
          }
       },
       [&](all_target_choice) noexcept {
-         load_graphics(0);
          return [&]<std::size_t... I>(std::index_sequence<I...>) {
             return (step_single(I) || ...);
          }(std::make_index_sequence<std::size(enemy_locs) + std::size(player_locs)>{});
       },
       [&](self_target_choice choice) noexcept {
-         load_graphics(choice.index);
          return step_single(choice.index);
       }};
 

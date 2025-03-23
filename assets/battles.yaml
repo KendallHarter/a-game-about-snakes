@@ -21,3 +21,11 @@ evil_tree_boss:
 ultimate_snake:
   enemies: [ultimate_snake]
   background: grass
+
+pink_tree:
+  enemies: [pink_tree]
+  background: grass
+
+angry:
+  enemies: [angry, angry, angry, angry]
+  background: grass

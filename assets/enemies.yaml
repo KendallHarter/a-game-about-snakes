@@ -113,3 +113,55 @@ ultimate_snake:
   ai: >
     set_target random_player attack;
     use_skill pink_calamity;
+
+pink_tree:
+  graphic: pink_tree
+  name: Pink Tree (Spiteful)
+  stats:
+    max_hp: 300
+    max_mp: 200
+    attack: 50
+    defense: 5
+    m_attack: 40
+    m_defense: 15
+    evasion: 20
+    accuracy: 50
+    speed: 35
+    exp: 500
+    gold: 200
+  ai: >
+    set_target random_enemy weak_heal;
+    use_skill weak_heal;
+    if_else_percent 50 {
+      set_target random_player attack;
+      use_skill magic_attack;
+    } else {}
+    if_else_percent 50 {
+      set_target random_player attack;
+      use_skill attack;
+    } else {}
+    if_else_percent 50 {
+      set_target random_player attack;
+      use_skill magic_attack;
+    } else {}
+    set_target random_player attack;
+    use_skill blaster;
+
+angry:
+  graphic: angry
+  name: Angry Spirit
+  stats:
+    max_hp: 50
+    max_mp: 100
+    attack: 50
+    defense: 50
+    m_attack: 10
+    m_defense: 0
+    evasion: 30
+    accuracy: 15
+    speed: 15
+    exp: 100
+    gold: 50
+  ai: >
+    set_target random_player attack;
+    use_skill heavy_punch;

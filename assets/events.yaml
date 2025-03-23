@@ -235,13 +235,44 @@ ultimate_snake:
       - "A wise decision."
 
 map2_chilling:
-  - "Hey what up I'm just chillin' here."
+  - "Hey what up, I'm just chillin' here."
 
 map2_chilling2:
   - "I am also just chillin' here."
 
-boss2:
-  - "I will be the second boss eventually."
+map2_near2:
+  - "{yes_no}"
+  -
+    - >
+      Hey man, did you know the walls here form a 2?
 
-end_second_map#warp1_open:
+      That's cool, innit?
+  -
+    - Rockin'.
+  -
+    - ":<"
+
+pink_tree:
+  - "It's a pink tree!!!!!"
+  - "{yes_no}"
+  -
+    - "Do you with to grant it the will to fight?"
+  -
+    - "It's now full of spite!"
+    - "{battle}(pink_tree)"
+  -
+    - "Best not to make trees spiteful."
+
+map2_squeeze:
+  - "Thanks for taking the time to get in here to talk to me."
+  - "That's it, no prizes."
+
+angry_snake:
+  - "How DARE you talk to me, while I'm busy being angry, you will pay!!!"
+  - "{battle}(angry)"
+  - "Fine, I'll let it slide this time, but don't let it happen again."
+
+boss2#warp1_open:
+  - "I will be the second boss eventually."
   - "{set_flag}(warp1_open)"
+  - "{erase_self}"
