@@ -31,6 +31,6 @@
   ],
   "enemy_x": 4,
   "enemy_y": 2,
-  "player_x": -8,
+  "player_x": -16,
   "player_y": -8
 }
