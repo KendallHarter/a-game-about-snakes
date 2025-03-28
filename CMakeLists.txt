@@ -727,6 +727,8 @@ set(battle_animations
    potion
    better_healing
    piercing_cry
+   heavy_punch
+   blaster
 )
 
 foreach(anim ${battle_animations})
