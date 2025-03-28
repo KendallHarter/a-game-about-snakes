@@ -440,26 +440,23 @@ impl BattleAnimEditor {
    fn load_key_frame(path: &std::path::Path, reverse_image: bool) -> iced::widget::image::Handle {
       // Make all pixels of the top-left corner color transparent
       let data = image::ImageReader::open(path).unwrap().decode().unwrap();
-      if let image::DynamicImage::ImageRgba8(mut img_data) = data {
-         assert_eq!(img_data.width(), 32);
-         assert_eq!(img_data.height(), 32);
-         let upper_corner = img_data.get_pixel(0, 0).to_owned();
-         for pixel in img_data.pixels_mut() {
-            if *pixel == upper_corner {
-               pixel[3] = 0;
-            }
+      let mut img_data = data.into_rgba8();
+      assert_eq!(img_data.width(), 32);
+      assert_eq!(img_data.height(), 32);
+      let upper_corner = img_data.get_pixel(0, 0).to_owned();
+      for pixel in img_data.pixels_mut() {
+         if *pixel == upper_corner {
+            pixel[3] = 0;
          }
-         let pixels: Vec<u8> = if reverse_image {
-            // This feels gross but it works I guess
-            img_data.rows_mut().map(|p| p.rev()).flat_map(|p| p.flat_map(|x| x.0).collect::<Vec<u8>>()).collect()
-         } else {
-            img_data.pixels().flat_map(|p| p.0).collect()
-         };
-
-         iced::widget::image::Handle::from_rgba(32, 32, pixels)
-      } else {
-         panic!("unsupported format");
       }
+      let pixels: Vec<u8> = if reverse_image {
+         // This feels gross but it works I guess
+         img_data.rows_mut().map(|p| p.rev()).flat_map(|p| p.flat_map(|x| x.0).collect::<Vec<u8>>()).collect()
+      } else {
+         img_data.pixels().flat_map(|p| p.0).collect()
+      };
+
+      iced::widget::image::Handle::from_rgba(32, 32, pixels)
    }
 
    fn cur_frame(&self) -> &KeyFrame {

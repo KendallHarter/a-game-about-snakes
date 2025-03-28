@@ -123,6 +123,7 @@ heavy_punch:
   target_type: single
   dead_targetting: cannot_target
   desc: A strong but slow blow
+  anim: heavy_punch
 
 blaster:
   name: Blaster
@@ -139,6 +140,7 @@ blaster:
   target_type: single
   dead_targetting: cannot_target
   desc: A fast attack
+  anim: blaster
 
 piercing_cry:
   name: Piercing Cry
