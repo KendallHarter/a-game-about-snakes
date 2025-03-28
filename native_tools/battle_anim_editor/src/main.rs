@@ -313,8 +313,7 @@ impl BattleAnimEditor {
                                  image_path: String::new(),
                                  image_name: String::new(),
                               }
-                           }
-                           else {
+                           } else {
                               let rel_path = pathdiff::diff_paths(
                                  std::path::absolute(std::path::Path::new(&f.image_path)).unwrap(),
                                  handle.path().parent().unwrap(),
@@ -407,8 +406,7 @@ impl BattleAnimEditor {
                                  image: None,
                                  reversed_image: None,
                               }
-                           }
-                           else {
+                           } else {
                               let image_path: std::path::PathBuf = [
                                  handle.path().parent().unwrap().to_path_buf(),
                                  std::path::PathBuf::from(&f.image_path),
@@ -451,7 +449,11 @@ impl BattleAnimEditor {
       }
       let pixels: Vec<u8> = if reverse_image {
          // This feels gross but it works I guess
-         img_data.rows_mut().map(|p| p.rev()).flat_map(|p| p.flat_map(|x| x.0).collect::<Vec<u8>>()).collect()
+         img_data
+            .rows_mut()
+            .map(|p| p.rev())
+            .flat_map(|p| p.flat_map(|x| x.0).collect::<Vec<u8>>())
+            .collect()
       } else {
          img_data.pixels().flat_map(|p| p.0).collect()
       };
@@ -659,7 +661,11 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
                let mut y = (f32::from(*y) + f32::from(y_off2)) * scale;
                let mut cur_frame_index = 0;
                let mut start_frame = 0;
-               let mut final_img = if is_player { self.key_frames[0].reversed_image.as_ref().unwrap() } else { self.key_frames[0].image.as_ref().unwrap() };
+               let mut final_img = if is_player {
+                  self.key_frames[0].reversed_image.as_ref().unwrap()
+               } else {
+                  self.key_frames[0].image.as_ref().unwrap()
+               };
                // This feels kinda gross; there might be a better way of doing it
                for frame_no in 0..self.cur_anim_frame {
                   let mut cur_frame = &self.key_frames[cur_frame_index];
@@ -668,7 +674,11 @@ impl iced::widget::canvas::Program<Message> for BattleAnimEditor {
                      start_frame += usize::from(cur_frame.length);
                      cur_frame = &self.key_frames[cur_frame_index];
                      if let Some(img) = &cur_frame.image {
-                        final_img = if is_player { cur_frame.reversed_image.as_ref().unwrap() } else { img };
+                        final_img = if is_player {
+                           cur_frame.reversed_image.as_ref().unwrap()
+                        } else {
+                           img
+                        };
                      }
                   }
                   x += f32::from(cur_frame.delta_x) * x_change_mult * scale;
