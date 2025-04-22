@@ -658,7 +658,9 @@ int calc_damage(const combatant& attacker, const combatant& defender, const skil
    const auto unsigned_base_damage = static_cast<unsigned>(std::abs(base_damage));
    auto dist = std::uniform_int_distribution<std::uint8_t>{
       attack_used.min_random_multiplier.raw_value(), attack_used.max_random_multiplier.raw_value()};
-   const auto unsigned_damage = unsigned_base_damage * damage_mult{damage_mult::from_raw, dist(global_prng)};
+   const auto initial_unsigned_damage = unsigned_base_damage * damage_mult{damage_mult::from_raw, dist(global_prng)};
+   // Force attacks to do not do 0 damage
+   const auto unsigned_damage = std::max(std::int32_t{1}, initial_unsigned_damage);
    return base_damage < 0 ? -unsigned_damage : unsigned_damage;
 }
 

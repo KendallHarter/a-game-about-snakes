@@ -165,3 +165,22 @@ angry:
   ai: >
     set_target random_player attack;
     use_skill heavy_punch;
+
+evil_sign:
+  graphic: evil_sign
+  name: Evil Sign
+  stats:
+    max_hp: 1
+    max_mp: 1
+    attack: 1
+    defense: 1
+    m_attack: 1
+    m_defense: 1
+    evasion: 1
+    accuracy: 1
+    speed: 1
+    exp: 0
+    gold: 0
+  ai: >
+    set_target random_player attack;
+    use_skill attack;

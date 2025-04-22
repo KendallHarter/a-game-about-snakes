@@ -268,9 +268,25 @@ map2_squeeze:
   - "That's it, no prizes."
 
 angry_snake:
-  - "How DARE you talk to me, while I'm busy being angry, you will pay!!!"
+  - "How DARE you talk to me while I'm busy being angry, you will pay!!!"
   - "{battle}(angry)"
   - "Fine, I'll let it slide this time, but don't let it happen again."
+
+map2_reviver:
+  - "{if_else_flag_set}(map2_reviver_gotten)"
+  -
+    - "Just a puddle, nothing more."
+  -
+    - "{give_item}(reviver)"
+    - "{set_flag}(map2_reviver_gotten)"
+
+map2_two_trees:
+  - "You know the drill, two trees, yadda yadaa."
+  - "{battle}(two_pink_trees)"
+
+map2_evil_signs:
+  - "Oh no!!!!! It's a mob of sentient evil signs!!!!!"
+  - "{battle}(evil_signs)"
 
 boss2#warp1_open:
   - "I will be the second boss eventually."

@@ -26,6 +26,14 @@ pink_tree:
   enemies: [pink_tree]
   background: grass
 
+two_pink_trees:
+  enemies: [pink_tree, pink_tree]
+  background: grass
+
 angry:
   enemies: [angry, angry, angry, angry]
+  background: grass
+
+evil_signs:
+  enemies: [evil_sign, evil_sign, evil_sign, evil_sign, evil_sign]
   background: grass
