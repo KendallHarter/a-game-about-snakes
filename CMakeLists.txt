@@ -622,13 +622,13 @@ add_custom_target(generate_font_width
 )
 
 # Download samples (& license) and extract them
-file(DOWNLOAD https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2
+file(DOWNLOAD http://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2
    "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General.sf2"
    SHOW_PROGRESS
    EXPECTED_HASH SHA512=7f50535e923afbaee3182e21619da4dc5fd18bf0aac928b0905df5fa638e265a2171c347f8e5309fed4ff239895f71c95f6abe9684a00c1b7f8dce55d8351f4c
 )
 
-file(DOWNLOAD https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md
+file(DOWNLOAD http://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md
    "${CMAKE_CURRENT_BINARY_DIR}/generated/downloads/MuseScore_General_License.md"
    EXPECTED_HASH SHA512=e7065c832eea4c3a8354e9b228d8289ebf48973637eb045ddf3f51cddb46db26423a9a3a984d325d0e3f6d8db4c1f314ef536c5594e17ff636fe7b424447836c
 )

@@ -47,7 +47,7 @@ function clone_repo {
    git remote add origin "$1"
    git fetch --depth 1 origin "$2"
    git checkout FETCH_HEAD
-   git submodule update --init
+   git submodule update --init --recursive
 }
 
 # Add the bin directory to the path so ninja can be used
