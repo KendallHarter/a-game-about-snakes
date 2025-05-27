@@ -111,7 +111,7 @@ struct fixed_point {
          return -(lhs.value_ & 0x7F) == rhs << FractionBits;
       }
       else {
-         return lhs.value == rhs << FractionBits;
+         return lhs.value_ == rhs << FractionBits;
       }
    }
 
