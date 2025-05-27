@@ -23,7 +23,7 @@ NUM_FRACTION_BITS = 12
 assert num_frames <= (1 << (32 - NUM_FRACTION_BITS)) - 1, f'Sample is too long, must be shorter than or equal to {(1 << NUM_FRACTION_BITS) - 1}'
 
 with tempfile.NamedTemporaryFile('wb+') as f:
-   subprocess.run(['sox', input_file, '-b', '8', '-c', '1', '-e', 'signed-integer', '-t', 'raw', f.name])
+   subprocess.run(['sox', '-v', '.95', input_file, '-b', '8', '-c', '1', '-e', 'signed-integer', '-t', 'raw', f.name])
    raw_data = [f'static_cast<std::int8_t>({str(x)})' for x in f.read()[:end_loop]]
 
 base_period = (sample_rate << 12) // 32768
