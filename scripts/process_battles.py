@@ -26,7 +26,7 @@ skill_names = []
 for name in skills.keys():
    skill_names.append(name)
 
-STAT_ORDER = ('max_hp', 'max_mp', 'attack', 'defense', 'm_attack', 'm_defense', 'evasion', 'accuracy', 'speed')
+STAT_ORDER = ('max_hp', 'max_mp', 'attack', 'defense', 'm_attack', 'm_defense', 'accuracy', 'evasion', 'speed')
 
 STATS = ('cur_hp', 'cur_mp', *STAT_ORDER)
 

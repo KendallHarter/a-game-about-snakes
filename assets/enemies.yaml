@@ -8,8 +8,8 @@ evil_tree:
     defense: 1
     m_attack: 50
     m_defense: 1
-    evasion: 0
     accuracy: 7
+    evasion: 0
     speed: 7
     exp: 40
     gold: 25
@@ -37,8 +37,8 @@ evil_tree_boss:
     defense: 50
     m_attack: 100
     m_defense: 50
-    evasion: 0
     accuracy: 20
+    evasion: 0
     speed: 13
     exp: 200
     gold: 100
@@ -66,8 +66,8 @@ first_boss:
     defense: 5
     m_attack: 0
     m_defense: 0
-    evasion: 5
     accuracy: 10
+    evasion: 5
     speed: 10
     exp: 150
     gold: 50
@@ -85,8 +85,8 @@ first_boss2:
     defense: 5
     m_attack: 0
     m_defense: 0
-    evasion: 5
     accuracy: 20
+    evasion: 5
     speed: 15
     exp: 150
     gold: 50
@@ -105,8 +105,8 @@ ultimate_snake:
     defense: 1000
     m_attack: 2000
     m_defense: 1000
-    evasion: 500
     accuracy: 1000
+    evasion: 500
     speed: 200
     exp: 65535
     gold: 65535
@@ -124,8 +124,8 @@ pink_tree:
     defense: 5
     m_attack: 40
     m_defense: 15
-    evasion: 20
     accuracy: 50
+    evasion: 20
     speed: 35
     exp: 500
     gold: 200
@@ -157,8 +157,8 @@ angry:
     defense: 50
     m_attack: 10
     m_defense: 0
-    evasion: 30
     accuracy: 15
+    evasion: 30
     speed: 15
     exp: 100
     gold: 50
@@ -176,8 +176,8 @@ evil_sign:
     defense: 1
     m_attack: 1
     m_defense: 1
-    evasion: 1
     accuracy: 1
+    evasion: 1
     speed: 1
     exp: 0
     gold: 0

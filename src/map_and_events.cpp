@@ -153,8 +153,8 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
       {u8"Defense", &base_stats::defense, 5},
       {u8"M. Attack", &base_stats::m_attack, 5},
       {u8"M. Defense", &base_stats::m_defense, 5},
-      {u8"Evade", &base_stats::evasion, 5},
       {u8"Accuracy", &base_stats::accuracy, 2},
+      {u8"Evade", &base_stats::evasion, 5},
       {u8"Speed", &base_stats::speed, 50}};
    static constexpr auto calc_skill_cost
       = [](const int change, const int base_amount, const int base_cost) noexcept -> unsigned {

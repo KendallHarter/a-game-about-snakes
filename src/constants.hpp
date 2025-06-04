@@ -42,8 +42,8 @@ inline constexpr base_stats max_stats{
    .defense = 9999,
    .m_attack = 9999,
    .m_defense = 9999,
-   .evasion = 9999,
    .accuracy = 9999,
+   .evasion = 9999,
    .speed = 999};
 
 // The minimum/maximum variance for starting speed values
@@ -55,8 +55,12 @@ inline constexpr unsigned speed_mod
 
 // A buffer of large enough size to fit all unsigned numbers of the specified type
 template<std::unsigned_integral T>
+inline static constexpr auto buffer_size_for_unsigned_num
+   = static_cast<std::size_t>(std::ceil(std::log10(std::numeric_limits<T>::max())));
+
+template<std::unsigned_integral T>
 using buffer_for_unsigned_num
-   = std::array<char8_t, static_cast<std::size_t>(std::ceil(std::log10(std::numeric_limits<T>::max())))>;
+   = std::array<char8_t, buffer_size_for_unsigned_num<T>>;
 
 inline constexpr auto arrow_with_background = u8'\x04';
 inline constexpr auto arrow_hollow_background = u8'\x05';
@@ -103,8 +107,8 @@ inline constexpr base_stats player_base_stats{
    .defense = 5,
    .m_attack = 10,
    .m_defense = 5,
-   .evasion = 10,
    .accuracy = 10,
+   .evasion = 10,
    .speed = 10};
 
 inline constexpr std::array<combatant, 4> starting_player_stats{

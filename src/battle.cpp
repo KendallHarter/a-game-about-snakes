@@ -14,6 +14,7 @@
 #include "common.hpp"
 #include "common_classes.hpp"
 #include "constants.hpp"
+#include "display_stats.hpp"
 #include "enemy_ai.hpp"
 #include "gba.hpp"
 #include "globals.hpp"
@@ -65,11 +66,11 @@ constexpr auto start_battle_anim_tile = tile_start_miss + 3;
 constexpr auto background_screen_base = gba::bg_opt::screen_base_block::b58;
 constexpr auto text_screen_base = gba::bg_opt::screen_base_block::b60;
 constexpr auto turn_screen_base = gba::bg_opt::screen_base_block::b62;
-constexpr auto enemy_stats_screen_base = gba::bg_opt::screen_base_block::b56;
+constexpr auto stats_screen_base = gba::bg_opt::screen_base_block::b56;
 constexpr auto background_bg = gba::bg0;
 constexpr auto text_bg = gba::bg1;
 constexpr auto turn_bg = gba::bg2;
-constexpr auto enemy_stats_bg = gba::bg3;
+constexpr auto stats_bg = gba::bg3;
 constexpr auto start_enemy_arrow_obj = 0;
 constexpr auto start_player_arrow_obj = 8;
 
@@ -213,6 +214,26 @@ single_target_result select_single_target(
       else if (keypad.a_pressed()) {
          return single_target_choice{
             targetting_enemies ? calc_enemy_offset(x, y) : static_cast<int>(std::ssize(enemy_locs) + y)};
+      }
+      else if (keypad.select_pressed()) {
+         const auto& [show_stats_for, name] = [&]() -> std::pair<const combatant&, std::span<const char8_t>> {
+            if (targetting_enemies) {
+               const auto& name = enemy_information[enemy_indexes[calc_enemy_offset(x, y)]].name;
+               return {enemies[calc_enemy_offset(x, y)], std::span{name, static_cast<std::size_t>(u8strlen(name))}};
+            }
+            const auto name = current_data.player_names[y].data();
+            return {current_data.player_stats[y], {name, static_cast<std::size_t>(u8strlen(name))}};
+         }();
+         const auto res =
+            show_stat_screen(
+               keypad,
+               stats_screen_base,
+               show_stats_for,
+               name
+            );
+         if (res == should_reset::yes) {
+            return soft_reset{};
+         }
       }
 
       int x_change = 0;
@@ -1130,9 +1151,9 @@ battle_result do_battle(events::battle_names battle) noexcept
       text_bg.set_scroll(0, 0);
       turn_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(turn_screen_base).set(priority::p2));
       turn_bg.set_scroll(0, 0);
-      enemy_stats_bg.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(enemy_stats_screen_base).set(priority::p0));
-      enemy_stats_bg.set_scroll(0, 0);
+      stats_bg.set_options(
+         gba::bg_options{}.set(screen_size::text_256x256).set(stats_screen_base).set(priority::p0));
+      stats_bg.set_scroll(0, 0);
       // setup the background tiles
       gba::dma3_copy(std::begin(battle_bg.graphic), std::end(battle_bg.graphic), gba::bg_char_tile_loc32(129));
       const auto start_bg_tile = gba::bg_screen_loc16(background_screen_base);
@@ -1143,7 +1164,7 @@ battle_result do_battle(events::battle_names battle) noexcept
       // clear other backgrounds
       clear_screen(text_screen_base);
       clear_screen(turn_screen_base);
-      clear_screen(enemy_stats_screen_base);
+      clear_screen(stats_screen_base);
    }
 
    // set background color to black
@@ -1259,7 +1280,7 @@ battle_result do_battle(events::battle_names battle) noexcept
             .set(display_bg0::on)
             .set(display_bg1::on)
             .set(display_bg2::off)
-            .set(display_bg3::off)
+            .set(display_bg3::on)
             .set(display_obj::on)
             .set(bg_mode::mode_0)
             .set(forced_blank::off)

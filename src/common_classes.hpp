@@ -173,8 +173,8 @@ enum struct stat : std::int8_t {
    defense,
    m_attack,
    m_defense,
-   evasion,
    accuracy,
+   evasion,
    speed
 };
 
@@ -185,8 +185,8 @@ struct base_stats {
    std::uint16_t defense;
    std::uint16_t m_attack;
    std::uint16_t m_defense;
-   std::uint16_t evasion;
    std::uint16_t accuracy;
+   std::uint16_t evasion;
    std::uint16_t speed;
 };
 
@@ -216,8 +216,8 @@ struct combatant {
       case stat::defense: return stats.defense;
       case stat::m_attack: return stats.m_attack;
       case stat::m_defense: return stats.m_defense;
-      case stat::evasion: return stats.evasion;
       case stat::accuracy: return stats.accuracy;
+      case stat::evasion: return stats.evasion;
       case stat::speed: return stats.speed;
       }
       std::unreachable();
