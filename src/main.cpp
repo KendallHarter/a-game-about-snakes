@@ -184,6 +184,7 @@ int main()
          else if (keypad.l_pressed()) {
             show_legal_info(keypad);
             reset = true;
+            break;
          }
 
          selection = std::clamp(0, selection, max_selection);
@@ -242,8 +243,8 @@ int main()
          else if (std::holds_alternative<map_engine::result_return_to_title>(map_result)) {
             break;
          }
-         else if (std::holds_alternative<map_engine::load_map>(map_result)) {
-            map_result = map_engine::run_map(*std::get_if<map_engine::load_map>(&map_result));
+         else if (const auto* map_res = std::get_if<map_engine::load_map>(&map_result)) {
+            map_result = map_engine::run_map(*map_res);
          }
       }
    }
