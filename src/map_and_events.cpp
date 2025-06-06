@@ -781,28 +781,30 @@ run_map_result run_map(const map_load_option& opt) noexcept
       for (const auto& [i, load_walker] :
            std::views::enumerate(std::views::take(load_from->walker_data, load_from->num_walkers))) {
          const auto& event = map.event_layers[load_from->event_layer_no].walker_events[load_walker.event_index];
-         event_walkers.push_back(walker{
-            load_walker.x,
-            load_walker.y,
-            load_walker.event_index,
-            &event,
-            obj_animation_handler{
-               gba::obj{1 + i},
-               static_cast<std::uint16_t>(2 + 2 * i),
-               dir_to_anim(load_walker.cur_direction),
-               event.graphics}});
+         event_walkers.push_back(
+            walker{
+               load_walker.x,
+               load_walker.y,
+               load_walker.event_index,
+               &event,
+               obj_animation_handler{
+                  gba::obj{1 + i},
+                  static_cast<std::uint16_t>(2 + 2 * i),
+                  dir_to_anim(load_walker.cur_direction),
+                  event.graphics}});
       }
    }
    else {
       for (const auto& [i, event] : std::views::enumerate(map.event_layers[event_layer_no].walker_events)) {
          if (event_is_active(events::data[event.event_index])) {
-            event_walkers.push_back(walker{
-               event.x,
-               event.y,
-               i,
-               &event,
-               obj_animation_handler{
-                  gba::obj{1 + i}, static_cast<std::uint16_t>(2 + 2 * i), event.default_anim, event.graphics}});
+            event_walkers.push_back(
+               walker{
+                  event.x,
+                  event.y,
+                  i,
+                  &event,
+                  obj_animation_handler{
+                     gba::obj{1 + i}, static_cast<std::uint16_t>(2 + 2 * i), event.default_anim, event.graphics}});
          }
       }
    }
@@ -864,15 +866,16 @@ run_map_result run_map(const map_load_option& opt) noexcept
    // Enable the screen now
    const auto enable_screen = []() noexcept {
       using namespace gba::lcd_opt;
-      gba::lcd.set_options(gba::lcd_options{}
-                              .set(forced_blank::off)
-                              .set(display_bg0::on)
-                              .set(display_bg1::on)
-                              .set(display_bg2::on)
-                              .set(display_bg3::on)
-                              .set(bg_mode::mode_0)
-                              .set(display_obj::on)
-                              .set(obj_char_mapping::one_dimensional));
+      gba::lcd.set_options(
+         gba::lcd_options{}
+            .set(forced_blank::off)
+            .set(display_bg0::on)
+            .set(display_bg1::on)
+            .set(display_bg2::on)
+            .set(display_bg3::on)
+            .set(bg_mode::mode_0)
+            .set(display_obj::on)
+            .set(obj_char_mapping::one_dimensional));
    };
    enable_screen();
 
@@ -1365,29 +1368,46 @@ run_map_result run_map(const map_load_option& opt) noexcept
                const auto draw_item_counts = [&]() {
                   display_items(high_priority_text_screen_base, 2, 15, current_data.items_owned);
                   // draw items bought in square brackets
-                  for (const auto& [i, skill] : std::views::enumerate(item_skills | std::views::transform([](const auto& v) { return skills[static_cast<std::size_t>(v)]; }))) {
+                  for (const auto& [i, skill] :
+                       std::views::enumerate(item_skills | std::views::transform([](const auto& v) {
+                                                return skills[static_cast<std::size_t>(v)];
+                                             }))) {
                      // only need two characters for the numbers since the max is 99
                      std::array<char8_t, 4> count_buf{'[', '\0', '\0', ']'};
-                     write_num_to_buffer(current_data.items_bought[i], {count_buf.data() + 1, count_buf.end() - 1}, ' ');
-                     write_at_n(high_priority_text_screen_base, count_buf.data(), count_buf.size(), 18, start_menu_y + i);
+                     write_num_to_buffer(
+                        current_data.items_bought[i], {count_buf.data() + 1, count_buf.end() - 1}, ' ');
+                     write_at_n(
+                        high_priority_text_screen_base, count_buf.data(), count_buf.size(), 18, start_menu_y + i);
                   }
                };
 
                const auto update_money = [&]() {
                   buffer_for_unsigned_num<decltype(current_data.money)> money_buffer;
-                  draw_text_box(high_priority_text_screen_base, shop_money_x - 1, shop_money_y - 1, money_buffer.size() + 3, 3);
+                  draw_text_box(
+                     high_priority_text_screen_base, shop_money_x - 1, shop_money_y - 1, money_buffer.size() + 3, 3);
                   write_at(high_priority_text_screen_base, u8'G', shop_money_x + money_buffer.size(), shop_money_y);
                   write_num_to_buffer(current_data.money, money_buffer, ' ');
-                  write_at_n(high_priority_text_screen_base, money_buffer.data(), money_buffer.size(), shop_money_x, shop_money_y);
+                  write_at_n(
+                     high_priority_text_screen_base,
+                     money_buffer.data(),
+                     money_buffer.size(),
+                     shop_money_x,
+                     shop_money_y);
                };
 
                const auto update_cost = [&](int menu_choice) {
-                  draw_text_box(high_priority_text_screen_base, start_cost - 1, shop_money_y - 1, money_buffer.size() + 7, 3);
+                  draw_text_box(
+                     high_priority_text_screen_base, start_cost - 1, shop_money_y - 1, money_buffer.size() + 7, 3);
                   write_at(high_priority_text_screen_base, u8"Cost: ", start_cost, shop_money_y);
                   const auto cur_item = skills[static_cast<std::size_t>(item_skills[menu_choice])];
                   buffer_for_unsigned_num<decltype(cur_item.exp_cost)> cost_buffer;
                   write_num_to_buffer(cur_item.exp_cost, cost_buffer, ' ');
-                  write_at_n(high_priority_text_screen_base, cost_buffer.data(), cost_buffer.size(), start_cost + 10, shop_money_y);
+                  write_at_n(
+                     high_priority_text_screen_base,
+                     cost_buffer.data(),
+                     cost_buffer.size(),
+                     start_cost + 10,
+                     shop_money_y);
                };
 
                keypad.update();
@@ -1427,7 +1447,9 @@ run_map_result run_map(const map_load_option& opt) noexcept
                      draw_item_counts();
                      write_at(high_priority_text_screen_base, u8'\x04', 1, start_menu_y + menu_loc);
                   }
-                  else if (keypad.right_pressed() && current_data.items_owned[menu_loc] < 99 && current_data.money >= base_cost) {
+                  else if (
+                     keypad.right_pressed() && current_data.items_owned[menu_loc] < 99
+                     && current_data.money >= base_cost) {
                      current_data.money -= base_cost;
                      current_data.items_bought[menu_loc] += 1;
                      current_data.items_owned[menu_loc] += 1;
@@ -1455,19 +1477,21 @@ run_map_result run_map(const map_load_option& opt) noexcept
                      gba::bg0.set_options(
                         gba::bg_options{}.set(screen_size::text_256x256).set(text_screen_base).set(priority::p1));
                      gba::bg0.set_scroll(0, 0);
-                     gba::bg1.set_options(gba::bg_options{}
-                                             .set(screen_size::text_256x256)
-                                             .set(high_priority_text_screen_base)
-                                             .set(priority::p0));
+                     gba::bg1.set_options(
+                        gba::bg_options{}
+                           .set(screen_size::text_256x256)
+                           .set(high_priority_text_screen_base)
+                           .set(priority::p0));
                      gba::bg1.set_scroll(0, 0);
                   }
                   {
                      using namespace gba::lcd_opt;
-                     gba::lcd.set_options(gba::lcd_options{}
-                                             .set(display_bg0::on)
-                                             .set(display_bg1::on)
-                                             .set(bg_mode::mode_0)
-                                             .set(forced_blank::off));
+                     gba::lcd.set_options(
+                        gba::lcd_options{}
+                           .set(display_bg0::on)
+                           .set(display_bg1::on)
+                           .set(bg_mode::mode_0)
+                           .set(forced_blank::off));
                   }
                   clear_screen(high_priority_text_screen_base);
                   draw_text_box(
