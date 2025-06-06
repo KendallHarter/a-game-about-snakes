@@ -21,7 +21,7 @@ should_reset show_stat_screen(
       {u8"Speed", &base_stats::speed}};
    draw_text_box(loc, 0, 0, screen_tile_width, 3);
    // TODO:This is literally copy/pasted from battle.cpp; maybe refactor to have them both
-   //      be the same function?
+   //      to be the same function?
    draw_text_box(loc, 0, 0, screen_tile_width, 3);
    const auto x_loc = screen_tile_width / 2 - name.size() / 2;
    write_at(loc, name, x_loc, 1);

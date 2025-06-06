@@ -132,18 +132,18 @@ pink_tree:
   ai: >
     set_target random_enemy weak_heal;
     use_skill weak_heal;
-    if_else_percent 50 {
+    if_percent 50 {
       set_target random_player attack;
       use_skill magic_attack;
-    } else {}
-    if_else_percent 50 {
+    }
+    if_percent 50 {
       set_target random_player attack;
       use_skill attack;
-    } else {}
-    if_else_percent 50 {
+    }
+    if_percent 50 {
       set_target random_player attack;
       use_skill magic_attack;
-    } else {}
+    }
     set_target random_player attack;
     use_skill blaster;
 
@@ -170,17 +170,23 @@ evil_sign:
   graphic: evil_sign
   name: Evil Sign
   stats:
-    max_hp: 1
-    max_mp: 1
-    attack: 1
-    defense: 1
-    m_attack: 1
-    m_defense: 1
-    accuracy: 1
-    evasion: 1
-    speed: 1
-    exp: 0
-    gold: 0
+    max_hp: 50
+    max_mp: 500
+    attack: 25
+    defense: 50
+    m_attack: 25
+    m_defense: 50
+    accuracy: 30
+    evasion: 15
+    speed: 20
+    exp: 150
+    gold: 100
   ai: >
-    set_target random_player attack;
-    use_skill attack;
+    set_target self meditate;
+    if_else_hp_percent_less 20 {
+      use_skill meditate;
+    }
+    else {
+      set_target random_player attack;
+      use_skill magic_scream;
+    }

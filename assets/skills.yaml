@@ -159,6 +159,23 @@ piercing_cry:
   desc: A defense piercing cry
   anim: piercing_cry
 
+meditate:
+  name: Meditate
+  atk_mult: -15
+  def_mult: 0
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 0.125
+  mp_cost: 15
+  exp_cost: 100
+  atk_stat: defense
+  def_stat: defense
+  default_target: ally
+  target_type: single
+  dead_targetting: cannot_target
+  desc: Heal with defense, but...
+  anim: better_healing
+
 # Magic
 magic_attack:
   name: Magic Attack

@@ -499,7 +499,7 @@ should_soft_reset learn_skills(
          4,
          &scrolling_menu_memory,
          N - 1,
-         std::ssize(skills_in_menu),
+         static_cast<std::size_t>(skills_in_menu.max_size()),
          [](std::int8_t lowest_selection, std::int8_t cur_selection) noexcept {
             skills_in_menu.clear();
             for (std::size_t i = lowest_selection; i < N; ++i) {
@@ -1116,7 +1116,6 @@ run_map_result run_map(const map_load_option& opt) noexcept
          } break;
 
          case events::give_item: {
-            // TODO: Rewrite this to use varwidth font
             const auto [item_index] = events::get_args<events::give_item>(i, event);
 
             // Get max item name length for setting up a buffer
@@ -1256,13 +1255,14 @@ run_map_result run_map(const map_load_option& opt) noexcept
       if (keypad.start_pressed()) {
          while (true) {
             static constexpr auto options = std::to_array<const char8_t*>(
-               {u8"Stats", u8"Set Skills", u8"Set Magic", u8"Learn Skills", u8"Learn Magic", u8"Save"});
+               {u8"Stats", u8"Set Skills", u8"Set Magic", u8"Learn Skills", u8"Learn Magic", u8"Shop", u8"Save"});
             static constexpr auto stats_opt = 0;
             static constexpr auto set_skills_opt = 1;
             static constexpr auto set_magic_opt = 2;
             static constexpr auto learn_skills_opt = 3;
             static constexpr auto learn_magic_opt = 4;
-            static constexpr auto save_opt = 5;
+            static constexpr auto shop_opt = 5;
+            static constexpr auto save_opt = 6;
             static constexpr auto max_len = std::ranges::max(options | std::views::transform(u8strlen));
             // Draw money
             static constexpr auto money_start_x = 1;
@@ -1353,6 +1353,90 @@ run_map_result run_map(const map_load_option& opt) noexcept
                   == should_soft_reset::yes) {
                   return result_return_to_title{};
                }
+            } break;
+
+            case shop_opt: {
+               static constexpr auto shop_money_x = 1;
+               static constexpr auto shop_money_y = screen_tile_height - 8;
+               static constexpr auto start_menu_y = shop_money_y + 3;
+               static constexpr auto start_cost = shop_money_x + money_buffer.size() + 3;
+               draw_text_box(high_priority_text_screen_base, shop_money_x - 1, shop_money_y + 2, screen_tile_width, 6);
+
+               const auto draw_item_counts = [&]() {
+                  display_items(high_priority_text_screen_base, 2, 15, current_data.items_owned);
+                  // draw items bought in square brackets
+                  for (const auto& [i, skill] : std::views::enumerate(item_skills | std::views::transform([](const auto& v) { return skills[static_cast<std::size_t>(v)]; }))) {
+                     // only need two characters for the numbers since the max is 99
+                     std::array<char8_t, 4> count_buf{'[', '\0', '\0', ']'};
+                     write_num_to_buffer(current_data.items_bought[i], {count_buf.data() + 1, count_buf.end() - 1}, ' ');
+                     write_at_n(high_priority_text_screen_base, count_buf.data(), count_buf.size(), 18, start_menu_y + i);
+                  }
+               };
+
+               const auto update_money = [&]() {
+                  buffer_for_unsigned_num<decltype(current_data.money)> money_buffer;
+                  draw_text_box(high_priority_text_screen_base, shop_money_x - 1, shop_money_y - 1, money_buffer.size() + 3, 3);
+                  write_at(high_priority_text_screen_base, u8'G', shop_money_x + money_buffer.size(), shop_money_y);
+                  write_num_to_buffer(current_data.money, money_buffer, ' ');
+                  write_at_n(high_priority_text_screen_base, money_buffer.data(), money_buffer.size(), shop_money_x, shop_money_y);
+               };
+
+               const auto update_cost = [&](int menu_choice) {
+                  draw_text_box(high_priority_text_screen_base, start_cost - 1, shop_money_y - 1, money_buffer.size() + 7, 3);
+                  write_at(high_priority_text_screen_base, u8"Cost: ", start_cost, shop_money_y);
+                  const auto cur_item = skills[static_cast<std::size_t>(item_skills[menu_choice])];
+                  buffer_for_unsigned_num<decltype(cur_item.exp_cost)> cost_buffer;
+                  write_num_to_buffer(cur_item.exp_cost, cost_buffer, ' ');
+                  write_at_n(high_priority_text_screen_base, cost_buffer.data(), cost_buffer.size(), start_cost + 10, shop_money_y);
+               };
+
+               keypad.update();
+               auto menu_loc = 0;
+               update_money();
+               update_cost(menu_loc);
+               draw_item_counts();
+               write_at(high_priority_text_screen_base, u8'\x04', 1, start_menu_y + menu_loc);
+               while (!keypad.b_pressed()) {
+                  const auto old_loc = menu_loc;
+
+                  keypad.update();
+                  if (keypad.soft_reset_buttons_held()) {
+                     return result_return_to_title{};
+                  }
+                  else if (keypad.up_pressed()) {
+                     menu_loc -= 1;
+                  }
+                  else if (keypad.down_pressed()) {
+                     menu_loc += 1;
+                  }
+
+                  menu_loc = std::clamp(menu_loc, 0, 3);
+                  if (old_loc != menu_loc) {
+                     write_at(high_priority_text_screen_base, u8' ', 1, start_menu_y + old_loc);
+                     write_at(high_priority_text_screen_base, u8'\x04', 1, start_menu_y + menu_loc);
+                     update_cost(menu_loc);
+                  }
+
+                  const auto base_cost = skills[static_cast<std::size_t>(item_skills[menu_loc])].exp_cost;
+
+                  if (keypad.left_pressed() && current_data.items_bought[menu_loc] > 0) {
+                     current_data.money += base_cost;
+                     current_data.items_bought[menu_loc] -= 1;
+                     current_data.items_owned[menu_loc] -= 1;
+                     update_money();
+                     draw_item_counts();
+                     write_at(high_priority_text_screen_base, u8'\x04', 1, start_menu_y + menu_loc);
+                  }
+                  else if (keypad.right_pressed() && current_data.items_owned[menu_loc] < 99 && current_data.money >= base_cost) {
+                     current_data.money -= base_cost;
+                     current_data.items_bought[menu_loc] += 1;
+                     current_data.items_owned[menu_loc] += 1;
+                     update_money();
+                     draw_item_counts();
+                     write_at(high_priority_text_screen_base, u8'\x04', 1, start_menu_y + menu_loc);
+                  }
+               }
+               clear_screen(high_priority_text_screen_base);
             } break;
 
             case save_opt: {

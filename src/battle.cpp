@@ -1109,6 +1109,7 @@ should_reset play_battle_animation(
 battle_result do_battle(events::battle_names battle) noexcept
 {
    // Reset targetting memory
+   attack_memory_cursor = default_target_cursor_memory;
    std::ranges::fill(skill_target_cursor_memory, default_target_cursor_memory);
    std::ranges::fill(magic_target_cursor_memory, default_target_cursor_memory);
    std::ranges::fill(item_target_cursor_memory, default_target_cursor_memory);
