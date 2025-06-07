@@ -916,10 +916,28 @@ std::optional<turn_result> skill_use_menu(
       constinit static speed_info* static_speed_info{};
       constinit static int static_start_index{};
       constinit static const std::array<combatant, std::ssize(enemy_locs)>* static_enemies{};
+      constinit static std::int8_t last_choice{};
       static_skill_list_ptr = &skill_list;
       static_speed_info = &s_info;
       static_start_index = current_player_menu;
       static_enemies = &enemies;
+      last_choice = -1;
+
+      static constexpr auto display_mp_and_cost = [](std::int8_t choice) {
+         draw_text_box(stats_screen_base, 0, screen_tile_height - 6, 9, 6);
+         write_at(stats_screen_base, u8"Cur MP:", 1, screen_tile_height - 5);
+         write_at(stats_screen_base, u8"Cost:", 1, screen_tile_height - 3);
+
+         const auto cur_mp = current_data.player_stats[static_start_index].cur_mp;
+         const auto cost = skills[std::to_underlying((*static_skill_list_ptr)[choice])].mp_cost;
+         for (const auto [i, info] : std::views::enumerate(std::array{cur_mp, cost})) {
+            buffer_for_unsigned_num<std::remove_cvref_t<decltype(info)>> buf;
+            write_num_to_buffer(info, buf, ' ');
+            write_at_n(stats_screen_base, buf.data(), buf.size(), 3, screen_tile_height - 4 + i * 2);
+         }
+      };
+
+      display_mp_and_cost(cursor_memory[current_player_menu]);
       const auto skill_choice = do_selection(
          text_screen_base,
          screen_tile_width - 20,
@@ -929,20 +947,25 @@ std::optional<turn_result> skill_use_menu(
          &cursor_memory[current_player_menu],
          1,
          [](std::int8_t choice) {
-            const skill& cur_skill = skills[std::to_underlying((*static_skill_list_ptr)[choice])];
-            if (cur_skill.description) {
-               display_top_text_in_box(
-                  {cur_skill.description, static_cast<std::size_t>(u8strlen(cur_skill.description))});
+            if (last_choice != choice) {
+               const skill& cur_skill = skills[std::to_underlying((*static_skill_list_ptr)[choice])];
+               if (cur_skill.description) {
+                  display_top_text_in_box(
+                     {cur_skill.description, static_cast<std::size_t>(u8strlen(cur_skill.description))});
+               }
+               else {
+                  draw_text_box(text_screen_base, 0, 0, screen_tile_width, 3);
+               }
+               std::get<1>((*static_speed_info)[std::ssize(enemy_locs) + static_start_index])
+                  = cur_skill.speed_multiplier() * current_data.player_stats[static_start_index].stats.speed;
+               draw_turn_prediction(produce_turn_prediction(
+                  *static_speed_info, *static_enemies, std::ssize(enemy_locs) + static_start_index));
+               display_mp_and_cost(choice);
             }
-            else {
-               draw_text_box(text_screen_base, 0, 0, screen_tile_width, 3);
-            }
-            std::get<1>((*static_speed_info)[std::ssize(enemy_locs) + static_start_index])
-               = cur_skill.speed_multiplier() * current_data.player_stats[static_start_index].stats.speed;
-            draw_turn_prediction(produce_turn_prediction(
-               *static_speed_info, *static_enemies, std::ssize(enemy_locs) + static_start_index));
+            last_choice = choice;
             return should_exit::no;
          });
+      clear_screen(stats_screen_base);
       if (skill_choice == menu_choice::b_pressed) {
          clear_top_textbox();
          return {};
