@@ -128,6 +128,7 @@ void show_legal_info(gba::keypad_status& keypad) noexcept
 
 int main()
 {
+   bool music_is_muted = false;
    gba::set_fast_mode();
    gba::set_interrupt_handler(interrupt_handler);
    gba::master_enable_interrupts();
@@ -144,16 +145,18 @@ int main()
 
       // TODO: Automate the version number with Git tags?
       const auto start_obj = display_sprite_text(screen_width - 8 * 4, screen_height - 8, 0, u8"v0.1");
-      const auto continue_obj = display_sprite_text(80, 110, start_obj, u8"Begin game");
-      const auto quick_load_obj = display_sprite_text(80, 118, continue_obj, u8"Load game");
+      const auto continue_obj = display_sprite_text(80, 105, start_obj, u8"Begin game");
+      const auto quick_load_obj = display_sprite_text(80, 113, continue_obj, u8"Load game");
       // Since displaying "Quick load" is conditional, do this hackish thing instead
       const auto arrow_obj_num = quick_load_obj + 10;
       if (backup_data.exists()) {
-         display_sprite_text(80, 126, quick_load_obj, u8"Quick load");
+         display_sprite_text(80, 121, quick_load_obj, u8"Quick load");
       }
       // \x04 is the arrow
       const auto legal_obj = display_sprite_text(72, 110, arrow_obj_num, u8"\x04");
-      display_sprite_text(0, 160 - 8, legal_obj, u8"L=Legal/Acknowledgements");
+      const auto copyright_obj = display_sprite_text(0, 160 - 8, legal_obj, u8"L=Legal/Acknowledgements");
+      const auto mute_obj = display_sprite_text(50, 160 - 24, copyright_obj, u8"(c)Kendall Harter");
+      display_sprite_text(0, 160 - 16, mute_obj, u8"R=Mute music");
 
       const gba::obj arrow_obj{arrow_obj_num};
 
@@ -186,9 +189,18 @@ int main()
             reset = true;
             break;
          }
+         else if (keypad.r_pressed()) {
+            if (music_is_muted) {
+               unmute_audio();
+            }
+            else {
+               mute_audio();
+            }
+            music_is_muted = !music_is_muted;
+         }
 
          selection = std::clamp(0, selection, max_selection);
-         arrow_obj.set_y(110 + selection * 8);
+         arrow_obj.set_y(105 + selection * 8);
       }
 
       if (reset) {
