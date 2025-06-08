@@ -279,7 +279,7 @@ map2_reviver:
     - "{set_flag}(map2_reviver_gotten)"
 
 map2_two_trees:
-  - "You know the drill, two trees, yadda yadaa."
+  - "You know the drill, two trees, yadda, yadda."
   - "{battle}(two_pink_trees)"
 
 map2_evil_signs:
@@ -287,6 +287,7 @@ map2_evil_signs:
   - "{battle}(evil_signs)"
 
 boss2#warp1_open:
-  - "I will be the second boss eventually."
+  - "Hello, it's me, an evil pile of sand."
+  - "{battle}(second_boss)"
   - "{set_flag}(warp1_open)"
   - "{erase_self}"

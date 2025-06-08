@@ -37,3 +37,7 @@ angry:
 evil_signs:
   enemies: [evil_sign, evil_sign, evil_sign, evil_sign, evil_sign]
   background: grass
+
+second_boss:
+  enemies: [second_boss]
+  background: grass

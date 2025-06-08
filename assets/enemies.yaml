@@ -190,3 +190,34 @@ evil_sign:
       set_target random_player attack;
       use_skill magic_scream;
     }
+
+second_boss:
+  graphic: second_boss
+  name: Evil sand pile
+  stats:
+    max_hp: 1000
+    max_mp: 500
+    attack: 50
+    defense: 50
+    m_attack: 200
+    m_defense: 30
+    accuracy: 50
+    evasion: 25
+    speed: 30
+    exp: 1500
+    gold: 2000
+  ai: >
+    set_target self weak_heal;
+    if_percent 20 {
+      use_skill weak_heal;
+    }
+    set_target random_player attack;
+    if_stat_less evasion 30 {
+      use_skill heavy_punch;
+    }
+    set_target random_player attack;
+    if_else_stat_less defense 30 {} else {
+      use_skill piercing_cry;
+    }
+    set_target random_player attack;
+    use_skill attack;

@@ -126,7 +126,7 @@ def process_ai(full_ai: str, f):
    show_text_res: TypeAlias = tuple[Literal['show_text'], str]
    if_percent_res: TypeAlias = tuple[Literal['if_percent'], int, list['command_res']]
    if_else_percent_res: TypeAlias = tuple[Literal['if_else_percent'], int, list['command_res'], list['command_res']]
-   if_stat_less_res: TypeAlias = tuple[Literal['if_stat_less'], str, int, list['command_res'], list['command_res']]
+   if_stat_less_res: TypeAlias = tuple[Literal['if_stat_less'], str, int, list['command_res']]
    if_else_stat_less_res: TypeAlias = tuple[Literal['if_else_stat_less'], str, int, list['command_res'], list['command_res']]
    if_hp_percent_less_res: TypeAlias = tuple[Literal['if_hp_percent_less'], int, list['command_res']]
    if_else_hp_percent_less_res: TypeAlias = tuple[Literal['if_else_hp_percent_less'], int, list['command_res'], list['command_res']]
@@ -331,10 +331,10 @@ def process_ai(full_ai: str, f):
          return None
       rest, _ = result
       rest, stat = expect(rest, 'text')
-      assert stat in STATS
+      assert stat in STATS, f'Invalid stat {stat}'
       rest, stat_value = expect(rest, 'number_re')
       rest, command_list = process_if_branch(rest)
-      return (rest, ('if_stat_less', stat, stat_value, command_list))
+      return (rest, ('if_stat_less', stat, int(stat_value), command_list))
 
    def process_if_else_stat_less(symbols: symbol_list) -> Optional[tuple[symbol_list, if_else_stat_less_res]]:
       result = accept(symbols, 'text')
@@ -342,13 +342,13 @@ def process_ai(full_ai: str, f):
          return None
       rest, _ = result
       rest, stat = expect(rest, 'text')
-      assert stat in STATS
+      assert stat in STATS, f'Invalid stat {stat}'
       rest, stat_value = expect(rest, 'number_re')
       rest, true_list = process_if_branch(rest)
       rest, else_text = expect(rest, 'text')
       assert else_text == 'else'
       rest, false_list = process_if_branch(rest)
-      return (rest, ('if_else_stat_less', stat, stat_value, true_list, false_list))
+      return (rest, ('if_else_stat_less', stat, int(stat_value), true_list, false_list))
 
    def process_if_hp_percent_less(symbols: symbol_list) -> Optional[tuple[symbol_list, if_hp_percent_less_res]]:
       result = accept(symbols, 'text')

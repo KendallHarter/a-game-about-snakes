@@ -34,7 +34,7 @@ pass:
 potion:
   name: Potion
   atk_mult: 0
-  def_mult: 0.75
+  def_mult: 0.5
   hit_mult: 1
   evade_mult: 0
   speed_mult: 1
@@ -47,13 +47,13 @@ potion:
   dead_targetting: cannot_target
   min_random_mult: 1
   max_random_mult: 1
-  desc: Heals 75% of HP to one
+  desc: Heals 50% of HP to one
   anim: potion
 
 big_potion:
   name: Big Potion
   atk_mult: 0
-  def_mult: 0.75
+  def_mult: 0.25
   hit_mult: 1
   evade_mult: 0
   speed_mult: 1
@@ -66,7 +66,7 @@ big_potion:
   dead_targetting: cannot_target
   min_random_mult: 1
   max_random_mult: 1
-  desc: Heals 75% of HP to party
+  desc: Heals 25% of HP to party
   anim: potion
 
 reviver:
