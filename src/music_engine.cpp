@@ -50,11 +50,12 @@ void init_music_engine() noexcept
 {
    // Sound A enable left/right and timer 0
    gba::enable_sound();
-   gba::set_dma_sound_mixing(gba::dma_sound_mixing_options{}
-                                .set(gba::sound_opt::dma_sound_a_left::enable)
-                                .set(gba::sound_opt::dma_sound_a_right::enable)
-                                .set(gba::sound_opt::dma_sound_a_volume::p100)
-                                .set(gba::sound_opt::dma_sound_a_timer::t0));
+   gba::set_dma_sound_mixing(
+      gba::dma_sound_mixing_options{}
+         .set(gba::sound_opt::dma_sound_a_left::enable)
+         .set(gba::sound_opt::dma_sound_a_right::enable)
+         .set(gba::sound_opt::dma_sound_a_volume::p100)
+         .set(gba::sound_opt::dma_sound_a_timer::t0));
 
    // Trigger the interrupt every sizeof(music_buffer) overflows of timer 0
    gba::timer1.set_options_and_reload_count(
@@ -74,14 +75,15 @@ void init_music_engine() noexcept
    using namespace gba::dma_opt;
    gba::dma1.set_source(music_buffer.data());
    gba::dma1.set_destination(gba::fifo_a_data());
-   gba::dma1.set_options(gba::dma_options{}
-                            .set(dest_addr_cntrl::fixed)
-                            .set(source_addr_cntrl::increment)
-                            .set(repeat::on)
-                            .set(transfer_type::bits_32)
-                            .set(start_timing::special)
-                            .set(irq::disable)
-                            .set(enable::on));
+   gba::dma1.set_options(
+      gba::dma_options{}
+         .set(dest_addr_cntrl::fixed)
+         .set(source_addr_cntrl::increment)
+         .set(repeat::on)
+         .set(transfer_type::bits_32)
+         .set(start_timing::special)
+         .set(irq::disable)
+         .set(enable::on));
    gba::enable_interrupts(gba::interrupt_flag::timer_1_overflow);
 }
 
@@ -150,14 +152,15 @@ void step_interrupt_music() noexcept
    // Reset the sound
    using namespace gba::dma_opt;
    gba::dma1.set_options(gba::dma_options{}.set(enable::off));
-   gba::dma1.set_options(gba::dma_options{}
-                            .set(dest_addr_cntrl::fixed)
-                            .set(source_addr_cntrl::increment)
-                            .set(repeat::on)
-                            .set(transfer_type::bits_32)
-                            .set(start_timing::special)
-                            .set(irq::disable)
-                            .set(enable::on));
+   gba::dma1.set_options(
+      gba::dma_options{}
+         .set(dest_addr_cntrl::fixed)
+         .set(source_addr_cntrl::increment)
+         .set(repeat::on)
+         .set(transfer_type::bits_32)
+         .set(start_timing::special)
+         .set(irq::disable)
+         .set(enable::on));
 }
 
 void mute_audio() noexcept { audio_is_muted = true; }

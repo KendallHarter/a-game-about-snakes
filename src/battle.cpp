@@ -224,13 +224,7 @@ single_target_result select_single_target(
             const auto name = current_data.player_names[y].data();
             return {current_data.player_stats[y], {name, static_cast<std::size_t>(u8strlen(name))}};
          }();
-         const auto res =
-            show_stat_screen(
-               keypad,
-               stats_screen_base,
-               show_stats_for,
-               name
-            );
+         const auto res = show_stat_screen(keypad, stats_screen_base, show_stats_for, name);
          if (res == should_reset::yes) {
             return soft_reset{};
          }
@@ -1029,10 +1023,8 @@ should_reset play_battle_animation(
       using namespace gba::obj_opt;
       const auto obj = gba::obj{start_obj + index};
       obj.set_x_and_attr1(x, gba::obj_attr1_options{}.set(size::s32x32).set(hflip{index >= std::ssize(enemy_locs)}));
-      obj.set_y_and_attr0(
-         y, gba::obj_attr0_options{}.set(shape::square).set(colors_pal::c16_p16).set(display::enable));
-      obj.set_tile_and_attr2(
-         obj_tile, gba::obj_attr2_options{}.set(palette_num{palette_no}).set(priority::p2));
+      obj.set_y_and_attr0(y, gba::obj_attr0_options{}.set(shape::square).set(colors_pal::c16_p16).set(display::enable));
+      obj.set_tile_and_attr2(obj_tile, gba::obj_attr2_options{}.set(palette_num{palette_no}).set(priority::p2));
    };
 
    const auto load_graphics = [&](int index) noexcept {
@@ -1078,9 +1070,7 @@ should_reset play_battle_animation(
    }};
 
    const auto target_visitor = overload_set{
-      [&](single_target_choice choice) noexcept {
-         return step_single(choice.index);
-      },
+      [&](single_target_choice choice) noexcept { return step_single(choice.index); },
       [&](party_target_choice choice) noexcept {
          if (choice.targetting_enemies) {
             return [&]<std::size_t... I>(std::index_sequence<I...>) {
@@ -1098,9 +1088,7 @@ should_reset play_battle_animation(
             return (step_single(I) || ...);
          }(std::make_index_sequence<std::size(enemy_locs) + std::size(player_locs)>{});
       },
-      [&](self_target_choice choice) noexcept {
-         return step_single(choice.index);
-      }};
+      [&](self_target_choice choice) noexcept { return step_single(choice.index); }};
 
    // init frame
    std::ranges::copy(to_play.palette, gba::obj_palette_addr32(palette_no));
@@ -1175,8 +1163,7 @@ battle_result do_battle(events::battle_names battle) noexcept
       text_bg.set_scroll(0, 0);
       turn_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(turn_screen_base).set(priority::p2));
       turn_bg.set_scroll(0, 0);
-      stats_bg.set_options(
-         gba::bg_options{}.set(screen_size::text_256x256).set(stats_screen_base).set(priority::p0));
+      stats_bg.set_options(gba::bg_options{}.set(screen_size::text_256x256).set(stats_screen_base).set(priority::p0));
       stats_bg.set_scroll(0, 0);
       // setup the background tiles
       gba::dma3_copy(std::begin(battle_bg.graphic), std::end(battle_bg.graphic), gba::bg_char_tile_loc32(129));

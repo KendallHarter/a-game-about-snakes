@@ -66,15 +66,16 @@ void show_legal_info(gba::keypad_status& keypad) noexcept
    }
    {
       using namespace gba::lcd_opt;
-      gba::lcd.set_options(gba::lcd_options{}
-                              .set(display_bg0::on)
-                              .set(display_bg1::off)
-                              .set(display_bg2::off)
-                              .set(display_bg3::off)
-                              .set(display_obj::off)
-                              .set(bg_mode::mode_0)
-                              .set(forced_blank::off)
-                              .set(obj_char_mapping::one_dimensional));
+      gba::lcd.set_options(
+         gba::lcd_options{}
+            .set(display_bg0::on)
+            .set(display_bg1::off)
+            .set(display_bg2::off)
+            .set(display_bg3::off)
+            .set(display_obj::off)
+            .set(bg_mode::mode_0)
+            .set(forced_blank::off)
+            .set(obj_char_mapping::one_dimensional));
    }
    const auto start_bg_tile = gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b58);
    for (int y = 2; y < screen_tile_height; ++y) {

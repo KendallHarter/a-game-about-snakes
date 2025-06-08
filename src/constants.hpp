@@ -59,8 +59,7 @@ inline static constexpr auto buffer_size_for_unsigned_num
    = static_cast<std::size_t>(std::ceil(std::log10(std::numeric_limits<T>::max())));
 
 template<std::unsigned_integral T>
-using buffer_for_unsigned_num
-   = std::array<char8_t, buffer_size_for_unsigned_num<T>>;
+using buffer_for_unsigned_num = std::array<char8_t, buffer_size_for_unsigned_num<T>>;
 
 inline constexpr auto arrow_with_background = u8'\x04';
 inline constexpr auto arrow_hollow_background = u8'\x05';

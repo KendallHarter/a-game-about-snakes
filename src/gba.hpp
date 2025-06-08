@@ -1143,14 +1143,15 @@ inline volatile std::uint32_t*
    gba::dma3.set_source(start);
    gba::dma3.set_destination(dest);
    gba::dma3.set_word_count(end - start);
-   gba::dma3.set_options(gba::dma_options{}
-                            .set(source_addr_cntrl::increment)
-                            .set(dest_addr_cntrl::increment)
-                            .set(repeat::off)
-                            .set(transfer_type::bits_32)
-                            .set(start_timing::immediate)
-                            .set(irq::disable)
-                            .set(enable::on));
+   gba::dma3.set_options(
+      gba::dma_options{}
+         .set(source_addr_cntrl::increment)
+         .set(dest_addr_cntrl::increment)
+         .set(repeat::off)
+         .set(transfer_type::bits_32)
+         .set(start_timing::immediate)
+         .set(irq::disable)
+         .set(enable::on));
    return dest + (end - start);
 }
 
@@ -1166,14 +1167,15 @@ inline volatile std::uint16_t*
    gba::dma3.set_source(start);
    gba::dma3.set_destination(dest);
    gba::dma3.set_word_count(end - start);
-   gba::dma3.set_options(gba::dma_options{}
-                            .set(source_addr_cntrl::increment)
-                            .set(dest_addr_cntrl::increment)
-                            .set(repeat::off)
-                            .set(transfer_type::bits_16)
-                            .set(start_timing::immediate)
-                            .set(irq::disable)
-                            .set(enable::on));
+   gba::dma3.set_options(
+      gba::dma_options{}
+         .set(source_addr_cntrl::increment)
+         .set(dest_addr_cntrl::increment)
+         .set(repeat::off)
+         .set(transfer_type::bits_16)
+         .set(start_timing::immediate)
+         .set(irq::disable)
+         .set(enable::on));
    return dest + (end - start);
 }
 

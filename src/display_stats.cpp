@@ -1,7 +1,7 @@
 #include "display_stats.hpp"
 
-#include <utility>
 #include <ranges>
+#include <utility>
 
 should_reset show_stat_screen(
    gba::keypad_status& keypad,

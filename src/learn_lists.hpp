@@ -7,8 +7,10 @@
 inline constexpr skill_indexes item_skills[]{
    skill_indexes::potion, skill_indexes::big_potion, skill_indexes::reviver, skill_indexes::rejuvenator};
 
-inline constexpr skill_indexes skill_skills[]{skill_indexes::heavy_punch, skill_indexes::piercing_cry, skill_indexes::meditate, skill_indexes::blaster};
+inline constexpr skill_indexes skill_skills[]{
+   skill_indexes::heavy_punch, skill_indexes::piercing_cry, skill_indexes::meditate, skill_indexes::blaster};
 
-inline constexpr skill_indexes magic_skills[]{skill_indexes::magic_attack, skill_indexes::weak_heal, skill_indexes::magic_scream};
+inline constexpr skill_indexes magic_skills[]{
+   skill_indexes::magic_attack, skill_indexes::weak_heal, skill_indexes::magic_scream};
 
 #endif // LEARN_LISTS_HPP
