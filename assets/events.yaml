@@ -291,3 +291,83 @@ boss2#warp1_open:
   - "{battle}(second_boss)"
   - "{set_flag}(warp1_open)"
   - "{erase_self}"
+
+warp_to_desert:
+  - "{change_map}(desert, 336, 80, 0)"
+
+### Desert map events
+warp_to_second_map:
+  - "{change_map}(second_map, 584, 424, 0)"
+
+desert_tree:
+  - "{if_else_flag_not_set}(desert_tree1_beaten)"
+  -
+    - Yo, whatup, I'm the desert tree.
+    - Yes, I can communicate via the powers of photosynthesis.
+    - >
+      You may be wondering what photosynthesis has to do with
+      communication, but let me tell ya: it's a plant thing.
+    - "{yes_no}"
+    -
+      - I'm under the assumption that you wish to fight.
+    -
+      - >
+        It is an inevitability for trees and snakes to bear animosity to one another.
+        May our battle be a learning experience for us both.
+      - "{battle}(desert_tree1)"
+      - A good fight, may we rematch someday when we are both stronger.
+      - "{set_flag}(desert_tree1_beaten)"
+    -
+      - You have surprised me with your actions.
+  -
+    - Ah, you have returned!
+    - As previously prophesized, we must once again fight each other.
+    - May you survive my renewed assault.
+    - "{battle}(desert_tree2)"
+
+desert_welcome_sign:
+  - "Welcome to THE Desert!!!!"
+
+move_right:
+  - "{move_player}(4, 0, 4)"
+
+move_left:
+  - "{move_player}(-4, 0, 4)"
+
+move_down:
+  - "{move_player}(0, 4, 4)"
+
+move_up:
+  - "{move_player}(0, -4, 4)"
+
+cactus_of_wisdom:
+  - "{if_else_flag_not_set}(cactus_debt)"
+  -
+    - Yes, it's me, the ever famous cactus of wisdom.
+    - "You may wonder: how is this cactus so very wise?"
+    - "And the answer: I will never reveal."
+    - "{yes_no}"
+    -
+      - Now, I presume you wish to cross to the right here?
+    -
+      - "{yes_no}"
+      -
+        - >
+          For a mere 10000000000000G, I will let you cross.
+          Do we have an agreement?
+      -
+        - You are now in my debt; I will come to collect later.
+        - "{teleport_player}(127, 0)"
+        - "{set_flag}(cactus_debt)"
+      -
+        - So you wish to remain debt-free?  A commendable effort.
+    -
+      - Ah, you wish to continue basking in my presence, understood.
+  -
+    - Ah, my debtee; I see you still lack the money to pay me.
+    - I shall teleport you for free now, however.
+    - "{teleport_player}(127, 0)"
+
+random_rock:
+  - I'm the random talking rock.
+  - Thanks for talking with me, I don't stand out much so not many people do.

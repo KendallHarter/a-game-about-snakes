@@ -230,6 +230,40 @@ magic_scream:
   desc: A defense piercing scream
   anim: piercing_cry
 
+diamond:
+  name: Diamond
+  atk_mult: 2
+  def_mult: 1.25
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  mp_cost: 15
+  exp_cost: 100
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: enemy
+  target_type: single
+  dead_targetting: cannot_target
+  desc: A pointy diamond
+  anim: diamond
+
+group_heal:
+  name: Group Heal
+  atk_mult: -0.75
+  def_mult: 0
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 0.875
+  mp_cost: 25
+  exp_cost: 150
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: ally
+  target_type: party
+  dead_targetting: cannot_target
+  desc: A weak group heal
+  anim: potion
+
 # Other
 attack_all:
   name: Attack All

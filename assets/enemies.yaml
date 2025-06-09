@@ -12,7 +12,7 @@ evil_tree:
     evasion: 0
     speed: 7
     exp: 40
-    gold: 25
+    gold: 3
   ai: >
     set_target random_player attack;
     if_else_percent 50 {
@@ -41,7 +41,7 @@ evil_tree_boss:
     evasion: 0
     speed: 13
     exp: 200
-    gold: 100
+    gold: 10
   ai: >
     set_target random_player attack;
     if_else_percent 50 {
@@ -70,7 +70,7 @@ first_boss:
     evasion: 5
     speed: 10
     exp: 150
-    gold: 50
+    gold: 5
   ai: >
     set_target random_player attack;
     use_skill attack_all;
@@ -89,7 +89,7 @@ first_boss2:
     evasion: 5
     speed: 15
     exp: 150
-    gold: 50
+    gold: 5
   ai: >
     set_target random_player attack;
     use_skill attack_all;
@@ -128,7 +128,7 @@ pink_tree:
     evasion: 20
     speed: 35
     exp: 500
-    gold: 200
+    gold: 20
   ai: >
     set_target random_enemy weak_heal;
     use_skill weak_heal;
@@ -161,7 +161,7 @@ angry:
     evasion: 30
     speed: 15
     exp: 100
-    gold: 50
+    gold: 5
   ai: >
     set_target random_player attack;
     use_skill heavy_punch;
@@ -180,7 +180,7 @@ evil_sign:
     evasion: 15
     speed: 20
     exp: 150
-    gold: 100
+    gold: 10
   ai: >
     set_target self meditate;
     if_else_hp_percent_less 20 {
@@ -205,7 +205,7 @@ second_boss:
     evasion: 25
     speed: 30
     exp: 1500
-    gold: 2000
+    gold: 200
   ai: >
     set_target self weak_heal;
     if_percent 20 {
@@ -219,5 +219,46 @@ second_boss:
     if_else_stat_less defense 30 {} else {
       use_skill piercing_cry;
     }
+    set_target random_player attack;
+    use_skill attack;
+
+desert_tree:
+  graphic: desert_tree
+  name: Desert Tree
+  stats:
+    max_hp: 800
+    max_mp: 1000
+    attack: 75
+    defense: 25
+    m_attack: 75
+    m_defense: 25
+    defense: 25
+    accuracy: 60
+    evasion: 30
+    speed: 30
+    exp: 1750
+    gold: 225
+  ai: >
+    set_target random_player attack;
+    use_skill piercing_cry;
+    use_skill magic_scream;
+
+desert_tree2:
+  graphic: desert_tree
+  name: Desert Tree
+  stats:
+    max_hp: 8000
+    max_mp: 2000
+    attack: 750
+    defense: 250
+    m_attack: 750
+    m_defense: 250
+    accuracy: 600
+    evasion: 300
+    speed: 100
+    exp: 17500
+    gold: 2255
+  # TODO: Make this AI
+  ai: >
     set_target random_player attack;
     use_skill attack;

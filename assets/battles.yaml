@@ -41,3 +41,11 @@ evil_signs:
 second_boss:
   enemies: [second_boss]
   background: grass
+
+desert_tree1:
+  enemies: [desert_tree]
+  background: desert
+
+desert_tree2:
+  enemies: [desert_tree2]
+  background: desert
