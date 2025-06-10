@@ -707,7 +707,7 @@ process_music(test_song2)
 process_music(test_song3)
 process_music(title_song)
 
-process_maps(test_map second_map)
+process_maps(test_map second_map desert)
 
 process_bitmap_image(title)
 process_bitmap_image(game_over)
@@ -729,6 +729,7 @@ set(battle_animations
    piercing_cry
    heavy_punch
    blaster
+   diamond
 )
 
 foreach(anim ${battle_animations})

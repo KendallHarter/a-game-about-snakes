@@ -159,8 +159,10 @@ struct map_data {
    {
       // Just use 129 (solid green tile) as the only non-collision for now
       // Also use another tile that's just solid yellow
-      const auto tile = low_priority_tiles[x + y * width];
-      return tile != 129 && tile != 129 + 18;
+      // ...and the arrow tiles + snow tile; this is obviously not going to scale
+      // for future projects, but it works fine enough for now
+      const auto tile = low_priority_tiles[x + y * width] & (1024 - 1);
+      return tile != 129 && tile != 129 + 18 && tile != 129 + 22 && tile != 129 + 23 && tile != 129 + 24;
    }
 };
 

@@ -11,6 +11,10 @@ inline constexpr skill_indexes skill_skills[]{
    skill_indexes::heavy_punch, skill_indexes::piercing_cry, skill_indexes::meditate, skill_indexes::blaster};
 
 inline constexpr skill_indexes magic_skills[]{
-   skill_indexes::magic_attack, skill_indexes::weak_heal, skill_indexes::magic_scream};
+   skill_indexes::magic_attack,
+   skill_indexes::weak_heal,
+   skill_indexes::magic_scream,
+   skill_indexes::diamond,
+   skill_indexes::group_heal};
 
 #endif // LEARN_LISTS_HPP

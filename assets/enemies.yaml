@@ -262,3 +262,28 @@ desert_tree2:
   ai: >
     set_target random_player attack;
     use_skill attack;
+
+evil_rock:
+  graphic: evil_rock
+  name: Evil Rock
+  stats:
+    max_hp: 600
+    max_mp: 250
+    attack: 100
+    defense: 90
+    m_attack: 0
+    m_defense: 10
+    accuracy: 9999
+    evasion: 1
+    speed: 15
+    exp: 400
+    gold: 150
+  ai: >
+    set_target self meditate;
+    if_else_hp_percent_less 25 {
+      use_skill meditate;
+    }
+    else {
+      set_target random_player attack;
+      use_skill shield_bash;
+    }

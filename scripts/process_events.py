@@ -105,7 +105,8 @@ EVENT_COMMANDS = {
    "battle": (16, "battle_names"),
    "change_map": (17, "map_names", 2, 2, 1),
    "give_item": (18, "ITEM"),
-   "win_game": (19,)
+   "win_game": (19,),
+   "teleport_player": (20, -1, -1),
 }
 
 PSEUDO_OPS = {

@@ -362,7 +362,7 @@ cactus_of_wisdom:
       -
         - So you wish to remain debt-free?  A commendable effort.
     -
-      - Ah, you wish to continue basking in my presence, understood.
+      - Ah, you wish to continue basking in my presence; understood.
   -
     - Ah, my debtee; I see you still lack the money to pay me.
     - I shall teleport you for free now, however.
@@ -371,3 +371,20 @@ cactus_of_wisdom:
 random_rock:
   - I'm the random talking rock.
   - Thanks for talking with me, I don't stand out much so not many people do.
+
+evil_rock:
+  - Grrrrr.
+  - "{battle}(evil_rock)"
+
+secret_oasis:
+  - "{if_else_flag_not_set}(secret_oasis_items)"
+  -
+    - Wow, you made it all the way here; have some items.
+    - "{give_item}(big_potion)"
+    - "{give_item}(reviver)"
+    - "{give_item}(big_potion)"
+    - "{give_item}(potion)"
+    - "{give_item}(big_potion)"
+    - "{set_flag}(secret_oasis_items)"
+  -
+    - Don't be greedy >:c

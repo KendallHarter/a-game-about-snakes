@@ -911,6 +911,7 @@ run_map_result run_map(const map_load_option& opt) noexcept
          int* changes[]{&to_move.x_change, &to_move.y_change};
          const int* dests[]{&x_dest, &y_dest};
          const int* locs[]{&to_move.x, &to_move.y};
+         bool need_to_wait_a_frame = true;
          while (to_move.x != x_dest || to_move.y != y_dest) {
             for (auto&& [dest, loc, change] : std::views::zip(dests, locs, changes)) {
                if (*loc > *dest) {
@@ -931,23 +932,30 @@ run_map_result run_map(const map_load_option& opt) noexcept
             }
             step_walkers(move_walkers::yes);
             update_screen();
+            if (to_move.x == x_dest && to_move.y == y_dest) {
+               break;
+            }
             // Do this at the end so the facing direction is correct
             keypad.update();
             if (keypad.r_held() || keypad.soft_reset_buttons_held()) {
+               need_to_wait_a_frame = false;
                to_move.x = x_dest;
                to_move.y = y_dest;
                break;
             }
             else {
+               need_to_wait_a_frame = false;
                wait_one_frame();
             }
          }
          for (const auto& change : changes) {
             *change = 0;
          }
-         step_walkers(move_walkers::yes);
-         update_screen();
-         wait_one_frame();
+         if (need_to_wait_a_frame == true) {
+            step_walkers(move_walkers::yes);
+            update_screen();
+            wait_one_frame();
+         }
       };
 
       static constexpr auto display_varwidth_text = [](std::array<std::span<const char8_t>, 3> text) noexcept {
@@ -1218,6 +1226,13 @@ run_map_result run_map(const map_load_option& opt) noexcept
             step_walkers(move_walkers::no);
             reset_screen();
             enable_screen();
+         } break;
+
+         case events::teleport_player: {
+            const auto [x_change, y_change] = events::get_args<events::teleport_self>(i, event);
+            player.x += x_change;
+            player.y += y_change;
+            step_walkers(move_walkers::yes);
          } break;
          }
       }

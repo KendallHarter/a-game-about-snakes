@@ -279,10 +279,20 @@ impl BattleAnimEditor {
             }
          }
          Message::SaveButton => {
-            return iced::Task::perform(rfd::AsyncFileDialog::new().save_file(), Message::SaveFile);
+            return iced::Task::perform(
+               rfd::AsyncFileDialog::new()
+                  .set_directory(std::env::current_dir().unwrap())
+                  .save_file(),
+               Message::SaveFile,
+            );
          }
          Message::LoadButton => {
-            return iced::Task::perform(rfd::AsyncFileDialog::new().pick_file(), Message::LoadFile);
+            return iced::Task::perform(
+               rfd::AsyncFileDialog::new()
+                  .set_directory(std::env::current_dir().unwrap())
+                  .pick_file(),
+               Message::LoadFile,
+            );
          }
          Message::SaveFile(file_handle) => {
             if let Some(handle) = file_handle {

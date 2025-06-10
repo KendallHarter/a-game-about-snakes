@@ -49,3 +49,7 @@ desert_tree1:
 desert_tree2:
   enemies: [desert_tree2]
   background: desert
+
+evil_rock:
+  enemies: [evil_rock, evil_rock, evil_rock, evil_rock]
+  background: desert
