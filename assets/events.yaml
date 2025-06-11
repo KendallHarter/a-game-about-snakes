@@ -341,31 +341,36 @@ move_up:
   - "{move_player}(0, -4, 4)"
 
 cactus_of_wisdom:
-  - "{if_else_flag_not_set}(cactus_debt)"
+  - "{if_else_flag_not_set}(cactus_defeated)"
   -
-    - Yes, it's me, the ever famous cactus of wisdom.
-    - "You may wonder: how is this cactus so very wise?"
-    - "And the answer: I will never reveal."
-    - "{yes_no}"
+    - "{if_else_flag_not_set}(cactus_debt)"
     -
-      - Now, I presume you wish to cross to the right here?
-    -
+      - Yes, it's me, the ever famous cactus of wisdom.
+      - "You may wonder: how is this cactus so very wise?"
+      - "And the answer: I will never reveal."
       - "{yes_no}"
       -
-        - >
-          For a mere 10000000000000G, I will let you cross.
-          Do we have an agreement?
+        - Now, I presume you wish to cross to the right here?
       -
-        - You are now in my debt; I will come to collect later.
-        - "{teleport_player}(127, 0)"
-        - "{set_flag}(cactus_debt)"
+        - "{yes_no}"
+        -
+          - >
+            For a mere 10000000000000G, I will let you cross.
+            Do we have an agreement?
+        -
+          - You are now in my debt; I will come to collect later.
+          - "{teleport_player}(127, 0)"
+          - "{set_flag}(cactus_debt)"
+        -
+          - So you wish to remain debt-free?  A commendable effort.
       -
-        - So you wish to remain debt-free?  A commendable effort.
+        - Ah, you wish to continue basking in my presence; understood.
     -
-      - Ah, you wish to continue basking in my presence; understood.
+      - Ah, my debtee; I see you still lack the money to pay me.
+      - I shall teleport you for free now, however.
+      - "{teleport_player}(127, 0)"
   -
-    - Ah, my debtee; I see you still lack the money to pay me.
-    - I shall teleport you for free now, however.
+    - "Just leave me alone."
     - "{teleport_player}(127, 0)"
 
 random_rock:
@@ -388,3 +393,11 @@ secret_oasis:
     - "{set_flag}(secret_oasis_items)"
   -
     - Don't be greedy >:c
+
+cactus_collection#cactus_defeated:
+  - "{if_else_flag_not_set}(cactus_debt)"
+  -
+    - "You feel a strange sensation, as though you were meant to fight a boss here."
+  -
+    - "I told you I'd collect, and today's the day..."
+  - "{set_flag}(cactus_defeated)"

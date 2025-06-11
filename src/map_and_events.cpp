@@ -1212,7 +1212,7 @@ run_map_result run_map(const map_load_option& opt) noexcept
          case events::win_game: {
             display_bitmap(bitmap_game_won);
             keypad.update();
-            while (!keypad.a_pressed() && !keypad.r_held()) {
+            while (!keypad.a_pressed()) {
                if (keypad.soft_reset_buttons_held()) {
                   return return_to_title{};
                }
@@ -1260,6 +1260,9 @@ run_map_result run_map(const map_load_option& opt) noexcept
 
    std::int8_t start_menu_default_choice = 0;
    std::int8_t char_cursor_memory = 0;
+
+   int previous_x = player.x;
+   int previous_y = player.y;
 
    while (true) {
       wait_one_frame();
@@ -1650,13 +1653,22 @@ run_map_result run_map(const map_load_option& opt) noexcept
                if (event_is_active(cur_event)) {
                   if (collision({player.x, player.y + 8, 8, 8}, {event.x, event.y, event.width, event.height})) {
                      reset_player_movement();
+                     // reset to previous location to prevent getting "locked" into events on reload
+                     std::ranges::swap(previous_x, player.x);
+                     std::ranges::swap(previous_y, player.y);
                      save_backup();
+                     // swap back to the original values so the player doesn't teleport after the event ends
+                     std::ranges::swap(previous_x, player.x);
+                     std::ranges::swap(previous_y, player.y);
                      event_result = handle_event(cur_event.data, &player);
                      break;
                   }
                }
             }
          }
+
+         previous_x = player.x;
+         previous_y = player.y;
 
          // I want to use std::visit and an overload set, but direct returning is important
          // so that we don't end up stack overflowing
