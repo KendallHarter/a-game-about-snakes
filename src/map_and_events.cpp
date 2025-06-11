@@ -633,6 +633,19 @@ void walker::step(
                y_change = 0;
             }
          }
+         // check diagonal
+         if (x_change != 0 && y_change != 0) {
+            const bool x_change_sign = x_change > 0;
+            const bool y_change_sign = y_change > 0;
+            if (
+               is_collision(x + x_change, y + y_change)
+               || is_collision(x + x_change + 7 * x_change_sign, y + y_change + 7 * y_change_sign)) {
+               x = fix_loc_from_change(x, x_change);
+               y = fix_loc_from_change(y, y_change);
+               x_change = 0;
+               y_change = 0;
+            }
+         }
 
          // Check for walker collision
          for (const auto& walk : walkers) {
@@ -951,7 +964,7 @@ run_map_result run_map(const map_load_option& opt) noexcept
          for (const auto& change : changes) {
             *change = 0;
          }
-         if (need_to_wait_a_frame == true) {
+         if (need_to_wait_a_frame) {
             step_walkers(move_walkers::yes);
             update_screen();
             wait_one_frame();
@@ -1391,7 +1404,7 @@ run_map_result run_map(const map_load_option& opt) noexcept
                                                 return skills[static_cast<std::size_t>(v)];
                                              }))) {
                      // only need two characters for the numbers since the max is 99
-                     std::array<char8_t, 4> count_buf{'[', '\0', '\0', ']'};
+                     std::array<char8_t, 4> count_buf{u8'[', u8' ', u8' ', u8']'};
                      write_num_to_buffer(
                         current_data.items_bought[i], {count_buf.data() + 1, count_buf.end() - 1}, ' ');
                      write_at_n(
@@ -1547,26 +1560,6 @@ run_map_result run_map(const map_load_option& opt) noexcept
             player.y_change = 0;
             player.x_change = 0;
          };
-         const int change_amount = keypad.b_held() ? 1 : 3;
-         if (keypad.up_held()) {
-            player.y_change = -change_amount;
-         }
-         else if (keypad.down_held()) {
-            player.y_change = change_amount;
-         }
-         else {
-            player.y_change = 0;
-         }
-
-         if (keypad.left_held()) {
-            player.x_change = -change_amount;
-         }
-         else if (keypad.right_held()) {
-            player.x_change = change_amount;
-         }
-         else {
-            player.x_change = 0;
-         }
 
          handle_event_result event_result{no_event_occured{}};
          const auto event_occurred = [&]() noexcept { return !std::holds_alternative<no_event_occured>(event_result); };
@@ -1673,6 +1666,27 @@ run_map_result run_map(const map_load_option& opt) noexcept
          // I want to use std::visit and an overload set, but direct returning is important
          // so that we don't end up stack overflowing
          if (std::holds_alternative<no_event_occured>(event_result)) {
+            const int change_amount = keypad.b_held() ? 1 : 3;
+            if (keypad.up_held()) {
+               player.y_change = -change_amount;
+            }
+            else if (keypad.down_held()) {
+               player.y_change = change_amount;
+            }
+            else {
+               player.y_change = 0;
+            }
+
+            if (keypad.left_held()) {
+               player.x_change = -change_amount;
+            }
+            else if (keypad.right_held()) {
+               player.x_change = change_amount;
+            }
+            else {
+               player.x_change = 0;
+            }
+
             step_walkers(move_walkers::yes);
             update_screen();
          }
