@@ -15,6 +15,9 @@ snake_in_the_way:
   -
     - "Hello, we are no longer in the way."
 
+set_move_snakes:
+  - "{set_flag}(move_snakes_in_the_way)"
+
 snake_final_move_left:
   - "{if_flag_set}(warp1_open)"
   -
@@ -25,8 +28,13 @@ snake_final_move_right:
   -
     - "{teleport_self}(1, 0)"
 
-set_move_snakes:
-  - "{set_flag}(move_snakes_in_the_way)"
+cactus_collection#cactus_defeated:
+  - "{if_else_flag_not_set}(cactus_debt)"
+  -
+    - "You feel a strange sensation, as though you were meant to fight a boss here."
+  -
+    - "I told you I'd collect, and today's the day..."
+  - "{set_flag}(cactus_defeated)"
 
 win_game:
   - Finally, I can enjoy my favorite pink puddle.
@@ -329,16 +337,16 @@ desert_welcome_sign:
   - "Welcome to THE Desert!!!!"
 
 move_right:
-  - "{move_player}(4, 0, 4)"
+  - "{move_player}(8, 0, 8)"
 
 move_left:
-  - "{move_player}(-4, 0, 4)"
+  - "{move_player}(-8, 0, 8)"
 
 move_down:
-  - "{move_player}(0, 4, 4)"
+  - "{move_player}(0, 8, 8)"
 
 move_up:
-  - "{move_player}(0, -4, 4)"
+  - "{move_player}(0, -8, 8)"
 
 cactus_of_wisdom:
   - "{if_else_flag_not_set}(cactus_defeated)"
@@ -394,10 +402,48 @@ secret_oasis:
   -
     - Don't be greedy >:c
 
-cactus_collection#cactus_defeated:
-  - "{if_else_flag_not_set}(cactus_debt)"
-  -
-    - "You feel a strange sensation, as though you were meant to fight a boss here."
-  -
-    - "I told you I'd collect, and today's the day..."
-  - "{set_flag}(cactus_defeated)"
+happy_snake:
+  - "This is my happy place."
+
+sign_maze:
+  - "Welcome to the optional teleporting sign maze!"
+
+maze_teleport_right:
+  - "{teleport_player}(64, 0)"
+
+maze_teleport_right2:
+  - "{teleport_player}(128, 0)"
+
+maze_teleport_right3:
+  - "{teleport_player}(196, 0)"
+
+maze_teleport_left:
+  - "{teleport_player}(-64, 0)"
+
+maze_teleport_left2:
+  - "{teleport_player}(-128, 0)"
+
+maze_teleport_left3:
+  - "{teleport_player}(-196, 0)"
+
+maze_teleport_down:
+  - "{teleport_player}(0, 80)"
+
+maze_teleport_down2:
+  - "{teleport_player}(0, 160)"
+
+maze_teleport_up:
+  - "{teleport_player}(0, -80)"
+
+maze_teleport_up2:
+  - "{teleport_player}(0, -160)"
+
+maze_reward#maze_reward:
+  - "Wow, why did you put yourself through that?"
+  - "Have a bunch of items, I guess."
+  - "{give_item}(rejuvenator)"
+  - "{give_item}(reviver)"
+  - "{give_item}(rejuvenator)"
+  - "{give_item}(reviver)"
+  - "{give_item}(rejuvenator)"
+  - "{set_flag}(maze_reward)"

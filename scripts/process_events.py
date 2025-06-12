@@ -106,7 +106,7 @@ EVENT_COMMANDS = {
    "change_map": (17, "map_names", 2, 2, 1),
    "give_item": (18, "ITEM"),
    "win_game": (19,),
-   "teleport_player": (20, -1, -1),
+   "teleport_player": (20, -2, -2),
 }
 
 PSEUDO_OPS = {
@@ -333,7 +333,7 @@ with open(header_output_file, 'w') as f:
                f.write(f"const {template}<{abs(arg)}> arg{arg_no} = event[i + {offset}];\n")
                offset += 1
             else:
-               f.write(f"const {template}<{abs(arg)}> arg{arg_no} = event[i + {offset}] | (event[i + {offset} + 1] << 8);\n")
+               f.write(f"const {template}<{abs(arg)}> arg{arg_no} = static_cast<unsigned>(event[i + {offset}]) | (static_cast<unsigned>(event[i + {offset} + 1]) << 8);\n")
                offset += 2
          elif type(arg) == str:
             mapping = globals()[arg]

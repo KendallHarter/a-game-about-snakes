@@ -1242,10 +1242,10 @@ run_map_result run_map(const map_load_option& opt) noexcept
          } break;
 
          case events::teleport_player: {
-            const auto [x_change, y_change] = events::get_args<events::teleport_self>(i, event);
+            const auto [x_change, y_change] = events::get_args<events::teleport_player>(i, event);
             player.x += x_change;
             player.y += y_change;
-            step_walkers(move_walkers::yes);
+            step_walkers(move_walkers::no);
          } break;
          }
       }
