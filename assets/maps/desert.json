@@ -1639,7 +1639,7 @@
                         {
                          "name":"event",
                          "type":"string",
-                         "value":"maze_teleport_down"
+                         "value":"maze_reward"
                         }],
                  "template":"templates\/event.json",
                  "type":"trigger",

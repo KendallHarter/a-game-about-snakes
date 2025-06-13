@@ -285,9 +285,9 @@ single_target_result select_single_target(
             }
             // Switch to targetting allies instead of enemies when right is pushed and there was no change
             if (!changed && x_change == 1) {
-               targetting_enemies = false;
                const auto [new_x, new_y] = find_first_valid_player();
                if (new_x != -1) {
+                  targetting_enemies = false;
                   x = new_x;
                   y = new_y;
                }
@@ -306,9 +306,9 @@ single_target_result select_single_target(
             }
          }
          else if (x_change == -1) {
-            targetting_enemies = true;
             const auto [new_x, new_y] = find_first_valid_enemy();
             if (new_x != -1) {
+               targetting_enemies = true;
                x = new_x;
                y = new_y;
             }
