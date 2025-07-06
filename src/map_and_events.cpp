@@ -148,7 +148,7 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
    // Three tuple of: stat name, stat pointer, base stat EXP cost
    static constexpr std::tuple<const char8_t*, std::uint16_t base_stats::*, std::uint8_t> stat_info[]{
       {u8"Max HP", &base_stats::max_hp, 3},
-      {u8"Max MP", &base_stats::max_mp, 5},
+      {u8"Max MP", &base_stats::max_mp, 3},
       {u8"Attack", &base_stats::attack, 5},
       {u8"Defense", &base_stats::defense, 5},
       {u8"M. Attack", &base_stats::m_attack, 5},
@@ -1096,6 +1096,7 @@ run_map_result run_map(const map_load_option& opt) noexcept
             else if (selection == 1 || selection == menu_choice::b_pressed) {
                i += offset;
             }
+            keypad.update();
          } break;
 
          case events::wait_for_a: {

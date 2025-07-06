@@ -22,9 +22,15 @@ snake_final_move_left:
   - "{if_flag_set}(warp1_open)"
   -
     - "{teleport_self}(-1, 0)"
+  - "{if_flag_set}(warp2_open)"
+  -
+    - "{teleport_self}(-1, 0)"
 
 snake_final_move_right:
   - "{if_flag_set}(warp1_open)"
+  -
+    - "{teleport_self}(1, 0)"
+  - "{if_flag_set}(warp2_open)"
   -
     - "{teleport_self}(1, 0)"
 
@@ -115,11 +121,19 @@ snake_statue1_init:
   -
     - "{erase_self}"
 
+snake_statue2_init:
+  - "{if_flag_set}(warp2_open)"
+  -
+    - "{erase_self}"
+
 snake_statue:
   - "A mysterious statue of a snake..."
 
 map1_warp_to_map2:
   - "{change_map}(second_map, 544, 424, 0)"
+
+map1_warp_to_desert1:
+  - "{change_map}(desert, 904, 72, 0)"
 
 # Tutorial Section
 tutorial_sign:
@@ -300,6 +314,9 @@ boss2#warp1_open:
   - "{set_flag}(warp1_open)"
   - "{erase_self}"
 
+normal_tree:
+  - Just a normal tree.
+
 warp_to_desert:
   - "{change_map}(desert, 336, 80, 0)"
 
@@ -415,7 +432,7 @@ maze_teleport_right2:
   - "{teleport_player}(128, 0)"
 
 maze_teleport_right3:
-  - "{teleport_player}(196, 0)"
+  - "{teleport_player}(192, 0)"
 
 maze_teleport_left:
   - "{teleport_player}(-64, 0)"
@@ -424,7 +441,7 @@ maze_teleport_left2:
   - "{teleport_player}(-128, 0)"
 
 maze_teleport_left3:
-  - "{teleport_player}(-196, 0)"
+  - "{teleport_player}(-192, 0)"
 
 maze_teleport_down:
   - "{teleport_player}(0, 80)"
@@ -447,3 +464,15 @@ maze_reward#maze_reward:
   - "{give_item}(reviver)"
   - "{give_item}(rejuvenator)"
   - "{set_flag}(maze_reward)"
+
+desert_pink_water:
+  - This is not my favorite pink puddle, it is infested with labyrinths.
+  - "{battle}(labyrinth)"
+
+desert_boss1#warp2_open:
+  - "Hello, I will be the boss eventually."
+  - "{set_flag}(warp2_open)"
+  - "{erase_self}"
+
+desert_warp_to_test_map:
+  - "{change_map}(test_map, 128, 432, 0)"

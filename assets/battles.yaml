@@ -53,3 +53,7 @@ desert_tree2:
 evil_rock:
   enemies: [evil_rock, evil_rock, evil_rock, evil_rock]
   background: desert
+
+labyrinth:
+  enemies: [labyrinth]
+  background: desert

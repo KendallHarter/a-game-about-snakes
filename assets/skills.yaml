@@ -115,7 +115,7 @@ heavy_punch:
   hit_mult: 0.75
   evade_mult: 1
   speed_mult: 0.25
-  mp_cost: 2
+  mp_cost: 5
   exp_cost: 10
   atk_stat: attack
   def_stat: defense
@@ -165,7 +165,7 @@ meditate:
   def_mult: 0
   hit_mult: 1
   evade_mult: 0
-  speed_mult: 0.125
+  speed_mult: 0.5
   mp_cost: 15
   exp_cost: 100
   atk_stat: defense
@@ -186,11 +186,29 @@ shield_bash:
   mp_cost: 20
   exp_cost: 250
   atk_stat: defense
-  def_stat: m_defense
+  def_stat: defense
   default_target: enemy
   target_type: single
   dead_targetting: cannot_target
   desc: Attack with defense
+  anim: blaster
+
+group_blaster:
+  name: Group Blaster
+  atk_mult: .875
+  def_mult: 1
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1.25
+  mp_cost: 25
+  exp_cost: 200
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: party
+  dead_targetting: cannot_target
+  desc: A fast attack
+  anim: blaster
 
 # Magic
 magic_attack:
@@ -200,7 +218,7 @@ magic_attack:
   hit_mult: 1
   evade_mult: 1
   speed_mult: 1
-  mp_cost: 2
+  mp_cost: 3
   exp_cost: 5
   atk_stat: m_attack
   def_stat: m_defense

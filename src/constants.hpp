@@ -101,7 +101,7 @@ inline constexpr damage_mult default_max_random_damage_mult{1.125};
 
 inline constexpr base_stats player_base_stats{
    .max_hp = 30,
-   .max_mp = 10,
+   .max_mp = 15,
    .attack = 10,
    .defense = 5,
    .m_attack = 10,

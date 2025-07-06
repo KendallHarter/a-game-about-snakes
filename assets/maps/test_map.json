@@ -806,6 +806,11 @@
                          "value":"snake_statue"
                         }, 
                         {
+                         "name":"on_load_event",
+                         "type":"string",
+                         "value":"snake_statue2_init"
+                        }, 
+                        {
                          "name":"palette_no",
                          "type":"int",
                          "value":5
@@ -885,6 +890,21 @@
                  "width":16,
                  "x":144,
                  "y":128
+                }, 
+                {
+                 "height":8,
+                 "id":74,
+                 "properties":[
+                        {
+                         "name":"event",
+                         "type":"string",
+                         "value":"map1_warp_to_desert1"
+                        }],
+                 "template":"templates\/event.json",
+                 "type":"trigger",
+                 "width":8,
+                 "x":120,
+                 "y":440
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -893,7 +913,7 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":74,
+ "nextobjectid":75,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

@@ -267,7 +267,7 @@ evil_rock:
   graphic: evil_rock
   name: Evil Rock
   stats:
-    max_hp: 600
+    max_hp: 400
     max_mp: 250
     attack: 100
     defense: 120
@@ -292,3 +292,22 @@ evil_rock:
         use_skill attack;
       }
     }
+
+labyrinth:
+  graphic: labyrinth
+  name: Labyrinth
+  stats:
+    max_hp: 1000
+    max_mp: 400
+    attack: 0
+    defense: 3000
+    m_attack: 200
+    m_defense: 0
+    accuracy: 50
+    evasion: 35
+    speed: 25
+    exp: 2000
+    gold: 250
+  ai: >
+    set_target random_player attack;
+    use_skill magic_attack;
