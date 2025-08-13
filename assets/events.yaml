@@ -25,6 +25,9 @@ snake_final_move_left:
   - "{if_flag_set}(warp2_open)"
   -
     - "{teleport_self}(-1, 0)"
+  # - "{if_flag_set}(warp3_open)"
+  # -
+  #   - "{teleport_self}(-1, 0)"
 
 snake_final_move_right:
   - "{if_flag_set}(warp1_open)"
@@ -33,6 +36,9 @@ snake_final_move_right:
   - "{if_flag_set}(warp2_open)"
   -
     - "{teleport_self}(1, 0)"
+  # - "{if_flag_set}(warp3_open)"
+  # -
+  #   - "{teleport_self}(1, 0)"
 
 cactus_collection#cactus_defeated:
   - "{if_else_flag_not_set}(cactus_debt)"
@@ -471,6 +477,7 @@ desert_pink_water:
 
 desert_boss1#warp2_open:
   - "Hello, I will be the boss eventually."
+  - "{battle}(third_boss)"
   - "{set_flag}(warp2_open)"
   - "{erase_self}"
 

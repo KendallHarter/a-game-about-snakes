@@ -57,3 +57,7 @@ evil_rock:
 labyrinth:
   enemies: [labyrinth]
   background: desert
+
+third_boss:
+  enemies: [third_boss, third_boss_minion, third_boss_minion, third_boss_minion]
+  background: desert

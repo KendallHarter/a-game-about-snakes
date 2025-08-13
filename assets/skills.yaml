@@ -298,6 +298,23 @@ group_heal:
   desc: A weak group heal
   anim: potion
 
+weak_revive:
+  name: Weak Revive
+  atk_mult: -0.5
+  def_mult: 0
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 1
+  mp_cost: 50
+  exp_cost: 300
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: ally
+  target_type: single
+  dead_targetting: can_only_target
+  desc: A weak revive
+  anim: potion
+
 # Other
 attack_all:
   name: Attack All

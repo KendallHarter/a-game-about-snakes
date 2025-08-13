@@ -311,3 +311,52 @@ labyrinth:
   ai: >
     set_target random_player attack;
     use_skill magic_attack;
+
+third_boss:
+  graphic: third_boss
+  name: Stacked Things
+  stats:
+    max_hp: 3000
+    max_mp: 500
+    attack: 125
+    defense: 50
+    m_attack: 175
+    m_defense: 70
+    accuracy: 100
+    evasion: 50
+    speed: 44
+    exp: 7500
+    gold: 850
+  ai: >
+    set_target random_player attack;
+    use_skill attack;
+
+third_boss_minion:
+  graphic: third_boss_minion
+  name: Thing
+  stats:
+    max_hp: 500
+    max_mp: 500
+    attack: 100
+    defense: 0
+    m_attack: 200
+    m_defense: 0
+    accuracy: 0
+    evasion: 1
+    speed: 22
+    exp: 0
+    gold: 0
+  ai: >
+    set_target random_enemy reviver;
+    if_else_hp_percent_less 1 {
+      use_skill weak_revive;
+    }
+    else {
+      set_target random_enemy group_heal;
+      if_else_hp_percent_less 100 {
+        use_skill group_heal;
+      }
+      else {
+        use_skill piercing_cry;
+      }
+    }

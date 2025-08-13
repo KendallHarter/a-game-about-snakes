@@ -72,12 +72,20 @@ enemy_ai_result do_enemy_ai(
       case ai_commands::set_target_to_random_enemy: {
          const auto [skill_index] = get_ai_args<ai_commands::set_target_to_random_enemy>(i, ai);
          params.target_index = get_random_target(enemies, skills[std::to_underlying(skill_index)]);
+         if (params.target_index == -1) {
+            params.target_index = enemy_index;
+         }
       } break;
 
       case ai_commands::set_target_to_random_player: {
          const auto [skill_index] = get_ai_args<ai_commands::set_target_to_random_enemy>(i, ai);
-         params.target_index = std::ssize(enemies)
-                             + get_random_target(current_data.player_stats, skills[std::to_underlying(skill_index)]);
+         const auto offset = get_random_target(current_data.player_stats, skills[std::to_underlying(skill_index)]);
+         if (offset == -1) {
+            params.target_index = enemy_index;
+         }
+         else {
+            params.target_index = std::ssize(enemies) + offset;
+         }
       } break;
 
       case ai_commands::use_skill: {

@@ -1669,7 +1669,7 @@
                         {
                          "name":"palette_no",
                          "type":"int",
-                         "value":5
+                         "value":6
                         }, 
                         {
                          "name":"sprite",

@@ -700,6 +700,7 @@ process_palette(obj_pal2)
 process_palette(obj_pal3)
 process_palette(obj_pal4)
 process_palette(obj_pal5)
+process_palette(obj_pal6)
 process_palette(bg_pal0)
 
 process_music(test_song)
@@ -755,7 +756,7 @@ target_include_directories(a_game_about_snakes
       "${CMAKE_CURRENT_SOURCE_DIR}/src/")
 add_dependencies(a_game_about_snakes
    walk
-   obj_pal0 obj_pal1 obj_pal2 obj_pal3 obj_pal4 obj_pal5
+   obj_pal0 obj_pal1 obj_pal2 obj_pal3 obj_pal4 obj_pal5 obj_pal6
    bg_pal0
    test_tileset
    test_map second_map

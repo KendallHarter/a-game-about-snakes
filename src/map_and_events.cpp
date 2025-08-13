@@ -12,6 +12,7 @@
 #include "generated/obj_pal3.hpp"
 #include "generated/obj_pal4.hpp"
 #include "generated/obj_pal5.hpp"
+#include "generated/obj_pal6.hpp"
 #include "generated/set_skills.hpp"
 #include "generated/skills.hpp"
 #include "generated/snake_walk.hpp"
@@ -720,13 +721,14 @@ void init() noexcept
 {
    init_font();
    // disable_screen();
-   // Copy palettes in
+   // Copy palettes in (probably should redo this as a loop...)
    gba::dma3_copy(std::begin(obj_pal0::palette), std::end(obj_pal0::palette), gba::obj_palette_addr32(0));
    gba::dma3_copy(std::begin(obj_pal1::palette), std::end(obj_pal1::palette), gba::obj_palette_addr32(1));
    gba::dma3_copy(std::begin(obj_pal2::palette), std::end(obj_pal2::palette), gba::obj_palette_addr32(2));
    gba::dma3_copy(std::begin(obj_pal3::palette), std::end(obj_pal3::palette), gba::obj_palette_addr32(3));
    gba::dma3_copy(std::begin(obj_pal4::palette), std::end(obj_pal4::palette), gba::obj_palette_addr32(4));
    gba::dma3_copy(std::begin(obj_pal5::palette), std::end(obj_pal5::palette), gba::obj_palette_addr32(5));
+   gba::dma3_copy(std::begin(obj_pal6::palette), std::end(obj_pal6::palette), gba::obj_palette_addr32(6));
    // Copy map tiles in
    gba::dma3_copy(std::begin(bg_pal0::test_tileset), std::end(bg_pal0::test_tileset), gba::bg_char_tile_loc32(128));
    {
