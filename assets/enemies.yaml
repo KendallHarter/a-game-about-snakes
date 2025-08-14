@@ -328,8 +328,14 @@ third_boss:
     exp: 7500
     gold: 850
   ai: >
-    set_target random_player attack;
-    use_skill attack;
+    set_target random_enemy reviver;
+    if_else_hp_percent_less 1 {
+      use_skill group_revive;
+    }
+    else {
+      set_target random_player attack;
+      use_skill attack_all;
+    }
 
 third_boss_minion:
   graphic: third_boss_minion
@@ -357,6 +363,7 @@ third_boss_minion:
         use_skill group_heal;
       }
       else {
-        use_skill piercing_cry;
+        set_target random_player attack;
+        use_skill attack;
       }
     }

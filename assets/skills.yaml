@@ -236,7 +236,7 @@ weak_heal:
   def_mult: 0
   hit_mult: 1
   evade_mult: 0
-  speed_mult: 0.875
+  speed_mult: 1
   mp_cost: 10
   exp_cost: 20
   atk_stat: m_attack
@@ -287,7 +287,7 @@ group_heal:
   def_mult: 0
   hit_mult: 1
   evade_mult: 0
-  speed_mult: 0.875
+  speed_mult: 1
   mp_cost: 25
   exp_cost: 150
   atk_stat: m_attack
@@ -298,6 +298,23 @@ group_heal:
   desc: A weak group heal
   anim: potion
 
+heal:
+  name: Heal
+  atk_mult: -2
+  def_mult: 0
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 1
+  mp_cost: 25
+  exp_cost: 200
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: ally
+  target_type: party
+  dead_targetting: cannot_target
+  desc: A healing spell
+  anim: better_healing
+
 weak_revive:
   name: Weak Revive
   atk_mult: -0.5
@@ -306,13 +323,30 @@ weak_revive:
   evade_mult: 0
   speed_mult: 1
   mp_cost: 50
-  exp_cost: 300
+  exp_cost: 500
   atk_stat: m_attack
   def_stat: m_defense
   default_target: ally
   target_type: single
   dead_targetting: can_only_target
   desc: A weak revive
+  anim: potion
+
+group_revive:
+  name: Group Revive
+  atk_mult: -0.125
+  def_mult: 0
+  hit_mult: 1
+  evade_mult: 0
+  speed_mult: 1
+  mp_cost: 100
+  exp_cost: 750
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: ally
+  target_type: party
+  dead_targetting: can_only_target
+  desc: A weak party revive
   anim: potion
 
 # Other

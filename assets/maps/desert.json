@@ -1727,6 +1727,21 @@
                  "width":8,
                  "x":896,
                  "y":80
+                }, 
+                {
+                 "height":8,
+                 "id":190,
+                 "properties":[
+                        {
+                         "name":"event",
+                         "type":"string",
+                         "value":"desert_warp_to_desert2"
+                        }],
+                 "template":"templates\/event.json",
+                 "type":"trigger",
+                 "width":8,
+                 "x":1040,
+                 "y":80
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1735,7 +1750,7 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":190,
+ "nextobjectid":191,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

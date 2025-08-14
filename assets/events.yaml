@@ -15,9 +15,6 @@ snake_in_the_way:
   -
     - "Hello, we are no longer in the way."
 
-set_move_snakes:
-  - "{set_flag}(move_snakes_in_the_way)"
-
 snake_final_move_left:
   - "{if_flag_set}(warp1_open)"
   -
@@ -25,9 +22,12 @@ snake_final_move_left:
   - "{if_flag_set}(warp2_open)"
   -
     - "{teleport_self}(-1, 0)"
-  # - "{if_flag_set}(warp3_open)"
-  # -
-  #   - "{teleport_self}(-1, 0)"
+  - "{if_flag_set}(warp3_open)"
+  -
+    - "{teleport_self}(-1, 0)"
+  - "{if_flag_set}(move_snakes_in_the_way)"
+  -
+    - "{teleport_self}(-5, 0)"
 
 snake_final_move_right:
   - "{if_flag_set}(warp1_open)"
@@ -36,9 +36,12 @@ snake_final_move_right:
   - "{if_flag_set}(warp2_open)"
   -
     - "{teleport_self}(1, 0)"
-  # - "{if_flag_set}(warp3_open)"
-  # -
-  #   - "{teleport_self}(1, 0)"
+  - "{if_flag_set}(warp3_open)"
+  -
+    - "{teleport_self}(1, 0)"
+  - "{if_flag_set}(move_snakes_in_the_way)"
+  -
+    - "{teleport_self}(5, 0)"
 
 cactus_collection#cactus_defeated:
   - "{if_else_flag_not_set}(cactus_debt)"
@@ -132,6 +135,16 @@ snake_statue2_init:
   -
     - "{erase_self}"
 
+snake_statue3_init:
+  - "{if_flag_set}(warp3_open)"
+  -
+    - "{erase_self}"
+
+snake_statue4_init:
+  - "{if_flag_set}(move_snakes_in_the_way)"
+  -
+    - "{erase_self}"
+
 snake_statue:
   - "A mysterious statue of a snake..."
 
@@ -140,6 +153,12 @@ map1_warp_to_map2:
 
 map1_warp_to_desert1:
   - "{change_map}(desert, 904, 72, 0)"
+
+map1_warp_to_desert2:
+  - "{change_map}(desert2, 480, 432, 0)"
+
+map1_warp_to_final:
+  - "{change_map}(final_map, 384, 192, 0)"
 
 # Tutorial Section
 tutorial_sign:
@@ -212,7 +231,7 @@ tutorial_quick_save:
   - >
     This game automatically quick saves before the start of every event,
     meaning you should never lose a great amount of progress.
-  - Don't forget to save every once in a while though, just in case!
+  - Just don't forget to save before turning off the game!
 
 ### Second map events
 map2_hole:
@@ -315,7 +334,7 @@ map2_evil_signs:
   - "{battle}(evil_signs)"
 
 boss2#warp1_open:
-  - "Hello, it's me, an evil pile of sand."
+  - "Hello, it's me, an evil pile of sand; I am the second boss."
   - "{battle}(second_boss)"
   - "{set_flag}(warp1_open)"
   - "{erase_self}"
@@ -476,10 +495,42 @@ desert_pink_water:
   - "{battle}(labyrinth)"
 
 desert_boss1#warp2_open:
-  - "Hello, I will be the boss eventually."
+  - "Hello, I am Boss the Third."
+  - "The third boss, if you will."
   - "{battle}(third_boss)"
   - "{set_flag}(warp2_open)"
   - "{erase_self}"
 
 desert_warp_to_test_map:
   - "{change_map}(test_map, 128, 432, 0)"
+
+desert_warp_to_desert2:
+  - "{change_map}(desert2, 128, 72, 0)"
+
+desert2_warp_to_desert:
+  - "{change_map}(desert, 1032, 72, 0)"
+
+### Second desert map events
+desert_boss2#warp3_open:
+  - "I am the second boss of the desert."
+  - "If you recall, this would make me the fourth boss."
+  - "{set_flag}(warp3_open)"
+  - "{erase_self}"
+
+desert2_warp_to_test_map:
+  - "{change_map}(test_map, 152, 432, 0)"
+
+desert2_warp_to_final_map:
+  - "{change_map}(final_map, 328, 264, 0)"
+
+### Final map events
+final_warp_to_desert2:
+  - "{change_map}(desert2, 576, 432, 0)"
+
+final_tree_fight:
+  - "\"HI\" is written out in trees, how odd."
+  - "Unsurprisingly, it's time to fight them."
+
+final_warp_to_test_map:
+  - "{set_flag}(move_snakes_in_the_way)"
+  - "{change_map}(test_map, 160, 408, 0)"

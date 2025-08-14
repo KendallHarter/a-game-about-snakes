@@ -776,6 +776,11 @@
                          "value":"snake_statue"
                         }, 
                         {
+                         "name":"on_load_event",
+                         "type":"string",
+                         "value":"snake_statue4_init"
+                        }, 
+                        {
                          "name":"palette_no",
                          "type":"int",
                          "value":5
@@ -839,6 +844,11 @@
                          "name":"event",
                          "type":"string",
                          "value":"snake_statue"
+                        }, 
+                        {
+                         "name":"on_load_event",
+                         "type":"string",
+                         "value":"snake_statue3_init"
                         }, 
                         {
                          "name":"palette_no",
@@ -905,6 +915,36 @@
                  "width":8,
                  "x":120,
                  "y":440
+                }, 
+                {
+                 "height":8,
+                 "id":75,
+                 "properties":[
+                        {
+                         "name":"event",
+                         "type":"string",
+                         "value":"map1_warp_to_desert2"
+                        }],
+                 "template":"templates\/event.json",
+                 "type":"trigger",
+                 "width":8,
+                 "x":160,
+                 "y":440
+                }, 
+                {
+                 "height":8,
+                 "id":76,
+                 "properties":[
+                        {
+                         "name":"event",
+                         "type":"string",
+                         "value":"map1_warp_to_final"
+                        }],
+                 "template":"templates\/event.json",
+                 "type":"trigger",
+                 "width":8,
+                 "x":160,
+                 "y":424
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -913,22 +953,22 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":75,
+ "nextobjectid":77,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
  "tileheight":8,
  "tilesets":[
         {
-         "columns":26,
+         "columns":28,
          "firstgid":1,
          "image":"..\/graphics\/bg_pal0\/test_tileset.png",
          "imageheight":8,
-         "imagewidth":208,
+         "imagewidth":224,
          "margin":0,
          "name":"test_tileset",
          "spacing":0,
-         "tilecount":26,
+         "tilecount":28,
          "tileheight":8,
          "tilewidth":8,
          "transparentcolor":"#b200ff"
