@@ -4,6 +4,7 @@
 #include "generated/events.hpp"
 #include "generated/font_mapping.hpp"
 #include "generated/game_won.hpp"
+#include "generated/game_won_palette.hpp"
 #include "generated/learn_skills.hpp"
 #include "generated/maps_by_index.hpp"
 #include "generated/obj_pal0.hpp"
@@ -1226,7 +1227,7 @@ run_map_result run_map(const map_load_option& opt) noexcept
          } break;
 
          case events::win_game: {
-            display_bitmap(bitmap_game_won);
+            display_256_color_bitmap(bitmap_game_won, palette_game_won);
             keypad.update();
             while (!keypad.a_pressed()) {
                if (keypad.soft_reset_buttons_held()) {

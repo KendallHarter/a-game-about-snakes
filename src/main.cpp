@@ -13,6 +13,7 @@
 #include "generated/snake_walk.hpp"
 #include "generated/test_map.hpp"
 #include "generated/title.hpp"
+#include "generated/title_palette.hpp"
 #include "generated/title_song.hpp"
 
 namespace {
@@ -138,7 +139,7 @@ int main()
    init_music_engine();
    set_current_song(&title_song::song);
    while (true) {
-      display_bitmap(bitmap_title);
+      display_256_color_bitmap(bitmap_title, palette_title);
       // Copy font to objects for displaying options
       gba::dma3_copy(
          std::begin(bg_pal0::font), std::end(bg_pal0::font), gba::base_obj_tile_addr32(gba::lcd_opt::bg_mode::mode_3));

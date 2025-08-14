@@ -347,7 +347,7 @@ third_boss_minion:
     defense: 0
     m_attack: 200
     m_defense: 0
-    accuracy: 0
+    accuracy: 100
     evasion: 1
     speed: 22
     exp: 0
@@ -366,4 +366,28 @@ third_boss_minion:
         set_target random_player attack;
         use_skill attack;
       }
+    }
+
+final_tree_army:
+  graphic: evil_tree
+  name: Evil Tree Reborn
+  stats:
+    max_hp: 500
+    max_mp: 250
+    attack: 150
+    defense: 50
+    m_attack: 0
+    m_defense: 50
+    accuracy: 120
+    evasion: 40
+    speed: 50
+    exp: 1000
+    gold: 1000
+  ai: >
+    set_target random_player attack;
+    if_else_percent 25 {
+      use_skill super_blaster;
+    }
+    else {
+      use_skill group_blaster;
     }

@@ -530,7 +530,13 @@ final_warp_to_desert2:
 final_tree_fight:
   - "\"HI\" is written out in trees, how odd."
   - "Unsurprisingly, it's time to fight them."
+  - "{battle}(snow_tree_army)"
+
+final_snow_fight#move_snakes_in_the_way:
+  - "Wouldn't it be funny if defeating me just led back to where you began?"
+  - "What do you mean that's been the case with every other boss???"
+  - "{set_flag}(move_snakes_in_the_way)"
+  - "{erase_self}"
 
 final_warp_to_test_map:
-  - "{set_flag}(move_snakes_in_the_way)"
   - "{change_map}(test_map, 160, 408, 0)"

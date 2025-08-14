@@ -398,6 +398,41 @@
                  "width":48,
                  "x":264,
                  "y":208
+                }, 
+                {
+                 "height":16,
+                 "id":114,
+                 "properties":[
+                        {
+                         "name":"direction",
+                         "type":"string",
+                         "value":"up"
+                        }, 
+                        {
+                         "name":"event",
+                         "type":"string",
+                         "value":"final_snow_fight"
+                        }, 
+                        {
+                         "name":"on_load_event",
+                         "type":"string",
+                         "value":""
+                        }, 
+                        {
+                         "name":"palette_no",
+                         "type":"int",
+                         "value":6
+                        }, 
+                        {
+                         "name":"sprite",
+                         "type":"string",
+                         "value":"obj_pal0::snake"
+                        }],
+                 "template":"templates\/event.json",
+                 "type":"walker",
+                 "width":8,
+                 "x":332,
+                 "y":224
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -406,7 +441,7 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":114,
+ "nextobjectid":115,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

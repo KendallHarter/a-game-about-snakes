@@ -61,3 +61,7 @@ labyrinth:
 third_boss:
   enemies: [third_boss, third_boss_minion, third_boss_minion, third_boss_minion]
   background: desert
+
+snow_tree_army:
+  enemies: [final_tree_army, final_tree_army, final_tree_army, final_tree_army]
+  background: snow

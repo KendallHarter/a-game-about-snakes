@@ -8,6 +8,7 @@
 #include "generated/file_select.hpp"
 #include "generated/font.hpp"
 #include "generated/game_over.hpp"
+#include "generated/game_over_palette.hpp"
 #include "generated/naming_screen.hpp"
 
 #include <iterator>
@@ -82,6 +83,7 @@ void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, 
 
 void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept
 {
+   while (!gba::in_vblank()) {}
    // gba::lcd.set_options(gba::lcd_options{}.set(gba::lcd_opt::forced_blank::on));
    disable_all_sprites();
    gba::dma3_copy(std::begin(bitmap), std::end(bitmap), gba::bg_char_tile_loc32(0));
@@ -93,9 +95,23 @@ void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept
    }
 }
 
+void display_256_color_bitmap(const std::uint32_t (&bitmap)[9600], const std::uint16_t (&palette)[256])
+{
+   while (!gba::in_vblank()) {}
+   disable_all_sprites();
+   gba::dma3_copy(std::begin(bitmap), std::end(bitmap), gba::bg_char_tile_loc32(0));
+   gba::dma3_copy(std::begin(palette), std::end(palette), gba::bg_palette_addr16(0));
+   {
+      using namespace gba::lcd_opt;
+      gba::lcd.set_options(
+         gba::lcd_options{}.set(bg_mode::mode_4).set(display_bg2::on).set(display_obj::on).set(forced_blank::off));
+      // We don't need to worry about the scroll because mode 4 ignores it
+   }
+}
+
 void do_game_over() noexcept
 {
-   display_bitmap(bitmap_game_over);
+   display_256_color_bitmap(bitmap_game_over, palette_game_over);
    gba::keypad_status keypad;
    // update keypad twice so a_pressed is always false to start with
    keypad.update();

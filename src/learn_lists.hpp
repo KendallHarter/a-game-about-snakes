@@ -13,7 +13,8 @@ inline constexpr skill_indexes skill_skills[]{
    skill_indexes::meditate,
    skill_indexes::blaster,
    skill_indexes::shield_bash,
-   skill_indexes::group_blaster};
+   skill_indexes::group_blaster,
+   skill_indexes::super_blaster};
 
 inline constexpr skill_indexes magic_skills[]{
    skill_indexes::magic_attack,

@@ -210,6 +210,23 @@ group_blaster:
   desc: A fast attack
   anim: blaster
 
+super_blaster:
+  name: Super Blaster
+  atk_mult: 1.5
+  def_mult: 1.25
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1.75
+  mp_cost: 40
+  exp_cost: 500
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: single
+  dead_targetting: cannot_target
+  desc: A super fast attack
+  anim: blaster
+
 # Magic
 magic_attack:
   name: Magic Attack

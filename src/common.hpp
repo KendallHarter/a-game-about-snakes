@@ -25,7 +25,8 @@ void copy_screen(const std::uint16_t (&screen)[600], gba::bg_opt::screen_base_bl
 void clear_screen(gba::bg_opt::screen_base_block loc) noexcept;
 void draw_text_box(gba::bg_opt::screen_base_block loc, int x, int y, int width, int height) noexcept;
 void do_game_over() noexcept;
-void display_bitmap(const uint32_t (&bitmap)[19200]) noexcept;
+void display_bitmap(const std::uint32_t (&bitmap)[19200]) noexcept;
+void display_256_color_bitmap(const std::uint32_t (&bitmap)[9600], const std::uint16_t (&palette)[256]);
 void write_at(gba::bg_opt::screen_base_block loc, char8_t c, int x, int y) noexcept;
 void write_at(gba::bg_opt::screen_base_block loc, const char8_t* c, int start_x, int start_y) noexcept;
 // Displays n characters of c at the specified location; ignores \0 characters when printing

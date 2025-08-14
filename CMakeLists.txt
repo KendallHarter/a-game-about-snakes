@@ -300,6 +300,45 @@ function(process_bitmap_image image_name)
    )
 endfunction()
 
+function(process_256_color_bitmap_image image_name)
+   add_custom_command(
+      OUTPUT
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_image_raw"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_palette_raw"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}_palette.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/bitmap_256_colors_to_raw.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bitmaps/${image_name}.png"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_image_raw"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_palette_raw"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/data_to_c_array.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_image_raw"
+         "bitmap_${image_name}"
+         "32"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
+      COMMAND "${Python3_EXECUTABLE}"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/data_to_c_array.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/bitmaps/${image_name}_palette_raw"
+         "palette_${image_name}"
+         "16"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}_palette.hpp"
+      DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/bitmap_256_colors_to_raw.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/data_to_c_array.py"
+         "${CMAKE_CURRENT_SOURCE_DIR}/assets/graphics/bitmaps/${image_name}.png"
+         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/common.py"
+      VERBATIM
+   )
+
+   add_custom_target("${image_name}"
+      DEPENDS
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}.hpp"
+         "${CMAKE_CURRENT_BINARY_DIR}/generated/headers/generated/${image_name}_palette.hpp"
+   )
+endfunction()
+
 function(process_paletted_image_list image_list dir_name image_name)
    set(outputs "")
    foreach(image ${image_list})
@@ -710,9 +749,9 @@ process_music(title_song)
 
 process_maps(test_map second_map desert desert2 final_map)
 
-process_bitmap_image(title)
-process_bitmap_image(game_over)
-process_bitmap_image(game_won)
+process_256_color_bitmap_image(title)
+process_256_color_bitmap_image(game_over)
+process_256_color_bitmap_image(game_won)
 
 process_screen(file_select)
 process_screen(naming_screen)
