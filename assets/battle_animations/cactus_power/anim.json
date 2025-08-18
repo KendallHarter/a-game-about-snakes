@@ -1,0 +1,29 @@
+{
+  "frames": [
+    {
+      "delta_x": 0,
+      "delta_y": 0,
+      "length": 5,
+      "image_path": "frame0.png",
+      "image_name": "frame0.png"
+    },
+    {
+      "delta_x": -1,
+      "delta_y": 0,
+      "length": 12,
+      "image_path": "",
+      "image_name": ""
+    },
+    {
+      "delta_x": -2,
+      "delta_y": 0,
+      "length": 7,
+      "image_path": "",
+      "image_name": ""
+    }
+  ],
+  "enemy_x": 0,
+  "enemy_y": 0,
+  "player_x": -17,
+  "player_y": -10
+}

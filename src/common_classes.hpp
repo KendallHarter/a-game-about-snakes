@@ -275,9 +275,9 @@ struct skill {
    const char8_t* description;
    const battle_anim* anim;
 
-   constexpr stat attack_stat() const noexcept { return static_cast<stat>(attack_defense_stat & 0b0000'0111); }
+   constexpr stat attack_stat() const noexcept { return static_cast<stat>(attack_defense_stat & 0b0000'1111); }
 
-   constexpr stat defense_stat() const noexcept { return static_cast<stat>((attack_defense_stat & 0b0011'1000) >> 3); }
+   constexpr stat defense_stat() const noexcept { return static_cast<stat>((attack_defense_stat & 0b1111'0000) >> 4); }
 
    constexpr default_target default_targetting() const noexcept
    {

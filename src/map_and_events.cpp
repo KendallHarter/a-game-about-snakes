@@ -149,15 +149,15 @@ should_soft_reset stat_change_menu(gba::keypad_status& keypad, int player_choice
    int stat_choice = 0;
    // Three tuple of: stat name, stat pointer, base stat EXP cost
    static constexpr std::tuple<const char8_t*, std::uint16_t base_stats::*, std::uint8_t> stat_info[]{
-      {u8"Max HP", &base_stats::max_hp, 3},
+      {u8"Max HP", &base_stats::max_hp, 4},
       {u8"Max MP", &base_stats::max_mp, 3},
       {u8"Attack", &base_stats::attack, 5},
-      {u8"Defense", &base_stats::defense, 5},
+      {u8"Defense", &base_stats::defense, 3},
       {u8"M. Attack", &base_stats::m_attack, 5},
-      {u8"M. Defense", &base_stats::m_defense, 5},
+      {u8"M. Defense", &base_stats::m_defense, 3},
       {u8"Accuracy", &base_stats::accuracy, 2},
-      {u8"Evade", &base_stats::evasion, 5},
-      {u8"Speed", &base_stats::speed, 50}};
+      {u8"Evade", &base_stats::evasion, 4},
+      {u8"Speed", &base_stats::speed, 45}};
    static constexpr auto calc_skill_cost
       = [](const int change, const int base_amount, const int base_cost) noexcept -> unsigned {
       const auto cost = static_cast<unsigned>(base_cost + base_cost * (change / base_amount));

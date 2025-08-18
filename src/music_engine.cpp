@@ -106,12 +106,7 @@ void step_interrupt_music() noexcept
          const auto& cur_note = track->notes[track_data.current_note];
          track_data.current_len += 1;
 
-         if (cur_note.is_rest()) {
-            is_playing[i] = false;
-         }
-         else {
-            is_playing[i] = true;
-         }
+         is_playing[i] = !cur_note.is_rest();
 
          step_size[i] = samples::test_sound::step_sizes[cur_note.index];
 

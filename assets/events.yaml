@@ -49,6 +49,7 @@ cactus_collection#cactus_defeated:
     - "You feel a strange sensation, as though you were meant to fight a boss here."
   -
     - "I told you I'd collect, and today's the day..."
+    - "{battle}(cactus)"
   - "{set_flag}(cactus_defeated)"
 
 win_game:
@@ -158,7 +159,7 @@ map1_warp_to_desert2:
   - "{change_map}(desert2, 480, 432, 0)"
 
 map1_warp_to_final:
-  - "{change_map}(final_map, 384, 192, 0)"
+  - "{change_map}(final_map, 384, 200, 0)"
 
 # Tutorial Section
 tutorial_sign:
@@ -511,10 +512,48 @@ desert2_warp_to_desert:
   - "{change_map}(desert, 1032, 72, 0)"
 
 ### Second desert map events
+desert2_wow:
+  - "WOW"
+  - "The water lies."
+
+desert2_fish:
+  - "FISH"
+  - "Oh shoot, the cactuses do not lie."
+  - "{battle}(fish)"
+
+desert2_eat_fish:
+  - "You may be wondering why a group of inaccessible signs say \"HEY EAT FISH\"."
+  - "{yes_no}"
+  -
+    - "(The sign seems to continue for a long time, keep reading?)"
+  -
+    - "{null}"
+  -
+    - "{end_event}"
+  - >
+    Well, in my younger and more vulnerable years I made a decision:
+    that one should consume the sea.  However, it turns out that salt
+    water isn't exactly the healthiest thing to eat.  I thus revised
+    my goal to eat all life in the sea.  Again, my plans were foiled
+    by allergies to many of the different forms on life.  Fish, however,
+    did not irk my body, making them the perfect substitute for the consumption
+    of the sea.  For many years I consumed naught but the fish of the sea,
+    growing in power and yet hatred for them.  Thus, I moved to what I
+    deemed the antithesis of the sea: the desert.  Once there, I set about
+    building my message for all passerbys to see.  I then learned to command
+    the sands themselves so that none could destroy my message. Finally, a sign
+    itself to tell my tale, should they be curious of such a message in a land
+    devoid of fish.  Alas, with nothing left to consume the last of my energy left
+    me without physical form and the sea and all the fish within had won.
+  - >
+    The final question may be as to who I am.  Such a question cannot be answered,
+    for we all fade to obscurity given enough time.
+
 desert_boss2#warp3_open:
   - "I am the second boss of the desert."
   - "If you recall, this would make me the fourth boss."
   - "{set_flag}(warp3_open)"
+  - "{battle}(fourth_boss)"
   - "{erase_self}"
 
 desert2_warp_to_test_map:
@@ -528,13 +567,18 @@ final_warp_to_desert2:
   - "{change_map}(desert2, 576, 432, 0)"
 
 final_tree_fight:
-  - "\"HI\" is written out in trees, how odd."
-  - "Unsurprisingly, it's time to fight them."
+  - "HI"
   - "{battle}(snow_tree_army)"
+
+final_pink_tree:
+  - "Just a pink tree."
+  - "A PINK TREE FULL OF MURDEROUS INTENT THAT IS!!!"
+  - "{battle}(murderous_pink_tree)"
 
 final_snow_fight#move_snakes_in_the_way:
   - "Wouldn't it be funny if defeating me just led back to where you began?"
   - "What do you mean that's been the case with every other boss???"
+  - "{battle}(fifth_boss)"
   - "{set_flag}(move_snakes_in_the_way)"
   - "{erase_self}"
 

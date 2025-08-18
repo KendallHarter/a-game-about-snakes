@@ -161,7 +161,7 @@ piercing_cry:
 
 meditate:
   name: Meditate
-  atk_mult: -15
+  atk_mult: -6.5
   def_mult: 0
   hit_mult: 1
   evade_mult: 0
@@ -171,7 +171,7 @@ meditate:
   atk_stat: defense
   def_stat: defense
   default_target: ally
-  target_type: single
+  target_type: self
   dead_targetting: cannot_target
   desc: Heal with defense, but...
   anim: better_healing
@@ -184,7 +184,7 @@ shield_bash:
   evade_mult: 1
   speed_mult: 1
   mp_cost: 20
-  exp_cost: 250
+  exp_cost: 200
   atk_stat: defense
   def_stat: defense
   default_target: enemy
@@ -192,6 +192,23 @@ shield_bash:
   dead_targetting: cannot_target
   desc: Attack with defense
   anim: blaster
+
+heavy_group_punch:
+  name: Heavy Group Punch
+  atk_mult: 2.5
+  def_mult: 1
+  hit_mult: 0.75
+  evade_mult: 1
+  speed_mult: 0.25
+  mp_cost: 20
+  exp_cost: 200
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: party
+  dead_targetting: cannot_target
+  desc: A slow, strong group blow
+  anim: heavy_punch
 
 group_blaster:
   name: Group Blaster
@@ -201,7 +218,7 @@ group_blaster:
   evade_mult: 1
   speed_mult: 1.25
   mp_cost: 25
-  exp_cost: 200
+  exp_cost: 300
   atk_stat: attack
   def_stat: defense
   default_target: enemy
@@ -298,8 +315,8 @@ diamond:
   desc: A pointy diamond
   anim: diamond
 
-group_heal:
-  name: Group Heal
+weak_group_heal:
+  name: Weak Group Heal
   atk_mult: -0.75
   def_mult: 0
   hit_mult: 1
@@ -314,6 +331,23 @@ group_heal:
   dead_targetting: cannot_target
   desc: A weak group heal
   anim: potion
+
+group_diamond:
+  name: Group Diamond
+  atk_mult: 2
+  def_mult: 1.25
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  mp_cost: 35
+  exp_cost: 200
+  atk_stat: m_attack
+  def_stat: m_defense
+  default_target: enemy
+  target_type: party
+  dead_targetting: cannot_target
+  desc: A pointy diamond
+  anim: diamond
 
 heal:
   name: Heal
@@ -383,20 +417,37 @@ attack_all:
   dead_targetting: cannot_target
   anim: attack
 
-revive_all:
-  name: Revive All
-  atk_mult: -1
-  def_mult: 0
+laser_blast:
+  name: Laser Blaster
+  atk_mult: 1
+  def_mult: 0.25
   hit_mult: 1
   evade_mult: 1
-  speed_mult: 1
-  mp_cost: 0
+  speed_mult: 2.25
+  mp_cost: 30
   exp_cost: 0
   atk_stat: attack
   def_stat: defense
   default_target: enemy
-  target_type: all
-  dead_targetting: can_only_target
+  target_type: single
+  dead_targetting: cannot_target
+  anim: blaster
+
+laser_smash:
+  name: Laser Smash
+  atk_mult: 3
+  def_mult: 5
+  hit_mult: 1
+  evade_mult: 1
+  speed_mult: 1
+  mp_cost: 30
+  exp_cost: 0
+  atk_stat: attack
+  def_stat: defense
+  default_target: enemy
+  target_type: single
+  dead_targetting: cannot_target
+  anim: heavy_punch
 
 pink_calamity:
   name: Pink Calamity
@@ -413,3 +464,19 @@ pink_calamity:
   target_type: party
   dead_targetting: cannot_target
   anim: pink_calamity
+
+cactus_power:
+  name: Cactus power
+  atk_mult: 5.5
+  def_mult: 15
+  hit_mult: 15
+  evade_mult: 1
+  speed_mult: 0.5
+  mp_cost: 100
+  exp_cost: 0
+  atk_stat: accuracy
+  def_stat: speed
+  default_target: enemy
+  target_type: party
+  dead_targetting: cannot_target
+  anim: cactus_power

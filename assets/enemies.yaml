@@ -255,13 +255,13 @@ desert_tree2:
     m_defense: 250
     accuracy: 600
     evasion: 300
-    speed: 100
-    exp: 17500
-    gold: 2255
-  # TODO: Make this AI
+    speed: 250
+    exp: 50000
+    gold: 50000
   ai: >
     set_target random_player attack;
-    use_skill attack;
+    use_skill piercing_cry;
+    use_skill magic_scream;
 
 evil_rock:
   graphic: evil_rock
@@ -316,12 +316,12 @@ third_boss:
   graphic: third_boss
   name: Stacked Things
   stats:
-    max_hp: 3000
+    max_hp: 1500
     max_mp: 500
     attack: 125
-    defense: 50
+    defense: 30
     m_attack: 175
-    m_defense: 70
+    m_defense: 50
     accuracy: 100
     evasion: 50
     speed: 44
@@ -341,11 +341,11 @@ third_boss_minion:
   graphic: third_boss_minion
   name: Thing
   stats:
-    max_hp: 500
+    max_hp: 250
     max_mp: 500
     attack: 100
     defense: 0
-    m_attack: 200
+    m_attack: 75
     m_defense: 0
     accuracy: 100
     evasion: 1
@@ -358,15 +358,80 @@ third_boss_minion:
       use_skill weak_revive;
     }
     else {
-      set_target random_enemy group_heal;
+      set_target random_enemy weak_group_heal;
       if_else_hp_percent_less 100 {
-        use_skill group_heal;
+        use_skill weak_group_heal;
       }
       else {
         set_target random_player attack;
         use_skill attack;
       }
     }
+
+fish:
+  graphic: fish
+  name: Fish
+  stats:
+    max_hp: 1000
+    max_mp: 0
+    attack: 250
+    defense: 50
+    m_attack: 0
+    m_defense: 0
+    accuracy: 150
+    evasion: 60
+    speed: 25
+    exp: 2000
+    gold: 500
+  ai: >
+    set_target random_player attack;
+    use_skill attack;
+
+fourth_boss:
+  graphic: fourth_boss
+  name: A Weird Square
+  stats:
+    max_hp: 3000
+    max_mp: 900
+    attack: 200
+    defense: 50
+    m_attack: 300
+    m_defense: 50
+    accuracy: 150
+    evasion: 70
+    speed: 60
+    exp: 10000
+    gold: 1000
+  ai: >
+    set_target random_player attack;
+    use_skill laser_blast;
+    set_target random_player attack;
+    use_skill laser_smash;
+    set_target random_player attack;
+    use_skill group_blaster;
+    set_target self heal;
+    if_hp_percent_less 75 {
+      use_skill heal;
+    }
+
+murderous_pink_tree:
+  graphic: pink_tree
+  name: Murderous Pink Tree
+  stats:
+    max_hp: 1500
+    max_mp: 500
+    attack: 175
+    defense: 50
+    m_attack: 0
+    m_defense: 120
+    accuracy: 100
+    evasion: 50
+    speed: 45
+    exp: 5000
+    gold: 500
+  ai: >
+    set_target random_player attack;
+    use_skill group_blaster;
 
 final_tree_army:
   graphic: evil_tree
@@ -390,4 +455,49 @@ final_tree_army:
     }
     else {
       use_skill group_blaster;
+    }
+
+fifth_boss:
+  graphic: fifth_boss
+  name: Chomper
+  stats:
+    max_hp: 4000
+    max_mp: 1000
+    attack: 250
+    defense: 100
+    m_attack: 150
+    m_defense: 150
+    accuracy: 120
+    evasion: 50
+    speed: 75
+    exp: 15000
+    gold: 2000
+  ai: >
+    set_target random_player attack;
+    use_skill group_blaster;
+    use_skill group_diamond;
+
+cactus:
+  graphic: cactus
+  name: Cactus of Wisdom
+  stats:
+    max_hp: 5000
+    max_mp: 50000
+    attack: 300
+    defense: 150
+    m_attack: 150
+    m_defense: 150
+    accuracy: 200
+    evasion: 100
+    speed: 95
+    exp: 40000
+    gold: 5000
+  ai: >
+    set_target random_player attack;
+    use_skill cactus_power;
+    use_skill group_blaster;
+    use_skill group_diamond;
+    set_target self heal;
+    if_hp_percent_less 80 {
+      use_skill heal;
     }

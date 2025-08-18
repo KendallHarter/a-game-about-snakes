@@ -421,7 +421,7 @@
                         {
                          "name":"palette_no",
                          "type":"int",
-                         "value":6
+                         "value":0
                         }, 
                         {
                          "name":"sprite",
@@ -433,6 +433,21 @@
                  "width":8,
                  "x":332,
                  "y":224
+                }, 
+                {
+                 "height":8,
+                 "id":115,
+                 "properties":[
+                        {
+                         "name":"event",
+                         "type":"string",
+                         "value":"final_pink_tree"
+                        }],
+                 "template":"templates\/event.json",
+                 "type":"trigger",
+                 "width":16,
+                 "x":424,
+                 "y":248
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -441,7 +456,7 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":115,
+ "nextobjectid":116,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

@@ -770,6 +770,7 @@ set(battle_animations
    heavy_punch
    blaster
    diamond
+   cactus_power
 )
 
 foreach(anim ${battle_animations})

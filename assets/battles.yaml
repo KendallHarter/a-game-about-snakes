@@ -62,6 +62,26 @@ third_boss:
   enemies: [third_boss, third_boss_minion, third_boss_minion, third_boss_minion]
   background: desert
 
+fish:
+  enemies: [fish]
+  background: desert
+
+fourth_boss:
+  enemies: [fourth_boss]
+  background: desert
+
 snow_tree_army:
   enemies: [final_tree_army, final_tree_army, final_tree_army, final_tree_army]
   background: snow
+
+murderous_pink_tree:
+  enemies: [murderous_pink_tree]
+  background: snow
+
+fifth_boss:
+  enemies: [fifth_boss]
+  background: snow
+
+cactus:
+  enemies: [cactus]
+  background: grass

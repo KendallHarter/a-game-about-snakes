@@ -16,7 +16,7 @@ for data in skills.values():
    if 'anim' in data:
       anim_deps.append(data['anim'])
 
-VALID_STATS = {'cur_hp', 'cur_mp', 'max_hp', 'max_mp', 'attack', 'defense', 'm_attack', 'm_defense', 'speed', 'hit'}
+VALID_STATS = {'cur_hp', 'cur_mp', 'max_hp', 'max_mp', 'attack', 'defense', 'm_attack', 'm_defense', 'speed', 'accuracy'}
 VALID_DEFAULT_TARGETS = {'enemy', 'ally'}
 VALID_TARGET_TYPE = {'single', 'party', 'self', 'all'}
 VALID_DEAD_TARGETTING = {'can_target', 'cannot_target', 'can_only_target'}
@@ -99,7 +99,7 @@ with open(output_file, 'w') as f:
          .max_random_multiplier = {{{skill["max_random_mult"]}}},
          .attack_defense_stat
             = static_cast<std::uint8_t>(stat::{skill["atk_stat"]})
-            | static_cast<std::uint8_t>(stat::{skill["def_stat"]}) << 3,
+            | static_cast<std::uint8_t>(stat::{skill["def_stat"]}) << 4,
          .default_targetting_and_dead_targetting_and_speed_mult
             = static_cast<std::uint8_t>(default_target::{skill["default_target"]})
             | (static_cast<std::uint8_t>(dead_targetting::{skill["dead_targetting"]}) << 1)
