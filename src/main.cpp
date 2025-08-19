@@ -79,6 +79,9 @@ void show_legal_info(gba::keypad_status& keypad) noexcept
             .set(obj_char_mapping::one_dimensional));
    }
    const auto start_bg_tile = gba::bg_screen_loc16(gba::bg_opt::screen_base_block::b58);
+   for (int y = 0; y < 2; ++y) {
+      std::ranges::fill(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 0);
+   }
    for (int y = 2; y < screen_tile_height; ++y) {
       std::ranges::iota(start_bg_tile + y * 32, start_bg_tile + y * 32 + 30, 128 + (y - 2) * 30);
    }
@@ -146,7 +149,7 @@ int main()
       gba::dma3_copy(std::begin(bg_pal0::palette), std::end(bg_pal0::palette), gba::obj_palette_addr32(0));
 
       // TODO: Automate the version number with Git tags?
-      const auto start_obj = display_sprite_text(screen_width - 8 * 4, screen_height - 8, 0, u8"v1.0");
+      const auto start_obj = display_sprite_text(screen_width - 8 * 4, screen_height - 8, 0, u8"v1.1");
       const auto continue_obj = display_sprite_text(80, 105, start_obj, u8"Begin game");
       const auto quick_load_obj = display_sprite_text(80, 113, continue_obj, u8"Load game");
       // Since displaying "Quick load" is conditional, do this hackish thing instead
